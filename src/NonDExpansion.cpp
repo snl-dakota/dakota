@@ -14,7 +14,7 @@
 #include "NonDQuadrature.hpp"
 #include "NonDSparseGrid.hpp"
 #include "NonDLHSSampling.hpp"
-#include "NonDAdaptImpSampling.hpp" 
+#include "NonDAdaptImpSampling.hpp"
 #include "RecastModel.hpp"
 #include "DataFitSurrModel.hpp"
 #include "DakotaResponse.hpp"
@@ -128,7 +128,7 @@ NonDExpansion::~NonDExpansion()
 
 void NonDExpansion::initialize_counts()
 {
-  const Variables&  vars      = iteratedModel->current_variables();
+  const Variables&  vars      = *iteratedModel->current_variables();
   const SizetArray& ac_totals = vars.shared_data().active_components_totals();
 
   // flag for combined var expansions which include non-probabilistic subset
@@ -406,7 +406,7 @@ construct_quadrature(std::shared_ptr<Iterator>& u_space_sampler, std::shared_ptr
 
   // don't use nested rules for tensor regression since this could induce zeros
   // in the Vandermonde matrix (high order rules contain zeros for lower-order
-  // polynomials), despite protection of m >= p+1  
+  // polynomials), despite protection of m >= p+1
   nestedRules = (ruleNestingOverride == Pecos::NESTED ||
     (refineType && ruleNestingOverride != Pecos::NON_NESTED));
   */
@@ -441,7 +441,7 @@ construct_quadrature(std::shared_ptr<Iterator>& u_space_sampler,
 
   // don't use nested rules for tensor regression since this could induce zeros
   // in the Vandermonde matrix (high order rules contain zeros for lower-order
-  // polynomials), despite protection of m >= p+1  
+  // polynomials), despite protection of m >= p+1
   nestedRules = (ruleNestingOverride == Pecos::NESTED ||
     (refineType && ruleNestingOverride != Pecos::NON_NESTED));
   */
@@ -666,10 +666,10 @@ construct_expansion_sampler(unsigned short sample_type, const String& rng,
   std::shared_ptr<NonD> exp_sampler_rep;
   if (import_pts) {
     RealMatrix x_samples; // imports are always from user space
-    // Analyzer::update_model_from_sample() currently updates only the active 
+    // Analyzer::update_model_from_sample() currently updates only the active
     // continuous vars from an allSamples column --> pass numContinuousVars as
     // number of rows; import_build_active_only not currently used
-    TabularIO::read_data_tabular(import_approx_file, 
+    TabularIO::read_data_tabular(import_approx_file,
       "imported approx samples file", x_samples, numContinuousVars,
       import_approx_format); //, import_build_active_only);
     numSamplesOnExpansion = x_samples.numCols();
@@ -1268,14 +1268,14 @@ void NonDExpansion::pop_increment()
   }
 }
 
-  
+
 void NonDExpansion::merge_grid()
 {
   switch (expansionCoeffsApproach) {
   case Pecos::INCREMENTAL_SPARSE_GRID: case Pecos::HIERARCHICAL_SPARSE_GRID: {
     std::shared_ptr<NonDIntegration> nond_integration =
       std::static_pointer_cast<NonDIntegration>
-      (uSpaceModel->subordinate_iterator());    
+      (uSpaceModel->subordinate_iterator());
     nond_integration->merge_grid_increment();
     nond_integration->update_reference();
     break;
@@ -1557,7 +1557,7 @@ void NonDExpansion::multifidelity_individual_refinement()
 	uSpaceModel->formulation_updated(true);
 	uSpaceModel->rebuild_approximation();
       }
-    
+
       // refine the expansion for level i
       refine_expansion(); // uniform/adaptive refinement
       metric_roll_up(INTERMEDIATE_RESULTS);
@@ -1688,7 +1688,7 @@ void NonDExpansion::multilevel_regression()
   if (multilev) form = secondaryIndex;
   else          lev  = secondaryIndex;
 
-  Real eps_sq_div_2, sum_root_var_cost, estimator_var0 = 0., inv_kp1; 
+  Real eps_sq_div_2, sum_root_var_cost, estimator_var0 = 0., inv_kp1;
   if (multilevAllocControl == ESTIMATOR_VARIANCE) { // cost estimates required
     test_cost(sequenceType, modelCostSpec, costMetadataIndices);
     inv_kp1 = 1./(kappaEstimatorRate+1.);
@@ -2066,7 +2066,7 @@ void NonDExpansion::update_model_from_samples()
 
   // enforce total pts (increment managed in DataFitSurrModel::rebuild_global())
   uSpaceModel->total_points(numSamplesOnModel);
-  //std::shared_ptr<DataFitSurrModel> dfs_model = 
+  //std::shared_ptr<DataFitSurrModel> dfs_model =
   //  std::static_pointer_cast<DataFitSurrModel>(uSpaceModel->model_rep());
   //dfs_model->total_points(numSamplesOnModel);
 }
@@ -2883,9 +2883,9 @@ void NonDExpansion::compute_statistics(short results_state)
     // update finalStatistics and archive results
     update_final_statistics(); // augments updates embedded above
     if (resultsDB.active()) { // archive the active variables with the results
-      resultsDB.insert(run_identifier(), resultsNames.cv_labels, 
+      resultsDB.insert(run_identifier(), resultsNames.cv_labels,
 		       ModelUtils::continuous_variable_labels(*iteratedModel));
-      resultsDB.insert(run_identifier(), resultsNames.fn_labels, 
+      resultsDB.insert(run_identifier(), resultsNames.fn_labels,
 		       ModelUtils::response_labels(*iteratedModel));
     }
     archive_moments();
@@ -3291,7 +3291,7 @@ void NonDExpansion::compute_analytic_statistics()
 
     // no analytic mappings for generalized reliability levels
     cntr += gl_len;
- 
+
     // *** local sensitivities
     if (local_grad_stats && approx_i.expansion_coefficient_flag()) {
       // expansion sensitivities are defined from the coefficients and basis
@@ -3301,7 +3301,7 @@ void NonDExpansion::compute_analytic_statistics()
       Pecos::MultivariateDistribution& x_dist
 	= iteratedModel->multivariate_distribution();
       const RealVector& exp_grad_u
-	= approx_i.gradient(uSpaceModel->current_variables());
+	= approx_i.gradient(*uSpaceModel->current_variables());
       RealVector
 	exp_grad_x(Teuchos::getCol(Teuchos::View, expGradsMeanX, (int)i));
       uSpaceModel->trans_grad_U_to_X(exp_grad_u, exp_grad_x, x_dist.means());
@@ -3422,7 +3422,7 @@ void NonDExpansion::compute_numerical_statistics()
     }
 
     // archive the mappings from/to response levels
-    archive_from_resp(i); archive_to_resp(i); 
+    archive_from_resp(i); archive_to_resp(i);
   }
 
   // now that level arrays are updated, infer the PDFs.
@@ -3479,13 +3479,13 @@ compute_numerical_stat_refinements(RealVectorArray& imp_sampler_stats,
       for (j=0; j<rl_len; ++j, ++exp_sampler_cntr) {
 	//Cout << "Initial estimate of p to seed "
 	//     << exp_sampler_stats[exp_sampler_cntr] << '\n';
-	imp_sampler_rep->initialize(initial_points, x_data_flag, i, 
+	imp_sampler_rep->initialize(initial_points, x_data_flag, i,
 	  exp_sampler_stats[exp_sampler_cntr], requestedRespLevels[i][j]);
-          
+
 	importanceSampler->run(pl_iter);
 
 	//Real p = imp_sampler_rep->final_probability();
-	//Cout << "importance sampling estimate for function " << i 
+	//Cout << "importance sampling estimate for function " << i
 	//     << " level " << j << " = " << p << "\n";
 	imp_sampler_stats[i][j] = imp_sampler_rep->final_probability();
       }
@@ -3542,7 +3542,7 @@ void NonDExpansion::pull_reference(RealVector& stats_ref)
   }
 
   switch (refineMetric) {
-  case Pecos::LEVEL_STATS_METRIC:  case Pecos::MIXED_STATS_METRIC: 
+  case Pecos::LEVEL_STATS_METRIC:  case Pecos::MIXED_STATS_METRIC:
     pull_level_mappings(stats_ref, mom_len);  break;
   }
 
@@ -3725,13 +3725,13 @@ void NonDExpansion::archive_moments()
     md_moments["Row Labels"]
       = make_metadatavalue(moment_1, moment_2, moment_3, moment_4);
     md_moments["Column Labels"]
-      = make_metadatavalue(ModelUtils::response_labels(*iteratedModel));  
-	  
+      = make_metadatavalue(ModelUtils::response_labels(*iteratedModel));
+
     if (exp_active) {
       resultsDB.insert(run_identifier(), resultsNames.moments_central_exp, exp_matrix, md_moments);
       for (int i = 0; i < numFunctions; ++i) {
         DimScaleMap scales;
-        scales.emplace(0, StringScale("moments",	
+        scales.emplace(0, StringScale("moments",
 			     {moment_1_lower, moment_2_lower, moment_3_lower, moment_4_lower},
                              ScaleScope::SHARED));
         RealVector moments;
@@ -3787,12 +3787,12 @@ void NonDExpansion::archive_sobol_indices() {
   // Map from index to variable labels
   std::map<int, std::vector<const char *> > sobol_labels;
 
-  // Main, total, and each order of interactions are separately inserted 
+  // Main, total, and each order of interactions are separately inserted
   // into resultsDB. orders maps the index of the Sobol' index to its order
   // to facilitate insertion.
   std::map<int, int> orders;
 
-  // collect variable descriptors for interactions for (aggregated) sobol index 
+  // collect variable descriptors for interactions for (aggregated) sobol index
   // map. These will be used as dimension scales.
   size_t i, j, num_indices;
   if (vbdOrderLimit != 1) { // unlimited (0) or includes interactions (>1)
@@ -3882,9 +3882,9 @@ void NonDExpansion::archive_sobol_indices() {
                 String result_name = String("order_") + std::to_string(old_order) + String("_interactions");
                 DimScaleMap int_scales;
                 int_scales.emplace(0, StringScale("variables", int_scale, ScaleScope::UNSHARED));
-                resultsDB.insert(run_identifier(), {result_name, fn_labels[i]}, int_effects, int_scales); 
+                resultsDB.insert(run_identifier(), {result_name, fn_labels[i]}, int_effects, int_scales);
                 int_scale.clear();
-                int_effects.clear();                
+                int_effects.clear();
               }
               old_order = orders[j];
 	      if (std::abs(sobol_indices[j]) > vbdDropTol) {// print interaction
@@ -3903,7 +3903,7 @@ void NonDExpansion::archive_sobol_indices() {
                 String result_name = String("order_") + std::to_string(old_order) + String("_interactions");
                 DimScaleMap int_scales;
                 int_scales.emplace(0, StringScale("variables", int_scale, ScaleScope::UNSHARED));
-                resultsDB.insert(run_identifier(), {result_name, fn_labels[i]}, int_effects, int_scales); 
+                resultsDB.insert(run_identifier(), {result_name, fn_labels[i]}, int_effects, int_scales);
                 int_scale.clear();
                 int_effects.clear();
               }
@@ -3953,7 +3953,7 @@ void NonDExpansion::update_final_statistics_gradients()
     // that the DVV only contains design/state vars, then we know they are
     // uncorrelated and the jacobian matrix is diagonal with terms 2./range.
     const SharedVariablesData& svd
-      = iteratedModel->current_variables().shared_data();
+      = iteratedModel->current_variables()->shared_data();
     SizetMultiArrayConstView cv_ids = ModelUtils::continuous_variable_ids(*iteratedModel);
     const SizetArray& final_dvv
       = finalStatistics.active_set_derivative_vector();
@@ -3981,7 +3981,7 @@ void NonDExpansion::update_final_statistics_gradients()
       }
       // else inserted design variable sensitivity: no scaling required
     }
-      
+
     // This approach is more general, but is overkill for this purpose
     // and incurs additional copying overhead.
     /*
@@ -4142,7 +4142,7 @@ void NonDExpansion::print_sobol_indices(std::ostream& s)
 
   // this fn called if vbdFlag and prints per resp fn if
   // expansion_coefficient_flag and non-negligible variance
- 
+
   s << "\nGlobal sensitivity indices for each response function:\n";
 
   const StringArray& fn_labels = ModelUtils::response_labels(*iteratedModel);
@@ -4230,7 +4230,7 @@ void NonDExpansion::print_sobol_indices(std::ostream& s)
 	  if (dense) {
 	    for (j=numContinuousVars+1; j<num_indices; ++j)
 	      if (std::abs(sobol_indices[j]) > vbdDropTol) // print interaction
-		s << "                     " << std::setw(write_precision+7) 
+		s << "                     " << std::setw(write_precision+7)
 		  << sobol_indices[j] << ' ' << sobol_labels[j] << '\n';
 	  }
 	  else {
@@ -4239,7 +4239,7 @@ void NonDExpansion::print_sobol_indices(std::ostream& s)
 	    for (; it!=sparse_sobol_map.end(); ++it) { // 2-way and above
 	      sobol = sobol_indices[it->second];
 	      if (std::abs(sobol) > vbdDropTol) // print interaction
-		s << "                     " << std::setw(write_precision+7) 
+		s << "                     " << std::setw(write_precision+7)
 		  << sobol << ' ' << sobol_labels[it->first] << '\n';
 	    }
 	  }

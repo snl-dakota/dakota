@@ -48,7 +48,7 @@ class NestedModel: public Model
   friend class IteratorExecutor;
 
 public:
-  
+
   //
   //- Heading: Constructors and destructor
   //
@@ -57,7 +57,7 @@ public:
   NestedModel(const IRStore& model_store,
               std::shared_ptr<Iterator> sub_iterator,
               std::shared_ptr<Interface> optional_interface,
-              const Variables& variables,
+              std::shared_ptr<Variables> variables,
               const Response& response,
               std::shared_ptr<StudyServices> services);
 
@@ -205,7 +205,7 @@ private:
 			   int eval_id);
   /// lower level function shared by unpack_parameters_buffer() and
   /// unpack_parameters_initialize()
-  void unpack(MPIUnpackBuffer& recv_buffer, int job_index, Variables& vars,
+  void unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables> vars,
 	      ActiveSet& set, int& eval_id);
 
   /// compute variable mapping indices corresponding to map1 and update
@@ -523,7 +523,7 @@ inline const RealVector& NestedModel::error_estimates()
 
   iterator_error_estimation(subIterator->response_error_estimates(),
 			    mappedErrorEstimates);
-  return mappedErrorEstimates; 
+  return mappedErrorEstimates;
 }
 
 
@@ -564,7 +564,7 @@ inline bool NestedModel::derived_scheduler_overload() const
   bool oi_overload = ( optionalInterface &&
 		       optionalInterface->iterator_eval_dedicated_scheduler() &&
 		       optionalInterface->multi_proc_eval() ),
-    si_overload = ( subIterator && subIteratorSched.dedicated_scheduler() && 
+    si_overload = ( subIterator && subIteratorSched.dedicated_scheduler() &&
 		    subIteratorSched.procsPerIterator() > 1 );
   return (oi_overload || si_overload);
 }
@@ -612,12 +612,12 @@ inequality constraint upper bounds, and {{g_t},{a_t}} are the top
 level equality constraint targets.
 
 NOTE: optionalInterface/subIterator primary fns (obj/lsq/generic fns)
-overlap but optionalInterface/subIterator secondary fns (ineq/eq 
+overlap but optionalInterface/subIterator secondary fns (ineq/eq
 constraints) do not.  The [W] matrix can be specified so as to allow
 
 \li some purely deterministic primary functions and some combined:
-    [W] filled and [W].num_rows() < {f}.length() [combined first] 
-    \e or [W].num_rows() == {f}.length() and [W] contains rows of 
+    [W] filled and [W].num_rows() < {f}.length() [combined first]
+    \e or [W].num_rows() == {f}.length() and [W] contains rows of
     zeros [combined last]
 \li some combined and some purely stochastic primary functions:
     [W] filled and [W].num_rows() > {f}.length()
@@ -629,7 +629,7 @@ If the need arises, could change constraint definition to allow overlap
 as well: {g_l} <= {g} + [A]{S} <= {g_u} with [A] usage the same as for
 [W] above.
 
-In the UOO case, things are simpler, just compute statistics of each 
+In the UOO case, things are simpler, just compute statistics of each
 optimization response function: [W] = [I], {f}/{g}/[A] are empty. */
 inline void NestedModel::
 response_mapping(const Response& opt_interface_response,
@@ -723,7 +723,7 @@ inline PRPQueueIter NestedModel::job_index_to_queue_iterator(int job_index)
 inline void NestedModel::initialize_iterator(int job_index)
 {
   PRPQueueIter q_it = job_index_to_queue_iterator(job_index);
-  initialize_iterator(q_it->variables(), q_it->active_set(), q_it->eval_id());
+  initialize_iterator(*q_it->variables(), q_it->active_set(), q_it->eval_id());
 }
 
 
@@ -749,10 +749,10 @@ pack_parameters_buffer(MPIPackBuffer& send_buffer, int job_index)
 
 
 inline void NestedModel::
-unpack(MPIUnpackBuffer& recv_buffer, int job_index, Variables& vars,
+unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables> vars,
        ActiveSet& set, int& eval_id)
 {
-  recv_buffer >> vars >> set >> eval_id;
+  recv_buffer >> *vars >> set >> eval_id;
 
   // map from job id (index+1) to nestedModelEvalCntr (insert or overwrite)
   subIteratorIdMap[job_index+1] = eval_id;
@@ -760,7 +760,7 @@ unpack(MPIUnpackBuffer& recv_buffer, int job_index, Variables& vars,
   // add new job to local queue
   Response resp = subIterator->response_results().copy();
   resp.active_set(set);
-  ParamResponsePair pair(vars, subIterator->method_id(), resp, eval_id, false);
+  ParamResponsePair pair(std::move(vars), subIterator->method_id(), resp, eval_id, false);
   subIteratorPRPQueue.insert(pair);
 }
 
@@ -768,7 +768,7 @@ unpack(MPIUnpackBuffer& recv_buffer, int job_index, Variables& vars,
 inline void NestedModel::
 unpack_parameters_buffer(MPIUnpackBuffer& recv_buffer, int job_index)
 {
-  Variables vars; ActiveSet set; int eval_id;
+  std::shared_ptr<Variables> vars; ActiveSet set; int eval_id;
   unpack(recv_buffer, job_index, vars, set, eval_id);
 }
 
@@ -776,9 +776,10 @@ unpack_parameters_buffer(MPIUnpackBuffer& recv_buffer, int job_index)
 inline void NestedModel::
 unpack_parameters_initialize(MPIUnpackBuffer& recv_buffer, int job_index)
 {
-  Variables vars; ActiveSet set; int eval_id;
+  std::shared_ptr<Variables> vars = Variables::temp_create();
+  ActiveSet set; int eval_id;
   unpack(recv_buffer, job_index, vars, set, eval_id);
-  initialize_iterator(vars, set, eval_id);
+  initialize_iterator(*vars, set, eval_id);
 }
 
 

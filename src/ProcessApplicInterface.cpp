@@ -21,9 +21,9 @@
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
-/* 
+/*
     Work directory TODO
-    
+
     * Doc: we will search for drivers in PATH, workdir (.), RUNDIR
 
     * Remove legacy utilities (once concepts migrated)
@@ -41,7 +41,7 @@ using json = nlohmann::json;
     - Verify template files exist at parse and that workdir parent exists
 
     - Verify behavior when directory exists
-  
+
     - Allow recursive copy to descend to overwrite leaf nodes when
       directories already exist
 
@@ -82,7 +82,7 @@ using json = nlohmann::json;
     - TODO: pass environment to exec as separate pointer
 
    TESTING NEEDS
-    - Allow nested quotes in driver, at least one level: 
+    - Allow nested quotes in driver, at least one level:
       analysis_driver = 'ad.sh "-opt foo -opt1 goo"' p.in.1 r.out.1
 
     - Env vars will be carried along for now, not expanded before
@@ -101,13 +101,13 @@ boost::regex RESULTS_TOKEN("\\{RESULTS\\}");
 String substitute_params_and_results(const String &driver, const String &params, const String &results) {
   String params_subbed  = boost::regex_replace(driver, PARAMS_TOKEN,  params);
   String results_subbed = boost::regex_replace(params_subbed, RESULTS_TOKEN,  results);
-  return results_subbed;  
+  return results_subbed;
 }
 
 
 ProcessApplicInterface::
 ProcessApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib):
-  ApplicationInterface(problem_db, parallel_lib), 
+  ApplicationInterface(problem_db, parallel_lib),
   fileTagFlag(problem_db.get<bool>("interface.application.file_tag")),
   fileSaveFlag(problem_db.get<bool>("interface.application.file_save")),
   commandLineArgs(!problem_db.get<bool>("interface.application.verbatim")),
@@ -142,9 +142,9 @@ ProcessApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& paralle
     StringArray::iterator pn_it  = programNames.begin();
     StringArray::iterator pn_end = programNames.end();
     for ( ; pn_it != pn_end; ++pn_it)
-      if (WorkdirHelper::resolve_driver_path(*pn_it) && 
+      if (WorkdirHelper::resolve_driver_path(*pn_it) &&
 	  outputLevel >= DEBUG_OUTPUT)
-	Cout << "Adjusted relative analysis_driver to absolute path:\n  " 
+	Cout << "Adjusted relative analysis_driver to absolute path:\n  "
 	     << *pn_it << std::endl;
   }
 
@@ -174,7 +174,7 @@ ProcessApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& paralle
   if (require_unique) {
     if (useWorkdir) {
       if (!dirTag && !workDirName.empty()) {
-	Cout << "\nWarning: Concurrent local evaluations with named " 
+	Cout << "\nWarning: Concurrent local evaluations with named "
 	     << "work_directory require\n         directory_tag; "
 	     << "enabling directory_tag." << std::endl;
 	dirTag = true;
@@ -184,19 +184,19 @@ ProcessApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& paralle
       std::filesystem::path spf_path(specifiedParamsFileName);
       std::filesystem::path srf_path(specifiedResultsFileName);
       // an empty path is not absolute, so no need to check empty
-      bool exist_abs_filenames = 
-	spf_path.is_absolute() || srf_path.is_absolute(); 
+      bool exist_abs_filenames =
+	spf_path.is_absolute() || srf_path.is_absolute();
       if (!fileTagFlag && exist_abs_filenames) {
-	Cout << "\nWarning: Concurrent local evaluations with absolute named " 
+	Cout << "\nWarning: Concurrent local evaluations with absolute named "
 	     << "parameters_file or\n         results_file require file_tag; "
 	     << "enabling file_tag." << std::endl;
 	fileTagFlag = true;
       }
     }
-    else if (!fileTagFlag && 
-	     (!specifiedParamsFileName.empty() || 
+    else if (!fileTagFlag &&
+	     (!specifiedParamsFileName.empty() ||
 	      !specifiedResultsFileName.empty()) ) {
-      Cout << "\nWarning: Concurrent local evaluations with named " 
+      Cout << "\nWarning: Concurrent local evaluations with named "
 	   << "parameters_file or\n         results_file require file_tag; "
 	   << "enabling file_tag." << std::endl;
       fileTagFlag = true;
@@ -303,7 +303,7 @@ ProcessApplicInterface(const IRStore& interface_store,
 }
 
 
-ProcessApplicInterface::~ProcessApplicInterface() 
+ProcessApplicInterface::~ProcessApplicInterface()
 {  /* empty dtor */  }
 
 
@@ -323,7 +323,7 @@ derived_map(const Variables& vars, const ActiveSet& set, Response& response,
   // execute the simulator application -- blocking call
   create_evaluation_process(BLOCK);
 
-  try { 
+  try {
     if (evalCommRank == 0)
       read_results_files(response, fn_eval_id, final_eval_id_tag(fn_eval_id));
   }
@@ -332,7 +332,7 @@ derived_map(const Variables& vars, const ActiveSet& set, Response& response,
   // TODO: need to verify that tabular failure can happen
   catch(const FileReadException& fr_except) {
     // a FileReadException means detection of an incomplete file/data
-    // set.  In the synchronous case, there is no potential for an incomplete 
+    // set.  In the synchronous case, there is no potential for an incomplete
     // file resulting from a race condition -> echo the error and abort.
     Cerr << fr_except.what() << std::endl;
     abort_handler(INTERFACE_ERROR);
@@ -350,9 +350,9 @@ derived_map(const Variables& vars, const ActiveSet& set, Response& response,
   // having catch(FileReadException) here and having
   // catch(FunctionEvalFailure) rethrow, we eliminate unnecessary
   // proliferation of catch(FileReadException).
-  catch(const FunctionEvalFailure& fneval_except) { 
+  catch(const FunctionEvalFailure& fneval_except) {
     // failure capture exception thrown by response.read()
-    //Cout << "Rethrowing FunctionEvalFailure; message: " 
+    //Cout << "Rethrowing FunctionEvalFailure; message: "
     //     << fneval_except.what() << std::endl;
     throw; // from this catch to the outer one in manage_failure
   }
@@ -365,7 +365,7 @@ void ProcessApplicInterface::derived_map_asynch(const ParamResponsePair& pair)
   if(!batchEval) {
     int fn_eval_id = pair.eval_id();
     define_filenames(final_eval_id_tag(fn_eval_id)); // all evalComm
-    write_parameters_files(pair.variables(), pair.active_set(),
+    write_parameters_files(*pair.variables(), pair.active_set(),
 			 pair.response(),  fn_eval_id);
     // execute the simulator application -- nonblocking call
     pid_t pid = create_evaluation_process(FALL_THROUGH);
@@ -414,16 +414,16 @@ void ProcessApplicInterface::wait_local_evaluation_batch(PRPQueue& prp_queue)
   // The strategy here is to consume the results file one evaluation at a time,
   // placing the content for one evaluation into a stringstream, which will be
   // passed to Response.read(). The # character at the beginning of a line is
-  // presumed to separate evaluations (content that follows on that line will 
-  // be dropped), and the evaluations are presumed to be in the same order as 
+  // presumed to separate evaluations (content that follows on that line will
+  // be dropped), and the evaluations are presumed to be in the same order as
   // prp_queue. Probably not a very robust way of doing things, but for purposes
   // of prototyping, it'll do.
   try {
     resultsFileReader->read_results_file(prp_queue, resultsFileWritten, batchIdCntr, completionSet);
   } catch(const FunctionBatchEvalFailure& e) {
-    manage_failure(e.prp.variables(), e.response.active_set(), e.response, e.prp.eval_id());
+    manage_failure(*e.prp.variables(), e.response.active_set(), e.response, e.prp.eval_id());
   }
- 
+
   file_and_workdir_cleanup(paramsFileWritten, resultsFileWritten, createdDir, batch_id_tag);
 }
 
@@ -461,7 +461,7 @@ void ProcessApplicInterface::define_filenames(const String& eval_id_tag)
 
   // technically don't need to broadcast in some useWorkdir subcases
   // like absolute params/results filenames
-  bool dynamic_filenames = specifiedParamsFileName.empty() || 
+  bool dynamic_filenames = specifiedParamsFileName.empty() ||
     specifiedResultsFileName.empty() || useWorkdir;
 
   bool bcast_flag = ( analysis_servers > 1 &&  dynamic_filenames );
@@ -492,7 +492,7 @@ void ProcessApplicInterface::define_filenames(const String& eval_id_tag)
       createdDir.clear();
 
     // define paramsFleName for use in write_parameters_files
-    
+
     std::filesystem::path params_path(specifiedParamsFileName);
 
     // no user spec -> use temp files, possibly in workdir; generate relative
@@ -516,7 +516,7 @@ void ProcessApplicInterface::define_filenames(const String& eval_id_tag)
       if (useWorkdir) {
 	paramsFileWritten = (curWorkdir / params_path).string();
 	if (outputLevel >= DEBUG_OUTPUT)
-	  Cout << "\nAdjusting parameters_file to " << paramsFileName 
+	  Cout << "\nAdjusting parameters_file to " << paramsFileName
 	       << " due to work_directory usage." << std::endl;
       }
       else if (specifiedParamsFileName.empty()) {
@@ -529,7 +529,7 @@ void ProcessApplicInterface::define_filenames(const String& eval_id_tag)
     }
     else
       paramsFileName = params_path.string();
-    
+
 
     // define resultsFileName for use in write_parameters_files
 
@@ -550,7 +550,7 @@ void ProcessApplicInterface::define_filenames(const String& eval_id_tag)
       if (useWorkdir) {
 	resultsFileWritten = (curWorkdir / results_path).string();
 	if (outputLevel >= DEBUG_OUTPUT)
-	  Cout << "\nAdjusting results_file to " << resultsFileName 
+	  Cout << "\nAdjusting results_file to " << resultsFileName
 	       << " due to work_directory usage." <<std::endl;
       }
       else if (specifiedResultsFileName.empty()) {
@@ -700,7 +700,7 @@ read_results_files(Response& response, const int id, const String& eval_id_tag)
       response.overlay(partial_response);
     }
   }
-  else 
+  else
     resultsFileReader->read_results_file(response,results_path,id);
 
   file_and_workdir_cleanup(params_path, results_path, workdir_path, eval_id_tag);
@@ -711,7 +711,7 @@ read_results_files(Response& response, const int id, const String& eval_id_tag)
 
 /** Move specified params and results files to unique tagged versions
     when needed */
-void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_path, 
+void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_path,
 					   const std::filesystem::path& results_path,
 					   const String& eval_id_tag
 					   //, const std::filesystem::path dest_dir
@@ -720,12 +720,12 @@ void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_p
 {
   size_t num_programs = programNames.size();
 
-  if ((!specifiedParamsFileName.empty() || !specifiedParamsFileName.empty()) && 
+  if ((!specifiedParamsFileName.empty() || !specifiedParamsFileName.empty()) &&
       !suppressOutput && outputLevel > NORMAL_OUTPUT)
     Cout << "Files with nonunique names will be tagged for file_save:\n";
 
   if (!specifiedParamsFileName.empty()) {
-    std::filesystem::path eval_tagged_params = 
+    std::filesystem::path eval_tagged_params =
       WorkdirHelper::concat_path(params_path, eval_id_tag);
 
     if (!multipleParamsFiles || !iFilterName.empty()) {
@@ -736,9 +736,9 @@ void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_p
     if (multipleParamsFiles) { // append program counters to old/new strings
       for (size_t i=0; i<num_programs; ++i) {
 	const std::string prog_num("." + std::to_string(i+1));
-	const std::filesystem::path prog_tagged_old = 
+	const std::filesystem::path prog_tagged_old =
 	  WorkdirHelper::concat_path(params_path, prog_num);
-	const std::filesystem::path eval_prog_tagged_new = 
+	const std::filesystem::path eval_prog_tagged_new =
 	  WorkdirHelper::concat_path(eval_tagged_params, prog_num);
 	if (!suppressOutput && outputLevel > NORMAL_OUTPUT)
 	  Cout << "Moving " << prog_tagged_old << " to " << eval_prog_tagged_new
@@ -750,7 +750,7 @@ void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_p
   }
 
   if (!specifiedResultsFileName.empty()) {
-    std::filesystem::path eval_tagged_results = 
+    std::filesystem::path eval_tagged_results =
       WorkdirHelper::concat_path(results_path, eval_id_tag);
 
     if (num_programs == 1 || !oFilterName.empty()) {
@@ -762,9 +762,9 @@ void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_p
     if (num_programs > 1) { // append program counters to old/new strings
       for (size_t i=0; i<num_programs; ++i) {
 	const std::string prog_num("." + std::to_string(i+1));
-	const std::filesystem::path prog_tagged_old = 
+	const std::filesystem::path prog_tagged_old =
 	  WorkdirHelper::concat_path(results_path, prog_num);
-	const std::filesystem::path eval_prog_tagged_new = 
+	const std::filesystem::path eval_prog_tagged_new =
 	  WorkdirHelper::concat_path(eval_tagged_results, prog_num);
 	if (!suppressOutput && outputLevel > NORMAL_OUTPUT)
 	  Cout << "Moving " << prog_tagged_old << " to " << eval_prog_tagged_new
@@ -777,7 +777,7 @@ void ProcessApplicInterface::autotag_files(const std::filesystem::path& params_p
 }
 
 void ProcessApplicInterface::
-remove_params_results_files(const std::filesystem::path& params_path, 
+remove_params_results_files(const std::filesystem::path& params_path,
 			    const std::filesystem::path& results_path) const
 {
   size_t num_programs = programNames.size();
@@ -804,7 +804,7 @@ remove_params_results_files(const std::filesystem::path& params_path,
   if (multipleParamsFiles) {
     for (size_t i=0; i<num_programs; ++i) {
       const std::string prog_num("." + std::to_string(i+1));
-      const std::filesystem::path tagged_params = 
+      const std::filesystem::path tagged_params =
 	WorkdirHelper::concat_path(params_path, prog_num);
       WorkdirHelper::recursive_remove(tagged_params, FILEOP_WARN);
     }
@@ -816,7 +816,7 @@ remove_params_results_files(const std::filesystem::path& params_path,
   if (num_programs > 1)
     for (size_t i=0; i<num_programs; ++i) {
       const std::string prog_num("." + std::to_string(i+1));
-      const std::filesystem::path tagged_results = 
+      const std::filesystem::path tagged_results =
 	WorkdirHelper::concat_path(results_path, prog_num);
       WorkdirHelper::recursive_remove(tagged_results, FILEOP_WARN);
     }
@@ -863,8 +863,8 @@ void ProcessApplicInterface::file_cleanup() const
 std::filesystem::path ProcessApplicInterface::get_workdir_name()
 {
   // PDH suggets making in rundir instead of tmp area...
-  std::filesystem::path wd_name = workDirName.empty() ? 
-    ( WorkdirHelper::system_tmp_path() / 
+  std::filesystem::path wd_name = workDirName.empty() ?
+    ( WorkdirHelper::system_tmp_path() /
       WorkdirHelper::system_tmp_file("dakota_work") ) :
     std::filesystem::path(workDirName);
 
@@ -888,7 +888,7 @@ void ProcessApplicInterface::prepare_process_environment()
   // directory into it, so the helper makes the path absolute.
   if (useWorkdir) {
     if (outputLevel >= DEBUG_OUTPUT)
-      Cout << "Prepending environment PATH with work_directory " 
+      Cout << "Prepending environment PATH with work_directory "
 	   << curWorkdir << "." << std::endl;
     WorkdirHelper::set_preferred_path(curWorkdir);
     if (outputLevel >= VERBOSE_OUTPUT)
@@ -923,15 +923,15 @@ void ProcessApplicInterface::reset_process_environment()
 void ProcessApplicInterface::
 file_and_workdir_cleanup(const std::filesystem::path &params_path,
     const std::filesystem::path &results_path,
-    const std::filesystem::path &workdir_path, 
+    const std::filesystem::path &workdir_path,
     const String &tag) const
 {
-  
+
   // remove the workdir if in the map and we're not saving
   bool removing_workdir = (!workdir_path.empty() && !dirSave);
   if (fileSaveFlag) {
 
-    // Prevent overwriting of files with reused names for which a file_save 
+    // Prevent overwriting of files with reused names for which a file_save
     // request has been given.  Assume tmp files always unique.
 
     // Cases (work in progress):

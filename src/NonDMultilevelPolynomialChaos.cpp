@@ -102,7 +102,7 @@ NonDMultilevelPolynomialChaos(ProblemDescDB& problem_db,
   // DFSModel consumes QoI aggregations; supports surrogate grad evals at most
   ShortArray pce_asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet  pce_set(pce_asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, importBuildPointsFile,
@@ -204,7 +204,7 @@ NonDMultilevelPolynomialChaos(/*unsigned short method_name,*/
   // DFSModel: consume any QoI aggregation. Helper mode: support approx Hessians
   ShortArray asv(g_u_model->qoi(), 7); // TO DO: consider passing in data_mode
   ActiveSet pce_set(asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse);
@@ -289,7 +289,7 @@ NonDMultilevelPolynomialChaos(unsigned short method_name,
   // DFSModel: consume any QoI aggregation. Helper mode: support approx Hessians
   ShortArray asv(g_u_model->qoi(), 7); // TO DO: consider passing in data_mode
   ActiveSet pce_set(asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, import_build_pts_file,
@@ -329,7 +329,7 @@ bool NonDMultilevelPolynomialChaos::resize()
   //resizedFlag = true;
 
   bool parent_reinit_comms = NonDExpansion::resize();
-  
+
   // ----------------
   // Resolve settings
   // ----------------
@@ -392,7 +392,7 @@ bool NonDMultilevelPolynomialChaos::resize()
 	  = Pecos::SharedPolyApproxData::tensor_product_terms(exp_orders);
 	break;
       }
-    
+
       if (!collocPtsSeqSpec.empty()) // define collocRatio from colloc pts
 	collocRatio = terms_samples_to_ratio(exp_terms, numSamplesOnModel);
       else if (collocRatio > 0.)     // define colloc pts from collocRatio
@@ -753,7 +753,7 @@ void NonDMultilevelPolynomialChaos::increment_specification_sequence()
     size_t next_i = sequenceIndex + 1;
     if (next_i < collocPtsSeqSpec.size()) {
       numSamplesOnModel = collocPtsSeqSpec[next_i];
-      update_sampler = true; 
+      update_sampler = true;
     }
     else if (!collocPtsSeqSpec.empty())
       Cout << "\nNote: collocation_points_sequence specification exceeded.  "

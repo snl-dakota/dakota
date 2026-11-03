@@ -243,7 +243,7 @@ public:
   /// search the eval database (during derivative estimation); derived
   /// may need to reimplement due to problem transformations
   /// (RecastModel); return true if found in DB
-  virtual bool db_lookup(const Variables& search_vars,
+  virtual bool db_lookup(std::shared_ptr<Variables> search_vars,
 			 const ActiveSet& search_set, Response& found_resp);
 
   /// set the warm start flag (warmStartFlag)
@@ -393,7 +393,7 @@ public:
 
   /// build a new SurrogateModel approximation using/enforcing
   /// anchor response at vars; rebuild if needed
-  virtual bool build_approximation(const Variables& vars,
+  virtual bool build_approximation(std::shared_ptr<Variables> vars,
 				   const IntResponsePair& response_pr);
 
   /// incremental rebuild of an existing SurrogateModel approximation
@@ -407,7 +407,7 @@ public:
   /// based on data updates propagated elsewhere
   virtual void update_approximation(bool rebuild_flag);
   /// replace the anchor point data within an existing surrogate
-  virtual void update_approximation(const Variables& vars,
+  virtual void update_approximation(std::shared_ptr<Variables> vars,
 				    const IntResponsePair& response_pr,
 				    bool rebuild_flag);
   /// replace the data points within an existing surrogate
@@ -423,7 +423,7 @@ public:
   /// based on data updates propagated elsewhere
   virtual void append_approximation(bool rebuild_flag);
   /// append a single point to an existing surrogate's data
-  virtual void append_approximation(const Variables& vars,
+  virtual void append_approximation(std::shared_ptr<Variables> vars,
 				    const IntResponsePair& response_pr,
 				    bool rebuild_flag);
   /// append multiple points to an existing surrogate's data
@@ -543,11 +543,11 @@ public:
 
   /// apply a DiscrepancyCorrection to correct an approximation within
   /// an EnsembleSurrModel
-  virtual void single_apply(const Variables& vars, Response& resp,
+  virtual void single_apply(std::shared_ptr<Variables> vars, Response& resp,
 			    const Pecos::ActiveKey& paired_key);
   /// apply a sequence of DiscrepancyCorrections to recursively correct an
   /// approximation within an EnsembleSurrModel
-  virtual void recursive_apply(const Variables& vars, Response& resp);
+  virtual void recursive_apply(std::shared_ptr<Variables> vars, Response& resp);
 
 
   // *** SIMULATION MODELS
@@ -678,20 +678,20 @@ public:
 
   /// employ the model recursion to transform from bottom level
   /// user-space variables to top level iterator-space variables
-  void user_space_to_iterator_space(Variables& vars);
+  void user_space_to_iterator_space(std::shared_ptr<Variables> vars);
   /// employ the model recursion to transform from bottom level
   /// user-space data to top level iterator-space data
-  void user_space_to_iterator_space(const Variables& user_vars,
+  void user_space_to_iterator_space(std::shared_ptr<const Variables> user_vars,
 				    const Response&  user_resp,
-				    Variables& iter_vars, Response& iter_resp);
+				    std::shared_ptr<Variables> iter_vars, Response& iter_resp);
   /// employ the model recursion to transform from top level
   /// iterator-space variables to bottom level user-space variables
-  void iterator_space_to_user_space(Variables& vars);
+  void iterator_space_to_user_space(std::shared_ptr<Variables> vars);
   /// employ the model recursion to transform from top level
   /// iterator-space data to bottom level user-space data
-  void iterator_space_to_user_space(const Variables& iter_vars,
+  void iterator_space_to_user_space(std::shared_ptr<Variables> iter_vars,
 				    const Response&  iter_resp,
-				    Variables& user_vars, Response& user_resp);
+				    std::shared_ptr<Variables> user_vars, Response& user_resp);
 
   /// return mvDist
   Pecos::MultivariateDistribution& multivariate_distribution();
@@ -702,10 +702,10 @@ public:
 
   /// return the current variables (currentVariables) as const
   /// reference (preferred)
-  const Variables& current_variables() const;
+  std::shared_ptr<const Variables> current_variables() const;
   /// return the current variables (currentVariables) in mutable form
   /// (special cases)
-  Variables& current_variables();
+  std::shared_ptr<Variables> &current_variables();
   /// return the user-defined constraints (userDefinedConstraints) as const
   /// reference (preferred)
   const Constraints& user_defined_constraints() const;
@@ -869,7 +869,7 @@ protected:
   /// DI constructor using injected variables/response and study services.
   Model(std::shared_ptr<StudyServices> services,
         const IRStore& model_store,
-	const Variables& variables,
+	std::shared_ptr<Variables> variables,
 	const Response& response);
 
 
@@ -1022,7 +1022,7 @@ protected:
 
   /// the set of current variables used by the model for performing
   /// function evaluations
-  Variables currentVariables;
+  std::shared_ptr<Variables> currentVariables;
   /// the number of active continuous variables used in computing most response
   /// derivatives (i.e., in places such as quasi-Hessians and response
   /// corrections where only the active continuous variables are supported)
@@ -1357,11 +1357,11 @@ multivariate_distribution() const
 { return mvDist; }
 
 
-inline const Variables& Model::current_variables() const
+inline std::shared_ptr<const Variables> Model::current_variables() const
 { return currentVariables; }
 
 
-inline Variables& Model::current_variables()
+inline std::shared_ptr<Variables> &Model::current_variables()
 { return currentVariables; }
 
 

@@ -40,7 +40,7 @@ protected:
   /// constructor
   SurrogateModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib);
   /// DI constructor
-  SurrogateModel(const IRStore& model_store, const Variables& variables,
+  SurrogateModel(const IRStore& model_store, std::shared_ptr<Variables> variables,
                  const Response& response,
                  std::shared_ptr<StudyServices> services);
   /// alternate constructor
@@ -85,7 +85,7 @@ protected:
   const Pecos::ActiveKey& active_model_key() const override;
 
   protected:
-  
+
   short surrogate_response_mode() const override;
   short correction_type() const override;
   short correction_order() const override;

@@ -82,7 +82,7 @@ NestedModel::NestedModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_li
 NestedModel::NestedModel(const IRStore& model_store,
                          std::shared_ptr<Iterator> sub_iterator,
                          std::shared_ptr<Interface> optional_interface,
-                         const Variables& variables,
+                         std::shared_ptr<Variables> variables,
                          const Response& response,
                          std::shared_ptr<StudyServices> services):
   Model(std::move(services), model_store, variables, response),
@@ -163,7 +163,7 @@ void NestedModel::initialize_optional_interface_state(const String& oi_resp_ptr)
     numOptInterfEqCon =
       probDescDB.get<size_t>("responses.num_nonlinear_equality_constraints");
     optInterfaceResponse =
-      Response::get_response(probDescDB, SIMULATION_RESPONSE, currentVariables);
+      Response::get_response(probDescDB, SIMULATION_RESPONSE, *currentVariables);
     size_t num_fns = optInterfaceResponse.num_functions();
     numOptInterfPrimary = num_fns - numOptInterfIneqCon - numOptInterfEqCon;
 
@@ -260,10 +260,10 @@ void NestedModel::initialize_variable_mappings(
   // strings to indices for efficiency at run time.
   size_t i, num_var_map_1 = primary_var_mapping.size(),
     num_var_map_2 = secondary_var_mapping.size(),
-    num_curr_cv   = currentVariables.cv(),
-    num_curr_div  = currentVariables.div(),
-    num_curr_dsv  = currentVariables.dsv(),
-    num_curr_drv  = currentVariables.drv(),
+    num_curr_cv   = currentVariables->cv(),
+    num_curr_div  = currentVariables->div(),
+    num_curr_dsv  = currentVariables->dsv(),
+    num_curr_drv  = currentVariables->drv(),
     num_curr_vars = num_curr_cv + num_curr_div + num_curr_dsv + num_curr_drv;
   if (num_var_map_1 && num_var_map_1 != num_curr_vars) {
     Cerr << "\nError: length of primary variable mapping specification ("
@@ -293,13 +293,13 @@ void NestedModel::initialize_variable_mappings(
   }
   short inactive_sm_view = EMPTY_VIEW;
   UShortMultiArrayConstView curr_c_types
-    = currentVariables.continuous_variable_types();
+    = currentVariables->continuous_variable_types();
   UShortMultiArrayConstView curr_di_types
-    = currentVariables.discrete_int_variable_types();
+    = currentVariables->discrete_int_variable_types();
   UShortMultiArrayConstView curr_ds_types
-    = currentVariables.discrete_string_variable_types();
+    = currentVariables->discrete_string_variable_types();
   UShortMultiArrayConstView curr_dr_types
-    = currentVariables.discrete_real_variable_types();
+    = currentVariables->discrete_real_variable_types();
   UShortMultiArrayConstView submodel_a_c_types
     = ModelUtils::all_continuous_variable_types(*subModel);
   UShortMultiArrayConstView submodel_a_di_types
@@ -315,7 +315,7 @@ void NestedModel::initialize_variable_mappings(
     prev_ds_type = USHRT_MAX, prev_dr_type = USHRT_MAX;
   String empty_str;
 
-  const SharedVariablesData& svd = currentVariables.shared_data();
+  const SharedVariablesData& svd = currentVariables->shared_data();
   // Map ACTIVE CONTINUOUS VARIABLES from currentVariables
   for (i=0; i<num_curr_cv; ++i) {
     curr_i = svd.cv_index_to_active_index(i);
@@ -325,7 +325,7 @@ void NestedModel::initialize_variable_mappings(
       // for default mappings between consistent types, propagate bounds/labels
       extraCVarsData.set(i);
       // default mapping: inactive subModel vars = active currentVariables
-      update_inactive_view(currentVariables.view().first, inactive_sm_view);
+      update_inactive_view(currentVariables->view().first, inactive_sm_view);
       // Can't use label matching, since subModel labels may not be updated
       // until runtime.  index() returns the _first_ instance of the type.
       unsigned short curr_c_type = curr_c_types[i];
@@ -373,7 +373,7 @@ void NestedModel::initialize_variable_mappings(
       // for default mappings between consistent types, propagate bounds/labels
       extraDIVarsData.set(i);
       // default mapping: inactive subModel vars = active currentVariables
-      update_inactive_view(currentVariables.view().first, inactive_sm_view);
+      update_inactive_view(currentVariables->view().first, inactive_sm_view);
       // Can't use label matching, since subModel labels may not be updated
       // until runtime.  index() returns the _first_ instance of the type.
       unsigned short curr_di_type = curr_di_types[i];
@@ -421,7 +421,7 @@ void NestedModel::initialize_variable_mappings(
       // for default mappings between consistent types, propagate bounds/labels
       extraDSVarsData.set(i);
       // default mapping: inactive subModel vars = active currentVariables
-      update_inactive_view(currentVariables.view().first, inactive_sm_view);
+      update_inactive_view(currentVariables->view().first, inactive_sm_view);
       // Can't use label matching, since subModel labels may not be updated
       // until runtime.  index() returns the _first_ instance of the type.
       unsigned short curr_ds_type = curr_ds_types[i];
@@ -469,7 +469,7 @@ void NestedModel::initialize_variable_mappings(
       // for default mappings between consistent types, propagate bounds/labels
       extraDRVarsData.set(i);
       // default mapping: inactive subModel vars = active currentVariables
-      update_inactive_view(currentVariables.view().first, inactive_sm_view);
+      update_inactive_view(currentVariables->view().first, inactive_sm_view);
       // Can't use label matching, since subModel labels may not be updated
       // until runtime.  index() returns the _first_ instance of the type.
       unsigned short curr_dr_type = curr_dr_types[i];
@@ -508,10 +508,10 @@ void NestedModel::initialize_variable_mappings(
     }
   }
 
-  size_t num_curr_ccv = currentVariables.acv() - num_curr_cv,//active complement
-    num_curr_cdiv = currentVariables.adiv() - num_curr_div, // active complement
-    num_curr_cdsv = currentVariables.adsv() - num_curr_dsv, // active complement
-    num_curr_cdrv = currentVariables.adrv() - num_curr_drv; // active complement
+  size_t num_curr_ccv = currentVariables->acv() - num_curr_cv,//active complement
+    num_curr_cdiv = currentVariables->adiv() - num_curr_div, // active complement
+    num_curr_cdsv = currentVariables->adsv() - num_curr_dsv, // active complement
+    num_curr_cdrv = currentVariables->adrv() - num_curr_drv; // active complement
   // complement can be sized based on corresponding currentVariables sizes
   // due to restriction to default mappings
   if (num_curr_ccv)
@@ -523,13 +523,13 @@ void NestedModel::initialize_variable_mappings(
   if (num_curr_cdrv)
     complement1ADRVarMapIndices.resize(num_curr_cdrv);
   UShortMultiArrayConstView curr_ac_types
-    = currentVariables.all_continuous_variable_types();
+    = currentVariables->all_continuous_variable_types();
   UShortMultiArrayConstView curr_adi_types
-    = currentVariables.all_discrete_int_variable_types();
+    = currentVariables->all_discrete_int_variable_types();
   UShortMultiArrayConstView curr_ads_types
-    = currentVariables.all_discrete_string_variable_types();
+    = currentVariables->all_discrete_string_variable_types();
   UShortMultiArrayConstView curr_adr_types
-    = currentVariables.all_discrete_real_variable_types();
+    = currentVariables->all_discrete_real_variable_types();
   unsigned short prev_ac_type = USHRT_MAX, prev_adi_type = USHRT_MAX,
     prev_ads_type = USHRT_MAX, prev_adr_type = USHRT_MAX;
 
@@ -651,8 +651,8 @@ void NestedModel::initialize_variable_mappings(
        << "ADSV:\n" << active1ADSVarMapIndices
        << "ADRV:\n" << active1ADRVarMapIndices
        << "\nactive secondary variable mapping targets:\nACV:\n"
-       << active2ACVarMapTargets << "ADIV:\n" << active2ADIVarMapTargets 
-       << "ADSV:\n" << active2ADSVarMapTargets 
+       << active2ACVarMapTargets << "ADIV:\n" << active2ADIVarMapTargets
+       << "ADSV:\n" << active2ADSVarMapTargets
        << "ADRV:\n" << active2ADRVarMapTargets
        << "\ncomplement primary variable mapping indices\nACV:\n"
        << complement1ACVarMapIndices << "ADIV:\n" << complement1ADIVarMapIndices
@@ -900,8 +900,8 @@ void NestedModel::init_sub_iterator()
     if (num_mapped_total != numSubIterFns) {
       Cerr << "\nError: For identity_response_mapping, number of nested model "
         << "responses (primary + secondary functions) must equal the number of "
-        << "sub-method final results. Specified nested model has " 
-        << num_mapped_total << " functions, while there are " << numSubIterFns 
+        << "sub-method final results. Specified nested model has "
+        << num_mapped_total << " functions, while there are " << numSubIterFns
         << " sub-method results.\n";
       if (outputLevel >= VERBOSE_OUTPUT)
 	Cerr << "Info: Sub-method returns these results:\n"
@@ -966,7 +966,7 @@ void NestedModel::init_sub_iterator()
 	   << "\n       by number of sub-iterator final results functions ("
 	   << numSubIterFns << ") in NestedModel initialization." << std::endl;
       Cerr << "\nInfo: The secondary_response_mapping must have "
-	   << numSubIterMappedIneqCon + numSubIterMappedEqCon 
+	   << numSubIterMappedIneqCon + numSubIterMappedEqCon
 	   << " (number of nested model secondary response functions, less any "
            << "optional interface secondary response functions) row(s).\n"
 	   << "It must have " << numSubIterFns
@@ -1491,15 +1491,15 @@ void NestedModel::derived_evaluate(const ActiveSet& set)
     ParConfigLIter pc_iter = parallelLib.parallel_configuration_iterator();
     parallelLib.parallel_configuration_iterator(modelPCIter);
     if(interfEvaluationsDBState == EvaluationsDBState::UNINITIALIZED)
-      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, 
-          interface_id(), "simulation", currentVariables, optInterfaceResponse, 
+      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId,
+          interface_id(), "simulation", *currentVariables, optInterfaceResponse,
           default_interface_active_set(), optionalInterface->analysis_components());
 
     optionalInterface->map(currentVariables, opt_interface_set,
 			  optInterfaceResponse);
     if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE) {
       evaluationsDB.store_interface_variables(modelId, interface_id(),
-          optionalInterface->evaluation_id(), opt_interface_set, currentVariables);
+          optionalInterface->evaluation_id(), opt_interface_set, *currentVariables);
       evaluationsDB.store_interface_response(modelId, interface_id(),
           optionalInterface->evaluation_id(), optInterfaceResponse);
     }
@@ -1518,7 +1518,7 @@ void NestedModel::derived_evaluate(const ActiveSet& set)
 	 << "Evaluation " << std::setw(4) << nestedModelEvalCntr << ": running "
 	 << "sub_iterator\n-------------------------------------------------\n";
     component_parallel_mode(SUB_MODEL_MODE);
-    update_sub_model(currentVariables, userDefinedConstraints);
+    update_sub_model(*currentVariables, userDefinedConstraints);
     subIterator->response_results_active_set(sub_iterator_set);
     if (hierarchicalTagging) {
       String eval_tag = evalTagPrefix + '.' +
@@ -1605,14 +1605,14 @@ void NestedModel::derived_evaluate_nowait(const ActiveSet& set)
 	 << '\n';
     // don't need to set component parallel mode since this only queues the job
     if(interfEvaluationsDBState == EvaluationsDBState::UNINITIALIZED)
-      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, interface_id(), 
-          "simulation", currentVariables, optInterfaceResponse, default_interface_active_set(),
+      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, interface_id(),
+          "simulation", *currentVariables, optInterfaceResponse, default_interface_active_set(),
           optionalInterface->analysis_components());
     optionalInterface->map(currentVariables, opt_interface_set,
 			  optInterfaceResponse, true);
     if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE)
       evaluationsDB.store_interface_variables(modelId, interface_id(),
-          optionalInterface->evaluation_id(), opt_interface_set, currentVariables);
+          optionalInterface->evaluation_id(), opt_interface_set, *currentVariables);
     optInterfaceIdMap[optionalInterface->evaluation_id()] = nestedModelEvalCntr;
   }
 
@@ -1622,7 +1622,7 @@ void NestedModel::derived_evaluate_nowait(const ActiveSet& set)
     // need comm set up and scheduler break off
     // (see IteratorExecutor::run_iterator())
     Cout << "\n-------------------------------------------------\n"
-	 << "NestedModel Evaluation " << std::setw(4) << nestedModelEvalCntr 
+	 << "NestedModel Evaluation " << std::setw(4) << nestedModelEvalCntr
 	 << ": queueing sub_iterator"
 	 << "\n-------------------------------------------------\n";
 
@@ -1779,7 +1779,7 @@ set_mapping(const ActiveSet& mapped_set, ActiveSet& opt_interface_set,
     // sub_iterator_dvv:
 
     SizetMultiArrayConstView cv_ids
-      = currentVariables.continuous_variable_ids();
+      = currentVariables->continuous_variable_ids();
     SizetMultiArrayConstView sm_acv_ids
       = ModelUtils::all_continuous_variable_ids(*subModel);
 
@@ -1875,7 +1875,7 @@ interface_response_overlay(const Response& opt_interface_response,
 
   // {f}:
   for (i=0; i<numOptInterfPrimary; ++i) {
-    if (mapped_asv[i] & 1) 
+    if (mapped_asv[i] & 1)
       mapped_response.function_value(
 	opt_interface_response.function_value(i), i);
     if (mapped_asv[i] & 2)
@@ -2070,7 +2070,7 @@ iterator_error_estimation(const RealSymMatrix& sub_iterator_errors,
   */
   size_t i, j, k, m_index, num_mapped_fns = currentResponse.num_functions();
   if (static_cast<unsigned>(mapped_errors.length()) != num_mapped_fns)
-    mapped_errors.size(num_mapped_fns); // init to 0 
+    mapped_errors.size(num_mapped_fns); // init to 0
   else
     mapped_errors = 0.;
 
@@ -2088,15 +2088,15 @@ iterator_error_estimation(const RealSymMatrix& sub_iterator_errors,
       for (j=0; j < numSubIterFns/2; ++j) { //Nb of sub responses
         Real coeff1 = primaryRespCoeffs(i,2*j);
         Real coeff2 = primaryRespCoeffs(i,(2*j)+1);
-        if (coeff1 != 0.) { 
+        if (coeff1 != 0.) {
           term = coeff1 * sub_iterator_errors(2*j, 2*j); // [W]{S} Mean term (Diagonal)
           sum += term * term;
         }
-        if (coeff2 != 0.) { 
+        if (coeff2 != 0.) {
           term = coeff2 * sub_iterator_errors(2*j+1, 2*j+1); // [W]{S} Var/Sigma (Diagonal)
           sum += term * term;
         }
-        if (coeff1 != 0 && coeff2 != 0.) { 
+        if (coeff1 != 0 && coeff2 != 0.) {
           term = 2. * coeff1 * coeff2 * sub_iterator_errors(2*j+1, 2*j); // [W]{S} Cov (Subdiagonal)
           sum += term;
         }
@@ -2118,15 +2118,15 @@ iterator_error_estimation(const RealSymMatrix& sub_iterator_errors,
       for (j=0; j < numSubIterFns/2; ++j) { //Nb of sub responses
         Real coeff1 = secondaryRespCoeffs(i,2*j);
         Real coeff2 = secondaryRespCoeffs(i,(2*j)+1);
-        if (coeff1 != 0.) { 
+        if (coeff1 != 0.) {
           term = coeff1 * sub_iterator_errors(2*j, 2*j); // [W]{S} Mean term
           sum += term * term;
         }
-        if (coeff2 != 0.) { 
+        if (coeff2 != 0.) {
           term = coeff2 * sub_iterator_errors(2*j+1, 2*j+1); // [W]{S} Var/Sigma
           sum += term * term;
         }
-        if (coeff1 != 0 && coeff2 != 0.) { 
+        if (coeff1 != 0 && coeff2 != 0.) {
           term = 2. * coeff1 * coeff2 * sub_iterator_errors(2*j+1, 2*j); // [W]{S} Cov
           sum += term;
         }
@@ -2165,7 +2165,7 @@ void NestedModel::component_parallel_mode(short mode)
   if (componentParallelMode != mode) {
     if (componentParallelMode == INTERFACE_MODE) {
       size_t index = subIteratorSched.miPLIndex();
-      if (modelPCIter->mi_parallel_level_defined(index) && 
+      if (modelPCIter->mi_parallel_level_defined(index) &&
 	  modelPCIter->mi_parallel_level(index).server_communicator_size() > 1){
 	ParConfigLIter pc_iter = parallelLib.parallel_configuration_iterator();
 	parallelLib.parallel_configuration_iterator(modelPCIter);
@@ -2179,7 +2179,7 @@ void NestedModel::component_parallel_mode(short mode)
 	     !subIteratorSched.messagePass()) {
       ParConfigLIter pc_it = subModel->parallel_configuration_iterator();
       size_t index = subModel->mi_parallel_level_index();
-      if (pc_it->mi_parallel_level_defined(index) && 
+      if (pc_it->mi_parallel_level_defined(index) &&
 	  pc_it->mi_parallel_level(index).server_communicator_size() > 1)
 	subModel->stop_servers();
     }
@@ -2254,7 +2254,7 @@ void NestedModel::update_inactive_view(short new_view, short& view)
     // be inner inactive by computing the complement of the inner active.
     // Can't use inactive types/ids, since inactive is either not defined
     // or not up to date.
-    const Variables& sm_vars = subModel->current_variables();
+    const Variables& sm_vars = *subModel->current_variables();
     size_t i, num_sm_acv = sm_vars.acv(), num_sm_cv = sm_vars.cv(),
       sm_cv_start = sm_vars.cv_start();
     UShortMultiArrayConstView sm_acv_types
@@ -2280,7 +2280,7 @@ void NestedModel::update_inactive_view(short new_view, short& view)
       }
   }
   else if (view == EMPTY_VIEW)
-    view = new_view;   
+    view = new_view;
   else if (view != new_view) {
     // there are a few acceptable view promotions
     if ( ( view     == MIXED_ALEATORY_UNCERTAIN &&
@@ -2312,7 +2312,7 @@ void NestedModel::update_inactive_view(short new_view, short& view)
 void NestedModel::update_inactive_view(unsigned short type, short& view)
 {
   // determine RELAXED or MIXED primary view at sub-model level
-  short new_view, active_sm_view = subModel->current_variables().view().first;
+  short new_view, active_sm_view = subModel->current_variables()->view().first;
   bool relaxed = ( active_sm_view == RELAXED_ALL ||
 		   ( active_sm_view >= RELAXED_DESIGN &&
 		     active_sm_view <= RELAXED_STATE ) );
@@ -2375,7 +2375,7 @@ update_sub_model(const Variables& vars, const Constraints& cons)
     pacvm_index, padivm_index, padsvm_index, padrvm_index;
   const SharedVariablesData& svd = vars.shared_data();
   const SharedVariablesData& sm_svd
-    = subModel->current_variables().shared_data();
+    = subModel->current_variables()->shared_data();
   std::shared_ptr<Pecos::MarginalsCorrDistribution> sm_mvd_rep =
     std::static_pointer_cast<Pecos::MarginalsCorrDistribution>
     (subModel->multivariate_distribution().multivar_dist_rep());
@@ -2698,7 +2698,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     (sm_mvd.multivar_dist_rep());
 
   const SharedVariablesData& sm_svd
-    = subModel->current_variables().shared_data();
+    = subModel->current_variables()->shared_data();
 
   switch (svm_target) {
   case Pecos::CR_LWR_BND:  case Pecos::N_LWR_BND:  case Pecos::LN_LWR_BND:
@@ -2754,7 +2754,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     if (u_bnd <  dbl_inf) {
       Real new_u_bnd = u_bnd + delta;
       sm_mvd_rep->push_parameter(rv_index, Pecos::N_UPR_BND, new_u_bnd);
-      ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+      ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     }
     break;
   }
@@ -2778,7 +2778,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
       Real num_sig_u = (u_bnd - mean) / stdev,
 	   new_u_bnd = mean + num_sig_u * r_var;
       sm_mvd_rep->push_parameter(rv_index, Pecos::N_UPR_BND, new_u_bnd);
-      ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+      ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     }
     break;
   }
@@ -2799,7 +2799,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     sm_mvd_rep->push_parameter(rv_index, Pecos::U_LWR_BND, new_l_bnd);
     sm_mvd_rep->push_parameter(rv_index, Pecos::U_UPR_BND, new_u_bnd);
     ModelUtils::all_continuous_lower_bound(*subModel, new_l_bnd, av_index);
-    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     break;
   }
   case Pecos::U_SCALE: {
@@ -2813,7 +2813,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     sm_mvd_rep->push_parameter(rv_index, Pecos::U_LWR_BND, new_l_bnd);
     sm_mvd_rep->push_parameter(rv_index, Pecos::U_UPR_BND, new_u_bnd);
     ModelUtils::all_continuous_lower_bound(*subModel, new_l_bnd, av_index);
-    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     break;
   }
   // T_{MODE,LWR_BND,UPR_BND} change individual dist parameters only.
@@ -2835,7 +2835,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     sm_mvd_rep->push_parameter(rv_index, Pecos::T_LWR_BND, new_l_bnd);
     sm_mvd_rep->push_parameter(rv_index, Pecos::T_UPR_BND, new_u_bnd);
     ModelUtils::all_continuous_lower_bound(*subModel, new_l_bnd, av_index);
-    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     break;
   }
   case Pecos::T_SCALE: {
@@ -2851,7 +2851,7 @@ real_variable_mapping(Real r_var, size_t av_index, short svm_target)
     sm_mvd_rep->push_parameter(rv_index, Pecos::T_LWR_BND, new_l_bnd);
     sm_mvd_rep->push_parameter(rv_index, Pecos::T_UPR_BND, new_u_bnd);
     ModelUtils::all_continuous_lower_bound(*subModel, new_l_bnd, av_index);
-    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);   
+    ModelUtils::all_continuous_upper_bound(*subModel, new_u_bnd, av_index);
     break;
   }
   case Pecos::NO_TARGET: default:
@@ -2872,7 +2872,7 @@ integer_variable_mapping(int i_var, size_t av_index, short svm_target)
     (sm_mvd.multivar_dist_rep());
 
   const SharedVariablesData& sm_svd
-    = subModel->current_variables().shared_data();
+    = subModel->current_variables()->shared_data();
 
   switch (svm_target) {
   case Pecos::DR_LWR_BND:
@@ -2911,7 +2911,7 @@ string_variable_mapping(const String& s_var, size_t av_index,
     (sm_mvd.multivar_dist_rep());
 
   const SharedVariablesData& sm_svd
-    = subModel->current_variables().shared_data();
+    = subModel->current_variables()->shared_data();
 
   switch (svm_target) {
   case Pecos::NO_TARGET: default:
@@ -2926,7 +2926,7 @@ ActiveSet NestedModel::default_interface_active_set()
 {
   size_t num_fun = numOptInterfPrimary + numOptInterfIneqCon + numOptInterfEqCon;
   ActiveSet set;
-  set.derivative_vector(currentVariables.all_continuous_variable_ids());
+  set.derivative_vector(currentVariables->all_continuous_variable_ids());
   bool has_deriv_vars = set.derivative_vector().size() != 0;
   ShortArray asv(num_fun, 1);
   if(has_deriv_vars) {

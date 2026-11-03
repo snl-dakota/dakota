@@ -52,7 +52,7 @@ NonDLocalInterval::NonDLocalInterval(ProblemDescDB& problem_db, ParallelLibrary&
   SizetArray recast_vars_comps_total;  // default: empty; no change in size
   BitArray all_relax_di, all_relax_dr; // default: empty; no discrete relaxation
   short recast_resp_order = 3; // gradient-based quasi-Newton optimizers
-  const ShortShortPair& recast_view = iteratedModel->current_variables().view();
+  const ShortShortPair& recast_view = iteratedModel->current_variables()->view();
   minMaxModel = std::make_shared<RecastModel>
 			 (iteratedModel, recast_vars_comps_total,
 			  all_relax_di, all_relax_dr, recast_view, 1, 0, 0,
@@ -108,7 +108,7 @@ NonDLocalInterval::NonDLocalInterval(std::shared_ptr<StudyServices> services,
   SizetArray recast_vars_comps_total;
   BitArray all_relax_di, all_relax_dr;
   short recast_resp_order = 3;
-  const ShortShortPair& recast_view = iteratedModel->current_variables().view();
+  const ShortShortPair& recast_view = iteratedModel->current_variables()->view();
   minMaxModel = std::make_shared<RecastModel>(
     iteratedModel, recast_vars_comps_total, all_relax_di, all_relax_dr,
     recast_view, 1, 0, 0, recast_resp_order);
@@ -151,7 +151,7 @@ void NonDLocalInterval::check_sub_iterator_conflict()
   std::shared_ptr<Iterator> sub_iterator;
   if (npsolFlag) {
     sub_iterator = iteratedModel->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
 	 ( sub_iterator->method_name() ==  NPSOL_SQP ||
 	   sub_iterator->method_name() == NLSSOL_SQP ||
 	   sub_iterator->uses_method() == SUBMETHOD_NPSOL ||
@@ -160,7 +160,7 @@ void NonDLocalInterval::check_sub_iterator_conflict()
     ModelList& sub_models = iteratedModel->subordinate_models();
     for (auto& sm : sub_models) {
         sub_iterator = sm->subordinate_iterator();
-        if (sub_iterator && 
+        if (sub_iterator &&
           ( sub_iterator->method_name() ==  NPSOL_SQP ||
             sub_iterator->method_name() == NLSSOL_SQP ||
             sub_iterator->uses_method() == SUBMETHOD_NPSOL ||
@@ -246,7 +246,7 @@ void NonDLocalInterval::core_run()
 			  secondary_resp_map, nonlinear_resp_map,
 			  extract_objective, NULL);
 
-    for (cellCntr=0; cellCntr<numCells; ++cellCntr) { 
+    for (cellCntr=0; cellCntr<numCells; ++cellCntr) {
 
       set_cell_bounds(); // virtual fn for setting bounds for local min/max
 
@@ -259,7 +259,7 @@ void NonDLocalInterval::core_run()
       ModelUtils::continuous_variables(*minMaxModel, min_initial_pt); // set starting pt
       minMaxOptimizer->run(pl_iter);
       if (numCells>1 && cellCntr<numCells-1)            // warm start next min
-	copy_data(minMaxOptimizer->variables_results().continuous_variables(),
+	copy_data(minMaxOptimizer->variables_results()->continuous_variables(),
 		  min_initial_pt);
       post_process_cell_results(false); // virtual fn: post-process min
 
@@ -270,9 +270,9 @@ void NonDLocalInterval::core_run()
       Cout << "\n>>>>> Initiating local maximization\n";
       truncate_to_cell_bounds(max_initial_pt);
       ModelUtils::continuous_variables(*minMaxModel, max_initial_pt); // set starting point
-      minMaxOptimizer->run(pl_iter); 
+      minMaxOptimizer->run(pl_iter);
       if (numCells>1 && cellCntr<numCells-1)            // warm start next max
-	copy_data(minMaxOptimizer->variables_results().continuous_variables(),
+	copy_data(minMaxOptimizer->variables_results()->continuous_variables(),
 		  max_initial_pt);
       post_process_cell_results(true); // virtual fn: post-process max
     }
@@ -300,7 +300,7 @@ void NonDLocalInterval::truncate_to_cell_bounds(RealVector& initial_pt)
 // default is partial output; invoked by derived class implementations
 void NonDLocalInterval::post_process_cell_results(bool maximize)
 {
-  const Variables&    vars_star = minMaxOptimizer->variables_results();
+  const Variables&    vars_star = *minMaxOptimizer->variables_results();
   const RealVector& c_vars_star = vars_star.continuous_variables();
   Cout << "\nResults of local gradient-based optimization:\n"
        << "Final point             =\n" << c_vars_star;

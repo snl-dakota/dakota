@@ -34,7 +34,7 @@ pid_t SysCallApplicInterface::create_evaluation_process(bool block_flag)
   if (asynchLocalAnalysisFlag && evalCommRank == 0 && evalServerId == 1)
     Cerr << "Warning: asynchronous analysis_drivers not supported in system "
 	 << "call interfaces.\n         Concurrency request will be ignored.\n";
-  // Analysis concurrency is a problem for SysCalls if there are no specified 
+  // Analysis concurrency is a problem for SysCalls if there are no specified
   // file names for detecting analysis completion (e.g., an oFilter maps
   // unspecified data files to results.out after all analyses have completed --
   // forks can handle this since they have process id's, but system calls need
@@ -42,7 +42,7 @@ pid_t SysCallApplicInterface::create_evaluation_process(bool block_flag)
   // results.out.[eval#].[1->numPrograms] to results.out.[eval#]), a fork would
   // be required to allow the (blocking) scheduling of concurrent analyses while
   // maintaining asynchrony at the fn eval level.  To accomplish the same thing
-  // with a system call, a separate scheduler executable would be needed (or 
+  // with a system call, a separate scheduler executable would be needed (or
   // a nonblocking analysis scheduler, or a blended eval/analysis scheduler, or
   // if none of these, then the fn eval level would have to be blocking).  For
   // now, none of these options appear attractive (especially since
@@ -89,7 +89,7 @@ pid_t SysCallApplicInterface::create_evaluation_process(bool block_flag)
       // Barriers are required since there's no scheduler to enforce
       // synchronization.
 
-      // avoid peers 2-n initiating analyses prior to completion of 
+      // avoid peers 2-n initiating analyses prior to completion of
       // write_parameters_files() by peer 1
       parallelLib.barrier_e();
 
@@ -130,8 +130,8 @@ void SysCallApplicInterface::test_local_evaluation_sequence(PRPQueue& prp_queue)
     // Test for existence of the results file(s) corresponding to this PRPair
     const std::filesystem::path& file_to_test = fileNameMap[fn_eval_id].get<1>();
     if (system_call_file_test(file_to_test)) {
-      // File exists; test for complete/valid set of results (an incomplete 
-      // set can result from a race condition in which Dakota is reading a 
+      // File exists; test for complete/valid set of results (an incomplete
+      // set can result from a race condition in which Dakota is reading a
       // file that a simulator has not finished writing).  Response::read
       // throws a FileReadException if data is missing/misformatted.
       PRPQueueIter queue_it = lookup_by_eval_id(prp_queue, fn_eval_id);
@@ -146,21 +146,21 @@ void SysCallApplicInterface::test_local_evaluation_sequence(PRPQueue& prp_queue)
 	read_results_files(response, fn_eval_id, final_eval_id_tag(fn_eval_id));
       }
 
-      // If a FileReadException exception (incomplete file) is caught, set 
-      // err_msg_caught to true so that processing is not performed below.  
+      // If a FileReadException exception (incomplete file) is caught, set
+      // err_msg_caught to true so that processing is not performed below.
       // The for loop will then cycle through the other active asynch. evals.
       // before coming back to the one with the exception.  This should allow
       // file writing by a simulator to complete.  100 failures are currently
-      // allowed for any fn_eval_id before it is assumed that the error is 
+      // allowed for any fn_eval_id before it is assumed that the error is
       // real (not race condition related) and aborting.
       catch(const FileReadException& fr_except) {
         err_msg_caught = true;
 	IntShMIter map_iter = failCountMap.find(fn_eval_id);
 	if (map_iter != failCountMap.end()) {
           if (++map_iter->second > 100) {
-            Cerr << "Error: too many failed reads for results file " 
-		 << file_to_test 
-		 << "\n       check data format and completeness;\n       " 
+            Cerr << "Error: too many failed reads for results file "
+		 << file_to_test
+		 << "\n       check data format and completeness;\n       "
 		 << fr_except.what() << std::endl;
             abort_handler(INTERFACE_ERROR);
           }
@@ -172,7 +172,7 @@ void SysCallApplicInterface::test_local_evaluation_sequence(PRPQueue& prp_queue)
 #ifdef ASYNCH_DEBUG
         Cerr << "Warning: exception caught in reading response file "
              << file_to_test << "\nException = \"" << fr_except.what()
-             << "\"\nException recovery: returning " << file_to_test 
+             << "\"\nException recovery: returning " << file_to_test
              << " to processing queue.\n";
 #endif
       }
@@ -183,12 +183,12 @@ void SysCallApplicInterface::test_local_evaluation_sequence(PRPQueue& prp_queue)
       // abort the run.  NOTE: this destroys load balancing but trying
       // to load balance failure recovery would be more difficult than
       // it is worth.
-      catch(const FunctionEvalFailure& fneval_except) { 
-	// implemented at the derived class level since 
+      catch(const FunctionEvalFailure& fneval_except) {
+	// implemented at the derived class level since
 	// DirectApplicInterface can do this w/o exceptions
         //Cout << "Caught FunctionEvalFailure in test_local_evaluation_sequence"
 	//     << "(); message: " << fneval_except.what() << std::endl;
-        manage_failure(queue_it->variables(), response.active_set(),
+        manage_failure(*queue_it->variables(), response.active_set(),
 		       response, fn_eval_id);
       }
 
@@ -223,7 +223,7 @@ bool SysCallApplicInterface::system_call_file_test(const std::filesystem::path& 
     // Sun Solaris has been observed to have problems with the final results
     // file existing before previous results files exist (I/O threading?)
     for (size_t i=0; i<num_programs; ++i) {
-      std::filesystem::path tagged_file = 
+      std::filesystem::path tagged_file =
 	WorkdirHelper::concat_path(root_file, "." + std::to_string(i+1));
       if (!std::filesystem::exists(tagged_file))
 	return false;
@@ -232,7 +232,7 @@ bool SysCallApplicInterface::system_call_file_test(const std::filesystem::path& 
 #else
     // Testing all files is usually overkill for sequential analyses.  It's only
     // really necessary to check the last tagged_file: root_file.[num_programs]
-    std::filesystem::path tagged_file = 
+    std::filesystem::path tagged_file =
       WorkdirHelper::concat_path(root_file, "." + std::to_string(num_programs));
     return std::filesystem::exists(tagged_file);
 #endif // __SUNPRO_CC
@@ -269,7 +269,7 @@ void SysCallApplicInterface::spawn_evaluation_to_shell(bool block_flag)
       shell << " " << paramsFileName << " " << resultsFileName;
     shell << "; ";
   }
-  
+
   // Analysis code portion (function evaluation may be asynchronous, but
   // analyses must be sequential within each function evaluation)
   for (size_t i=0; i<num_programs; ++i) {
@@ -281,7 +281,7 @@ void SysCallApplicInterface::spawn_evaluation_to_shell(bool block_flag)
     if (s && !std::strncmp(s,s2,wd_strlen) && s2[wd_strlen] == '/') {
       s2 += wd_strlen + 1;
     }
-    
+
     std::string prog_num( (multipleParamsFiles || num_programs > 1) ?
                           "." + std::to_string(i+1) : "" );
     String params_file(s1), results_file(s2);

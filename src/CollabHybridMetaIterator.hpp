@@ -26,7 +26,7 @@ namespace Dakota {
 class CollabHybridMetaIterator: public MetaIterator
 {
 public:
-  
+
   //
   //- Heading: Constructors and destructor
   //
@@ -37,9 +37,9 @@ public:
   CollabHybridMetaIterator(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib,  std::shared_ptr<Model> model);
   /// destructor
   ~CollabHybridMetaIterator() override;
-    
+
 protected:
-  
+
   //
   //- Heading: Member functions
   //
@@ -54,7 +54,8 @@ protected:
   IntIntPair estimate_partition_bounds() override;
 
   /// return the final solution from the collaborative iteration (variables)
-  const Variables& variables_results() const override;
+  std::shared_ptr<Variables> variables_results() override;
+  std::shared_ptr<const Variables> variables_results() const override;
   /// return the final solution from the collaborative iteration (response)
   const Response&  response_results() const override;
 
@@ -84,12 +85,16 @@ private:
   // In this hybrid, the best results are not just the final results of the
   // final iterator (they must be captured independently of the iterators)
 
-  Variables bestVariables; ///< best variables found in collaborative iteration
+  std::shared_ptr<Variables> bestVariables; ///< best variables found in collaborative iteration
   Response  bestResponse;  ///< best response  found in collaborative iteration
 };
 
-inline const Variables& CollabHybridMetaIterator::variables_results() const
+inline std::shared_ptr<Variables> CollabHybridMetaIterator::variables_results()
 { return bestVariables; }
+
+inline std::shared_ptr<const Variables> CollabHybridMetaIterator::variables_results() const
+{ return bestVariables; }
+
 
 
 inline const Response& CollabHybridMetaIterator::response_results() const

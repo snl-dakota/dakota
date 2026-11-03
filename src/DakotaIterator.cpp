@@ -842,7 +842,13 @@ void Iterator::update_local_results(int job_index)
 }
 
 
-const Variables& Iterator::variables_results() const
+std::shared_ptr<Variables> Iterator::variables_results()
+{
+  return bestVariablesArray.front(); // default implementation if no override
+}
+
+
+std::shared_ptr<const Variables> Iterator::variables_results() const
 {
   return bestVariablesArray.front(); // default implementation if no override
 }
@@ -1286,7 +1292,7 @@ void Iterator::export_final_surrogates(Model& data_fit_surr_model)
   auto rlabel_it = resp_labels.begin();
   auto approx_it = approxs.begin();
   for ( ; approx_it != approxs.end(); ++rlabel_it, ++approx_it) {
-    const Variables& vars = data_fit_surr_model.current_variables();
+    const Variables& vars = *data_fit_surr_model.current_variables();
     approx_it->export_model(vars, *rlabel_it, surrExportPrefix, surrExportFormat);
   }
 }

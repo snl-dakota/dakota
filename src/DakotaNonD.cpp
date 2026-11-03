@@ -110,9 +110,9 @@ NonD::NonD(unsigned short method_name, std::shared_ptr<Model> model):
 
   initialize_counts();
 
-  // current set of statistics is mean, standard deviation, and 
-  // probability of failure for each response function 
-  //ShortArray asv(3*numFunctions, 1); 
+  // current set of statistics is mean, standard deviation, and
+  // probability of failure for each response function
+  //ShortArray asv(3*numFunctions, 1);
   //finalStatistics = Response(numUncertainVars, asv);
 }
 
@@ -143,7 +143,7 @@ NonD::NonD(unsigned short method_name, const RealVector& lower_bnds,
 
 void NonD::initialize_counts()
 {
-  const Variables& vars = iteratedModel->current_variables();
+  const Variables& vars = *iteratedModel->current_variables();
   //short active_view = vars.view().first;
   const SizetArray& ac_totals = vars.shared_data().active_components_totals();
   // convenience looping bounds
@@ -840,7 +840,7 @@ void NonD::resize_final_statistics_gradients()
 void NonD::update_final_statistics()
 {
   if (finalStatistics.is_null()) // some ctor chains do not track final stats
-    return;  
+    return;
 
   // this default implementation gets overridden/augmented in derived classes
   update_aleatory_final_statistics();
@@ -1032,14 +1032,14 @@ void NonD::initialize_level_mappings()
 
 /** This function infers PDFs from the CDF/CCDF level mappings, in order
     to enable PDF computation after CDF/CCDF probability level refinement
-    (e.g., from importance sampling).  
+    (e.g., from importance sampling).
 
     prob_refinement alerts the routine to exclude inverse mappings from
     the PDF, since refinement only applies to z->p forward mappings and
     mixing refined and unrefined probability mappings results in an
     inconsistency (potentially manifesting as negative density values).
 
-    all_levels_computed is an option used by reliability methods where 
+    all_levels_computed is an option used by reliability methods where
     computed*Levels are defined across the union of all requested levels. */
 void NonD::
 compute_densities(const RealRealPairArray& min_max_fns,
@@ -1264,7 +1264,7 @@ void NonD::level_mappings_file(size_t fn_index, const String& qoi_label) const
 {
   std::string dist_filename = qoi_label + ".dist";
   std::ofstream dist_file;
-  TabularIO::open_file(dist_file, dist_filename, "Distribution Map Output"); 
+  TabularIO::open_file(dist_file, dist_filename, "Distribution Map Output");
   dist_file << std::scientific << std::setprecision(write_precision);
   print_level_map(dist_file, fn_index, qoi_label);
 }
@@ -1648,7 +1648,7 @@ void NonD::archive_allocate_mappings()
 
   if (req_resp) {
     std::string resp_target, data_name;
-    switch (respLevelTarget) { 
+    switch (respLevelTarget) {
     case PROBABILITIES:
       resp_target = "Probability";
       data_name = resultsNames.map_resp_prob;
@@ -1657,7 +1657,7 @@ void NonD::archive_allocate_mappings()
       resp_target = "Reliability";
       data_name = resultsNames.map_resp_rel;
       break;
-    case GEN_RELIABILITIES: 
+    case GEN_RELIABILITIES:
       resp_target = "Generalized Reliability";
       data_name = resultsNames.map_resp_genrel;
       break;
@@ -1666,7 +1666,7 @@ void NonD::archive_allocate_mappings()
     // mapping per function, possibly empty
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Response Functions");
-    md["Column Labels"] = 
+    md["Column Labels"] =
       make_metadatavalue("Response Level", resp_target + " Level");
     resultsDB.array_allocate<RealMatrix>
       (run_identifier(), data_name, numFunctions, md);
@@ -1675,7 +1675,7 @@ void NonD::archive_allocate_mappings()
     // mapping per function, possibly empty
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Response Functions");
-    md["Column Labels"] = 
+    md["Column Labels"] =
       make_metadatavalue("Probability Level", "Response Level");
     resultsDB.array_allocate<RealMatrix>
       (run_identifier(), resultsNames.map_prob_resp, numFunctions, md);
@@ -1684,7 +1684,7 @@ void NonD::archive_allocate_mappings()
     // mapping per function, possibly empty
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Response Functions");
-    md["Column Labels"] = 
+    md["Column Labels"] =
       make_metadatavalue("Reliability Level", "Response Level");
     resultsDB.array_allocate<RealMatrix>
       (run_identifier(), resultsNames.map_rel_resp, numFunctions, md);
@@ -1693,7 +1693,7 @@ void NonD::archive_allocate_mappings()
     // mapping per function, possibly empty
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Response Functions");
-    md["Column Labels"] = 
+    md["Column Labels"] =
       make_metadatavalue("Generalized Reliability Level", "Response Level");
     resultsDB.array_allocate<RealMatrix>
       (run_identifier(), resultsNames.map_genrel_resp, numFunctions, md);
@@ -1705,28 +1705,28 @@ void NonD::archive_allocate_mappings()
 void NonD::archive_from_resp(size_t i, size_t inc_id)
 {
   // only insert if active and response levels specified
-  size_t num_resp_levels = requestedRespLevels[i].length(); 
+  size_t num_resp_levels = requestedRespLevels[i].length();
   if (!resultsDB.active() || num_resp_levels == 0)  return;
 
   size_t j;
   std::string data_name;
 
   RealMatrix mapping(num_resp_levels, 2);
- 
+
   DimScaleMap scale;
   scale.emplace(0, RealScale("response_levels", requestedRespLevels[i]));
   const StringArray &labels = ModelUtils::response_labels(*iteratedModel);
   RealVector *result;
 
   // TODO: could use SetCol?
-  switch (respLevelTarget) { 
+  switch (respLevelTarget) {
   case PROBABILITIES:
     data_name = resultsNames.map_resp_prob;
     for (j=0; j<num_resp_levels; ++j) {
       mapping(j, 0) = requestedRespLevels[i][j];
       mapping(j, 1) = computedProbLevels[i][j];
     }
-    result = &computedProbLevels[i]; 
+    result = &computedProbLevels[i];
     break;
   case RELIABILITIES:
     data_name = resultsNames.map_resp_rel;
@@ -1736,7 +1736,7 @@ void NonD::archive_from_resp(size_t i, size_t inc_id)
     }
     result = &computedRelLevels[i];
     break;
-  case GEN_RELIABILITIES: 
+  case GEN_RELIABILITIES:
     data_name = resultsNames.map_resp_genrel;
     for (j=0; j<num_resp_levels; ++j) {
       mapping(j, 0) = requestedRespLevels[i][j];
@@ -1751,7 +1751,7 @@ void NonD::archive_from_resp(size_t i, size_t inc_id)
   location.push_back(String("response_levels"));
   location.push_back(labels[i]);
 
-  resultsDB.insert(run_identifier(), location, *result, scale); 
+  resultsDB.insert(run_identifier(), location, *result, scale);
 
   resultsDB.array_insert<RealMatrix>(run_identifier(), data_name, i, mapping);
 }
@@ -1781,15 +1781,15 @@ void NonD::archive_to_resp(size_t i, size_t inc_id)
       mapping(j, 1) = computedRespLevels[i][j];
     }
     resultsDB.
-      array_insert<RealMatrix>(run_identifier(), 
+      array_insert<RealMatrix>(run_identifier(),
 			       resultsNames.map_prob_resp, i, mapping);
     location[r_index] = String("probability_levels");
      scale.emplace(0, RealScale("probability_levels", requestedProbLevels[i]));
     RealVector result(Teuchos::View, &computedRespLevels[i][0], num_prob_levels);
     resultsDB.insert(run_identifier(), location, result, scale);
-  } 
+  }
   size_t num_rel_levels = requestedRelLevels[i].length();
-  size_t offset = num_prob_levels; 
+  size_t offset = num_prob_levels;
   if (num_rel_levels > 0) {
     RealMatrix mapping(num_rel_levels, 2);
     for (j=0; j<num_rel_levels; j++) {
@@ -1797,16 +1797,16 @@ void NonD::archive_to_resp(size_t i, size_t inc_id)
       mapping(j, 1) = computedRespLevels[i][j+offset];
     }
     resultsDB.
-      array_insert<RealMatrix>(run_identifier(), 
+      array_insert<RealMatrix>(run_identifier(),
 			       resultsNames.map_rel_resp, i, mapping);
 
     scale.emplace(0, RealScale("reliability_levels", requestedRelLevels[i]));
     RealVector result(Teuchos::View, &computedRespLevels[i][0] + offset, num_rel_levels);
     location[r_index] = String("reliability_levels");
     resultsDB.insert(run_identifier(), location, result, scale);
-  } 
+  }
   size_t num_gen_rel_levels = requestedGenRelLevels[i].length();
-  offset += num_rel_levels; 
+  offset += num_rel_levels;
   if (num_gen_rel_levels > 0) {
     RealMatrix mapping(num_gen_rel_levels, 2);
     for (j=0; j<num_gen_rel_levels; j++) {
@@ -1814,7 +1814,7 @@ void NonD::archive_to_resp(size_t i, size_t inc_id)
       mapping(j, 1) = computedRespLevels[i][j+offset];
     }
     resultsDB.
-      array_insert<RealMatrix>(run_identifier(), 
+      array_insert<RealMatrix>(run_identifier(),
 			       resultsNames.map_genrel_resp, i, mapping);
 
     scale.emplace(0, RealScale("gen_reliability_levels", requestedGenRelLevels[i]));
@@ -1822,7 +1822,7 @@ void NonD::archive_to_resp(size_t i, size_t inc_id)
     location[r_index] = String("gen_reliability_levels");
     resultsDB.insert(run_identifier(), location, result, scale);
 
-  } 
+  }
 }
 
 
@@ -1833,7 +1833,7 @@ void NonD::archive_allocate_pdf() // const
   // pdf per function, possibly empty
   MetaDataType md;
   md["Array Spans"] = make_metadatavalue("Response Functions");
-  md["Row Labels"] = 
+  md["Row Labels"] =
     make_metadatavalue("Bin Lower", "Bin Upper", "Density Value");
   resultsDB.array_allocate<RealMatrix>
     (run_identifier(), resultsNames.pdf_histograms, numFunctions, md);
@@ -1851,7 +1851,7 @@ void NonD::archive_pdf(size_t i, size_t inc_id) // const
     pdf(1, j) = computedPDFAbscissas[i][j+1];
     pdf(2, j) = computedPDFOrdinates[i][j];
   }
-  
+
   resultsDB.array_insert<RealMatrix>
     (run_identifier(), resultsNames.pdf_histograms, i, pdf);
 
@@ -1868,7 +1868,7 @@ void NonD::archive_pdf(size_t i, size_t inc_id) // const
 
 void NonD::archive_equiv_hf_evals(const Real equiv_hf_evals) {
   if (!resultsDB.active()) return;
-  resultsDB.add_metadata_to_execution(run_identifier(), 
+  resultsDB.add_metadata_to_execution(run_identifier(),
       {ResultAttribute<Real>("equiv_hf_evals",equiv_hf_evals)});
 }
 

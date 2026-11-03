@@ -67,7 +67,7 @@ protected:
 
   /// the function evaluator: provides an approximate "mapping" from
   /// the variables to the responses using functionSurfaces
-  void map(const Variables& vars, const ActiveSet& set, Response& response,
+  void map(std::shared_ptr<Variables> vars, const ActiveSet& set, Response& response,
 	   bool asynch_flag = false) override;
 
   /// returns the minimum number of samples required to build the
@@ -85,14 +85,14 @@ protected:
 
   //void link_multilevel_approximation_data();
 
-  void update_approximation(const Variables& vars,
+  void update_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr) override;
   void update_approximation(const RealMatrix& samples,
 			    const IntResponseMap& resp_map) override;
   void update_approximation(const VariablesArray& vars_array,
 			    const IntResponseMap& resp_map) override;
 
-  void append_approximation(const Variables& vars,
+  void append_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr) override;
   void append_approximation(const RealMatrix& samples,
 			    const IntResponseMap& resp_map) override;
@@ -197,7 +197,7 @@ private:
   void update_pop_counts(const IntResponseMap& resp_map);
 
   /// helper to find a cached PRP record in data_pairs
-  PRPCacheCIter cache_lookup(const Variables& vars, int eval_id,
+  PRPCacheCIter cache_lookup(std::shared_ptr<Variables> vars, int eval_id,
 			     const Response& response);
   /// helper to find a cached PRP record in data_pairs
   PRPCacheCIter cache_lookup(const Real* vars, size_t num_v, int eval_id,
@@ -263,9 +263,9 @@ private:
   /// container for the challenge points data (responses only)
   RealMatrix challengeResponses;
 
-  /// copy of the actualModel variables object used to simplify conversion 
+  /// copy of the actualModel variables object used to simplify conversion
   /// among differing variable views
-  Variables actualModelVars;
+  std::shared_ptr<Variables> actualModelVars;
   /// indicates usage of an evaluation cache by the actualModel
   bool actualModelCache;
   /// the interface id from the actualModel used for ordered PRPCache lookups
@@ -316,7 +316,7 @@ recommended_points(bool constraint_flag) const
   // the time needed, since it may vary (depending on presence of constraints).
   int rec_points = 0;
   for (StSCIter cit=approxFnIndices.begin(); cit!=approxFnIndices.end(); cit++)
-    rec_points = std::max(rec_points, 
+    rec_points = std::max(rec_points,
       function_surface(*cit).recommended_points(constraint_flag));
   return rec_points;
 }
@@ -327,7 +327,7 @@ active_model_key(const Pecos::ActiveKey& key)
 {
   sharedData.active_model_key(key);
 
-  // functionSurfaces access active key at run time through shared data; 
+  // functionSurfaces access active key at run time through shared data;
   // however they each contain their own approxData which must be updated.
   for (StSIter it=approxFnIndices.begin(); it!=approxFnIndices.end(); ++it)
     function_surface(*it).active_model_key(key);
@@ -385,7 +385,7 @@ qoi_set_to_key_index(size_t qoi_set, size_t& key_index)
   // the QoI set index was no longer sufficient for all cases.
 
   // In particular, we need to manage unusual combinations resulting from use
-  // of synthetic data, i.e. for recursive surrogate emulation.  
+  // of synthetic data, i.e. for recursive surrogate emulation.
   // > aggregate key for {synthetic LF, simulation HF} + discrepancy reduction,
   //   combined with a responseMode for adding simulation data only
   //   --> need key index = 1 (HF) for incoming qoi_set index = 0 (one QoI set)

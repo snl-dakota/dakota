@@ -15,7 +15,7 @@
 #include "dakota_stat_util.hpp"
 #include <algorithm>
 #include <boost/iterator/counting_iterator.hpp>
-#include "DataMethod.hpp" 
+#include "DataMethod.hpp"
 
 static const char rcsId[]="@(#) $Id: SensAnalysisGlobal.cpp 6170 2009-10-06 22:42:15Z lpswile $";
 
@@ -41,8 +41,8 @@ find_valid_samples(const IntResponseMap& resp_samples, BoolDeque& valid_sample)
     valid_sample[j] = true;
     for (size_t k=0; k<numFns; ++k)
       if (!isfinite(it->second.function_value(k))) {
-        valid_sample[j] = false; 
-        break; 
+        valid_sample[j] = false;
+        break;
       }
     if (valid_sample[j])
       ++num_valid_samples;
@@ -56,7 +56,7 @@ valid_sample_matrix(const VariablesArray& vars_samples,
                     const IntResponseMap& resp_samples,
                     const StringSetArray& dss_vals,
                     const BoolDeque is_valid_sample,
-                    RealMatrix& valid_data) 
+                    RealMatrix& valid_data)
 {
   int num_obs = vars_samples.size(), num_corr = valid_data.numRows();
   IntRespMCIter it = resp_samples.begin();
@@ -64,9 +64,9 @@ valid_sample_matrix(const VariablesArray& vars_samples,
     if (is_valid_sample[j]) {
       // get a view of the first numVars rows of the samples col
       RealVector td_col_vars(Teuchos::View, valid_data[s_cntr], (int)numVars);
-      vars_samples[j].as_vector(dss_vals, td_col_vars);
+      vars_samples[j]->as_vector(dss_vals, td_col_vars);
       // get a view of the last numFns rows of the samples col
-      RealVector td_col_resp(Teuchos::View, valid_data[s_cntr] + numVars, 
+      RealVector td_col_resp(Teuchos::View, valid_data[s_cntr] + numVars,
                              (int)numFns);
       copy_data(it->second.function_values(), td_col_resp);
       ++s_cntr;
@@ -86,7 +86,7 @@ valid_sample_matrix(const RealMatrix&     vars_samples,
       for (int i=0; i<numVars; ++i)
         valid_data(i, s_cntr) = vars_samples(i, j);
       // get a view of the last numFns rows of the samples col
-      RealVector td_col_resp(Teuchos::View, valid_data[s_cntr] + numVars, 
+      RealVector td_col_resp(Teuchos::View, valid_data[s_cntr] + numVars,
                              (int)numFns);
       copy_data(it->second.function_values(), td_col_resp);
       ++s_cntr;
@@ -113,7 +113,7 @@ void SensAnalysisGlobal::values_to_ranks(RealMatrix& valid_data)
       // find a range of tied values
       double value = vi_it->first;
       std::pair<RealIntMultiMap::const_iterator, RealIntMultiMap::const_iterator>
-	tied_range = vals_inds.equal_range(value); 
+	tied_range = vals_inds.equal_range(value);
       int num_ties = std::distance(tied_range.first, tied_range.second);
       double avg_rank = (rank + rank+num_ties-1) / 2.0;
       // all tied values get assigned the average rank
@@ -144,14 +144,14 @@ compute_correlations(const VariablesArray& vars_samples,
   size_t num_obs = vars_samples.size();
   check_num_samples( num_obs, resp_samples.size(), "compute_correlations" );
 
-  numVars = get_n_vars( vars_samples ); 
+  numVars = get_n_vars( vars_samples );
   numFns  = resp_samples.begin()->second.num_functions();
   int num_corr = numVars + numFns;
 
   // determine which samples have valid responses
   BoolDeque is_valid_sample(num_obs);
   int num_valid_samples = find_valid_samples(resp_samples, is_valid_sample);
-  
+
   // The following calls regenerate and destroy the valid_data matrix
   // to save memory
 
@@ -159,26 +159,26 @@ compute_correlations(const VariablesArray& vars_samples,
   RealMatrix valid_data(num_corr, num_valid_samples);
 
   // calculate simple rank correlation coeff
-  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample, 
+  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample,
                       valid_data);
   simple_corr(valid_data, num_corr, simpleCorr);
 
   // calculate partial correlation coeff
-  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample, 
+  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample,
                       valid_data);
   partial_corr(valid_data, numVars, simpleCorr, partialCorr, numericalIssuesRaw);
 
   // calculate simple rank correlation coeff
-  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample, 
+  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample,
                       valid_data);
   values_to_ranks(valid_data);
   simple_corr(valid_data, num_corr, simpleRankCorr);
 
   // calculate partial rank correlation coeff
-  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample, 
+  valid_sample_matrix(vars_samples, resp_samples, dss_vals, is_valid_sample,
                       valid_data);
   values_to_ranks(valid_data);
-  partial_corr(valid_data, numVars, simpleRankCorr, partialRankCorr, 
+  partial_corr(valid_data, numVars, simpleRankCorr, partialRankCorr,
                numericalIssuesRank);
 
   corrComputed = true;
@@ -200,11 +200,11 @@ void SensAnalysisGlobal::check_num_samples( const size_t n_var_samples,
 }
 
 size_t SensAnalysisGlobal::get_n_vars(const VariablesArray& vars_samples ){
-  // TNP NOTE: There is some question whether this accounts for cases with 
+  // TNP NOTE: There is some question whether this accounts for cases with
   // design variables, or the special sampling case of all uniform. Need to
-  // discuss further with BMA. 
-  size_t n_vars = vars_samples[0].cv() + vars_samples[0].div() + 
-                    vars_samples[0].dsv() + vars_samples[0].drv();
+  // discuss further with BMA.
+  size_t n_vars = vars_samples[0]->cv() + vars_samples[0]->div() +
+                    vars_samples[0]->dsv() + vars_samples[0]->drv();
   return n_vars;
 }
 
@@ -249,7 +249,7 @@ compute_correlations(const RealMatrix&     vars_samples,
   // calculate partial rank correlation coeff
   valid_sample_matrix(vars_samples, resp_samples, is_valid_sample, valid_data);
   values_to_ranks(valid_data);
-  partial_corr(valid_data, numVars, simpleRankCorr, partialRankCorr, 
+  partial_corr(valid_data, numVars, simpleRankCorr, partialRankCorr,
                numericalIssuesRank);
 
   corrComputed = true;
@@ -257,7 +257,7 @@ compute_correlations(const RealMatrix&     vars_samples,
 
 /** Calculates simple correlation coefficients from a matrix of data
     (oriented factors x observations):
-     - num_corr is number of rows of total data 
+     - num_corr is number of rows of total data
      - num_in indicates whether only pairs of correlations should be
        calculated between pairs of columns (num_in
        vs. num_corr-num_in); if num_in = num_corr, correlations are
@@ -287,7 +287,7 @@ simple_corr(RealMatrix& total_data, const int& num_in, RealMatrix& corr_matrix)
     if (num_obs <= 1)
       corr_matrix.putScalar(std::numeric_limits<double>::quiet_NaN());
     else {
-      corr_matrix.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.0, 
+      corr_matrix.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.0,
 			   total_data, total_data, 0.0);
       for (int i=0; i<num_corr; ++i) {
 	// set finite diagonal values to 1.0
@@ -301,7 +301,7 @@ simple_corr(RealMatrix& total_data, const int& num_in, RealMatrix& corr_matrix)
       }
     }
   }
-  else {  
+  else {
     // input-to-output case
     int num_out = num_corr - num_in;
     corr_matrix.shape(num_in, num_out);
@@ -309,29 +309,29 @@ simple_corr(RealMatrix& total_data, const int& num_in, RealMatrix& corr_matrix)
       corr_matrix.putScalar(std::numeric_limits<double>::quiet_NaN());
     else {
       RealMatrix total_data_in(Teuchos::View, total_data, num_in, num_obs, 0, 0);
-      RealMatrix total_data_out(Teuchos::View, total_data, num_out, num_obs, 
+      RealMatrix total_data_out(Teuchos::View, total_data, num_out, num_obs,
 				num_in, 0);
-      corr_matrix.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.0, 
+      corr_matrix.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.0,
 			   total_data_in, total_data_out, 0.0);
       // snap all finite values to [-1.0, 1.0]
       for (int i=0; i<num_in; ++i)
 	for (int j=0; j<num_out; ++j)
 	  correl_adjust(corr_matrix(i,j));
     }
-  } 
+  }
 }
 
 /** Calculates partial correlation coefficients between num_in inputs
     and numRows() - num_in outputs. */
 void SensAnalysisGlobal::
-partial_corr(RealMatrix& total_data, const int num_in, 
+partial_corr(RealMatrix& total_data, const int num_in,
              const RealMatrix& simple_corr_mat,
              RealMatrix& corr_matrix, bool& numerical_issues)
 {
   int num_obs = total_data.numCols(), num_out = total_data.numRows() - num_in;
 
   // initialize output data
-  corr_matrix.reshape(num_in, num_out);    
+  corr_matrix.reshape(num_in, num_out);
   numerical_issues = false;
   // TODO: return numerical issues per-input
   BoolDeque numerical_except(num_in, false);
@@ -341,7 +341,7 @@ partial_corr(RealMatrix& total_data, const int num_in,
     numerical_issues = true;
     return;
   }
-  
+
   // For a single input factor, partial = simple (no controlling factors)
   if (num_in == 1) {
     for (int k=0; k<num_out; ++k)
@@ -393,11 +393,11 @@ partial_corr(RealMatrix& total_data, const int num_in,
     if (use_qr) {
       Zinv_Zt_X.reshape(num_in - 1, 1 + num_out);
       // initialize to Z'X
-      mult_err |= Zinv_Zt_X.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1.0, 
+      mult_err |= Zinv_Zt_X.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1.0,
                                      control_factors_Z, correl_factors_X, 0.0);
 
       // factor Z = QR; in-place QR factorization destroys Z (this never errors)
-      qr(control_factors_Z); 
+      qr(control_factors_Z);
 
       // now backsolve to update to Rinv' * Z'X (a failed backsolve leaves junk)
       int qrs_info = qr_rsolve(control_factors_Z, true, Zinv_Zt_X);
@@ -409,13 +409,13 @@ partial_corr(RealMatrix& total_data, const int num_in,
 
       // initialize to Z'X
       RealMatrix Zt_X(num_in - 1, 1 + num_out);
-      mult_err |= Zt_X.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1.0, 
+      mult_err |= Zt_X.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1.0,
                                 control_factors_Z, correl_factors_X, 0.0);
-      RealVector sing_vals; 
+      RealVector sing_vals;
       RealMatrix v_trans;
       singular_value_decomp(control_factors_Z, sing_vals, v_trans);
 
-      double tol = 
+      double tol =
         std::numeric_limits<double>::epsilon() * control_factors_Z.normInf();
       int sv_keep = 0;
       for ( ; sv_keep < sing_vals.length(); ++sv_keep)
@@ -428,7 +428,7 @@ partial_corr(RealMatrix& total_data, const int num_in,
       else {
         v_trans.reshape(sv_keep, num_in - 1);
         Zinv_Zt_X.reshape(sv_keep, 1 + num_out);
-        Zinv_Zt_X.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1.0, 
+        Zinv_Zt_X.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1.0,
                            v_trans, Zt_X, 0.0);
         for (int j=0; j<sv_keep; ++j)
           for (int k=0; k < (1 + num_out); ++k)
@@ -452,7 +452,7 @@ partial_corr(RealMatrix& total_data, const int num_in,
       if (numerical_except[i])
         corr_matrix(i,k) = std::numeric_limits<Real>::quiet_NaN();
       else
-        corr_matrix(i,k) = partial_cov(0, k+1) / std::sqrt(partial_cov(0,0)) / 
+        corr_matrix(i,k) = partial_cov(0, k+1) / std::sqrt(partial_cov(0,0)) /
           std::sqrt(partial_cov(k+1, k+1));
   }
 
@@ -465,8 +465,8 @@ partial_corr(RealMatrix& total_data, const int num_in,
 // Return true if any correlation coefficient is NaN or Inf, false otherwise
 bool SensAnalysisGlobal::has_nan_or_inf(const RealMatrix &corr) const {
   int num_rows = corr.numRows(), num_cols = corr.numCols();
-  for(int j = 0; j < num_cols; ++j) 
-    for(int i = 0; i < num_rows; ++i) 
+  for(int j = 0; j < num_cols; ++j)
+    for(int i = 0; i < num_rows; ++i)
       if( ! std::isfinite(corr(i,j)))
         return true;
   return false;
@@ -474,7 +474,7 @@ bool SensAnalysisGlobal::has_nan_or_inf(const RealMatrix &corr) const {
 
 // TODO: combine archive with print
 void SensAnalysisGlobal::
-archive_correlations(const StrStrSizet& run_identifier,  
+archive_correlations(const StrStrSizet& run_identifier,
 		     ResultsManager& iterator_results,
 		     const StringArray& var_labels,
 		     const StringArray& resp_labels,
@@ -497,21 +497,21 @@ archive_correlations(const StrStrSizet& run_identifier,
 }
 
 void SensAnalysisGlobal::
-archive_simple_correlations(const StrStrSizet& run_identifier,  
+archive_simple_correlations(const StrStrSizet& run_identifier,
 		     ResultsManager& iterator_results,
 		     const StringArray& var_labels,
 		     const StringArray& resp_labels,
          const std::vector<const char *>& combined_desc,
          const size_t &inc_id,
          bool rank) const {
-  
+
   int num_in_out = numVars + numFns;
   StringArray location;
   if(inc_id)
     location.push_back(String("increment:") + std::to_string(inc_id));
-  if(rank) 
+  if(rank)
     location.push_back("simple_rank_correlations");
-  else 
+  else
     location.push_back("simple_correlations");
   auto& corr_matrix = (rank) ? simpleRankCorr : simpleCorr;
   if (corr_matrix.numRows() == num_in_out &&
@@ -519,7 +519,7 @@ archive_simple_correlations(const StrStrSizet& run_identifier,
     DimScaleMap scales;
     scales.emplace(0, StringScale("factors", combined_desc));
     scales.emplace(1, StringScale("factors", combined_desc));
-    iterator_results.insert(run_identifier,location, 
+    iterator_results.insert(run_identifier,location,
         corr_matrix, scales);
   }
   else if (corr_matrix.numRows() == numVars &&
@@ -527,28 +527,28 @@ archive_simple_correlations(const StrStrSizet& run_identifier,
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", var_labels));
     scales.emplace(1, StringScale("responses", resp_labels));
-    iterator_results.insert(run_identifier,location, 
+    iterator_results.insert(run_identifier,location,
         corr_matrix, scales);
   }
 }
 
 void SensAnalysisGlobal::
-archive_partial_correlations(const StrStrSizet& run_identifier,  
+archive_partial_correlations(const StrStrSizet& run_identifier,
 		     ResultsManager& iterator_results,
 		     const StringArray& var_labels,
 		     const StringArray& resp_labels,
          const size_t &inc_id,
          bool rank) const {
-  
+
   StringArray location;
   if(inc_id)
     location.push_back(String("increment:") + std::to_string(inc_id));
-  if(rank) 
+  if(rank)
     location.push_back("partial_rank_correlations");
-  else 
+  else
     location.push_back("partial_correlations");
   auto & corr_matrix = (rank) ? partialRankCorr : partialCorr;
-  
+
   location.push_back("");
   if (corr_matrix.numRows() == numVars &&
       corr_matrix.numCols() == numFns) {
@@ -563,7 +563,7 @@ archive_partial_correlations(const StrStrSizet& run_identifier,
 }
 
 void SensAnalysisGlobal::
-archive_std_regress_coeffs(const StrStrSizet& run_identifier,  
+archive_std_regress_coeffs(const StrStrSizet& run_identifier,
                            ResultsManager& iterator_results,
                            const StringArray& var_labels,
                            const StringArray & resp_labels,
@@ -585,7 +585,7 @@ archive_std_regress_coeffs(const StrStrSizet& run_identifier,
     iterator_results.insert(run_identifier, location,
         Teuchos::getCol<int,Real>(Teuchos::View, *const_cast<RealMatrix*>(&stdRegressCoeffs), i), scales);
     // Archive Coeff of Determination (R^2) as an attribute
-    AttributeArray ns_attr({ResultAttribute<Real>("coefficient_of_determination", stdRegressCODs[i])}); 
+    AttributeArray ns_attr({ResultAttribute<Real>("coefficient_of_determination", stdRegressCODs[i])});
     iterator_results.add_metadata_to_object(run_identifier, location, ns_attr);
   }
 
@@ -605,7 +605,7 @@ print_correlations(std::ostream& s, const StringArray& var_labels,
 
   s << std::scientific << std::setprecision(5);
 
-  if (resp_labels.size() != numFns) { 
+  if (resp_labels.size() != numFns) {
     Cerr << "Error: Number of response labels (" << resp_labels.size()
 	 << ") passed to print_correlations not equal to number of output "
 	 << "functions (" << numFns << ") in compute_correlations()."
@@ -624,7 +624,7 @@ print_correlations(std::ostream& s, const StringArray& var_labels,
   print_partial_correlations(s, var_labels, resp_labels, false);
   print_simple_correlations(s, var_labels, resp_labels, true);
   print_partial_correlations(s, var_labels, resp_labels, true);
-    
+
   s << std::setprecision(write_precision)  // return to previous precision
     << std::endl;
 }
@@ -640,7 +640,7 @@ check_correlations_for_nan_or_inf(std::ostream& s) const {
       "commonly occurs when\ndiscrete variables (including histogram " <<
       "variables) are present, a response is\ncompletely insensitive to " <<
       "variables (response variance equal to 0), there are\nfewer samples " <<
-      "than variables, or some samples are approximately collinear." << 
+      "than variables, or some samples are approximately collinear." <<
       std::endl;
 }
 
@@ -768,12 +768,12 @@ print_std_regress_coeffs(std::ostream& s, StringArray var_labels,
     s << "\nAt least one standardized regression coefficient is nan or inf. This " <<
       "commonly occurs when a response is\ncompletely insensitive to " <<
       "variables (response variance equal to 0), there are\nfewer samples " <<
-      "than variables, or some samples are approximately collinear." << 
+      "than variables, or some samples are approximately collinear." <<
       std::endl;
 
   s << std::scientific << std::setprecision(5);
 
-  if (resp_labels.size() != numFns) { 
+  if (resp_labels.size() != numFns) {
     Cerr << "Error: Number of response labels (" << resp_labels.size()
       << ") passed to print_std_regress_coeffs not equal to number of output "
       << "functions (" << numFns << ") in compute_std_regression_coeffs()."
@@ -846,8 +846,8 @@ void SensAnalysisGlobal::compute_pick_and_freeze_vbd_stats( const size_t        
          << std::endl;
     abort_handler(METHOD_ERROR);
   }
-  
-  // BMA: for now copy the data to previous data structure 
+
+  // BMA: for now copy the data to previous data structure
   //      total_fn_vals[respFn][replicate][sample]
   // This is making the assumption that the responses are ordered as allSamples
   // BMA TODO: compute statistics on finite samples only
@@ -903,7 +903,7 @@ void SensAnalysisGlobal::compute_pick_and_freeze_vbd_stats( const size_t        
       }
       mean_hatY /= dNumSamples;
 
-      Real mean_hatB(0.); 
+      Real mean_hatB(0.);
       for (size_t j(0); j < num_samples; ++j) {
         mean_hatB += total_fn_vals[k][1][j];
       }
@@ -911,10 +911,10 @@ void SensAnalysisGlobal::compute_pick_and_freeze_vbd_stats( const size_t        
 
       Real overall_mean(0.);
       for (size_t j(0); j < num_samples; ++j) {
-        for(size_t i(0); i < (num_vars+2); ++i) { 
+        for(size_t i(0); i < (num_vars+2); ++i) {
           total_norm_vals[k][i][j]  = total_fn_vals[k][i][j];
           overall_mean             += total_norm_vals[k][i][j];
-        } 
+        }
       }
       overall_mean /= static_cast<Real>( num_samples * (num_vars+2) );
       for (size_t j(0); j < num_samples; ++j) {
@@ -974,11 +974,11 @@ void SensAnalysisGlobal::compute_binned_vbd_stats( const int              num_bi
   int num_valid_samples = find_valid_samples(resp_samples, is_valid_sample);
 
   // Create a matrix containing only the valid sample data.
-  // TNP NOTE: This is filtering out samples if any response is non-numeric. 
+  // TNP NOTE: This is filtering out samples if any response is non-numeric.
   // However, since the binned Sobol' indices are computed per response, we could
   // technically do this filtering per response. For now doing it all at once.
   RealMatrix valid_data( numVars+numFns, num_valid_samples);
-  valid_sample_matrix(vars_samples, resp_samples, is_valid_sample, valid_data); 
+  valid_sample_matrix(vars_samples, resp_samples, is_valid_sample, valid_data);
 
   size_t n_bins;
   if ( num_bins <= 0 ){
@@ -1003,10 +1003,10 @@ void SensAnalysisGlobal::print_sobol_indices( std::ostream      & s
   //  << "These Sobol' indices measure the importance of the uncertain input\n"
   //  << "variables in determining the uncertainty (variance) of the output.\n"
   //  << "Si measures the main effect for variable i itself, while Ti\n"
-  //  << "measures the total effect (including the interaction effects\n" 
+  //  << "measures the total effect (including the interaction effects\n"
   //  << "of variable i with other uncertain variables.)\n";
 
-  s << std::scientific 
+  s << std::scientific
     << "\nGlobal sensitivity indices for each response function:\n";
 
   if (indexTi.size()>0){
@@ -1024,7 +1024,7 @@ void SensAnalysisGlobal::print_main_and_total_effects_indices( std::ostream     
                                                              ) const
 {
   for (size_t k(0); k < resp_labels.size(); ++k) {
-    s << resp_labels[k] << " Sobol' indices:\n"; 
+    s << resp_labels[k] << " Sobol' indices:\n";
     s << std::setw(38) << "Main" << std::setw(19) << "Total\n";
     for (size_t i(0); i < var_labels.size(); ++i) {
       Real main  = indexSi[k][i];
@@ -1045,7 +1045,7 @@ void SensAnalysisGlobal::print_main_effects_indices( std::ostream      & s
                                                    ) const
 {
   for (size_t k(0); k < resp_labels.size(); ++k) {
-    s << resp_labels[k] << " Sobol' indices:\n"; 
+    s << resp_labels[k] << " Sobol' indices:\n";
     s << std::setw(38) << "Main\n";
     for (size_t i(0); i < var_labels.size(); ++i) {
       Real main  = indexSi[k][i];
@@ -1094,7 +1094,7 @@ void SensAnalysisGlobal::archive_main_effects_indices(const StrStrSizet & run_id
     }
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", scale_labels, ScaleScope::UNSHARED));
-    resultsDB.insert(run_identifier, {String("main_effects"), resp_labels[k]}, 
+    resultsDB.insert(run_identifier, {String("main_effects"), resp_labels[k]},
                      main_effects, scales);
   }
 }
@@ -1118,23 +1118,23 @@ void SensAnalysisGlobal::archive_total_effects_indices(const StrStrSizet & run_i
     }
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", scale_labels, ScaleScope::UNSHARED));
-    resultsDB.insert(run_identifier, {String("total_effects"), resp_labels[k]}, 
+    resultsDB.insert(run_identifier, {String("total_effects"), resp_labels[k]},
                      total_effects, scales);
   }
 }
 
 void SensAnalysisGlobal::
 compute_binned_sobol_indices_from_valid_samples( const RealMatrix& valid_data, size_t num_bins ){
-    
+
   // Algorithm steps, per variable:
   // Reorder variable samples smallest to largest
   // Sort the responses according to that reordering
   // Bin response samples, compute sample variance in each bin
   // Compute sample mean over binned variances
-    
+
   // TNP: only implemented "option 2" algorithm from the paper; could add "option 1" if there is demand.
 
-  indexSi.resize(numFns, numVars); 
+  indexSi.resize(numFns, numVars);
 
   size_t num_samples = valid_data.numCols();
   RealMatrix response_samples( Teuchos::View, valid_data, numFns, num_samples, numVars );
@@ -1155,8 +1155,8 @@ compute_binned_sobol_indices_from_valid_samples( const RealMatrix& valid_data, s
 }
 
 void SensAnalysisGlobal::
-compute_binned_continuous_var_sobol_indices( RealMatrix& response_samples, 
-                                             RealVector& total_variances, 
+compute_binned_continuous_var_sobol_indices( RealMatrix& response_samples,
+                                             RealVector& total_variances,
                                              IntMatrix& sorted_continuous_var_inds,
                                              size_t num_bins ){
 
@@ -1180,7 +1180,7 @@ compute_binned_continuous_var_sobol_indices( RealMatrix& response_samples,
   for (int i=0; i<num_bins; ++i){ bin_weights[i] = double(bin_counts[i]) / double(num_samples);}
 
   RealMatrix sorted_response_samples( numFns, num_samples );
-  for (int i=0; i<numContinuousVars; ++i ){ 
+  for (int i=0; i<numContinuousVars; ++i ){
     IntVector sort_inds = Teuchos::getCol(Teuchos::View, sorted_continuous_var_inds, i);
     reorder_matrix_columns_from_index_vector(response_samples, sorted_response_samples, sort_inds );
     RealMatrix binned_variance_samples = compute_binned_variances( sorted_response_samples, bin_counts);
@@ -1190,13 +1190,13 @@ compute_binned_continuous_var_sobol_indices( RealMatrix& response_samples,
 
 void SensAnalysisGlobal::
 compute_binned_discrete_var_sobol_indices( RealMatrix& response_samples,
-                                           RealVector& total_variances, 
-                                           IntMatrix& sorted_discrete_var_inds, 
+                                           RealVector& total_variances,
+                                           IntMatrix& sorted_discrete_var_inds,
                                            std::vector<IntVector>& unique_counts ){
 
   size_t num_samples = response_samples.numCols();
   RealMatrix sorted_response_samples(numFns, num_samples);
-  for (int i=0; i<numDiscreteVars; ++i ){ 
+  for (int i=0; i<numDiscreteVars; ++i ){
 
     IntVector sort_inds = Teuchos::getCol(Teuchos::View, sorted_discrete_var_inds, i);
     reorder_matrix_columns_from_index_vector(response_samples, sorted_response_samples, sort_inds );
@@ -1206,7 +1206,7 @@ compute_binned_discrete_var_sobol_indices( RealMatrix& response_samples,
     for ( int j=0; j<bin_counts.length(); ++j){ bin_weights[j] = double(bin_counts[j])/double(num_samples);}
 
     RealMatrix binned_variance_samples = compute_binned_variances(sorted_response_samples, bin_counts);
-    
+
     compute_Si_from_binned_variances_and_weights(total_variances, binned_variance_samples, bin_weights, i+numContinuousVars);
   }
 
@@ -1217,7 +1217,7 @@ compute_binned_variances( RealMatrix& sorted_response_samples, IntVector& bin_co
   RealVector binned_means, binned_variances;
   RealMatrix binned_variance_samples(numFns, bin_counts.length());
   int start_ind = 0;
-  for ( int j=0; j<bin_counts.length(); ++j ){ 
+  for ( int j=0; j<bin_counts.length(); ++j ){
     RealMatrix binned_response_samples( Teuchos::View, sorted_response_samples, numFns, bin_counts[j], 0, start_ind );
     RealMatrix binned_response_samples_T( binned_response_samples, Teuchos::TRANS );
     compute_col_means( binned_response_samples_T, binned_means );
@@ -1230,22 +1230,22 @@ compute_binned_variances( RealMatrix& sorted_response_samples, IntVector& bin_co
 }
 
 void SensAnalysisGlobal::
-compute_Si_from_binned_variances_and_weights( RealVector& total_variances, 
-                                              RealMatrix& binned_variance_samples, 
+compute_Si_from_binned_variances_and_weights( RealVector& total_variances,
+                                              RealMatrix& binned_variance_samples,
                                               RealVector& bin_weights, int i ){
       // Compute weighted average of binned variances over bins
     RealMatrix binned_variance_samples_T( binned_variance_samples, Teuchos::TRANS );
     RealVector partial_variances;
     compute_col_weighted_averages( binned_variance_samples_T, bin_weights, partial_variances);
     for ( int k=0; k<numFns; ++k ){
-      indexSi[k][i] = 1 - partial_variances[k] / total_variances[k]; 
+      indexSi[k][i] = 1 - partial_variances[k] / total_variances[k];
     }
 }
 
 IntMatrix SensAnalysisGlobal::
 get_continuous_var_samples_argsort( const RealMatrix& valid_data ){
-  
-  // Making a view of only the continuous variable samples 
+
+  // Making a view of only the continuous variable samples
   // so only those are converted to their rank values.
   RealMatrix valid_samples_T( valid_data, Teuchos::TRANS );
   RealMatrix var_samples_T( Teuchos::View, valid_samples_T, valid_data.numCols(), numContinuousVars );
@@ -1257,8 +1257,8 @@ get_continuous_var_samples_argsort( const RealMatrix& valid_data ){
 }
 
 void SensAnalysisGlobal::
-get_discrete_var_samples_argsort_and_counts( const RealMatrix& valid_data, 
-                                             IntMatrix& sorted_var_indices, 
+get_discrete_var_samples_argsort_and_counts( const RealMatrix& valid_data,
+                                             IntMatrix& sorted_var_indices,
                                              std::vector<IntVector>& bin_counts ){
 
   RealMatrix valid_samples_T( valid_data, Teuchos::TRANS );
@@ -1271,13 +1271,13 @@ get_discrete_var_samples_argsort_and_counts( const RealMatrix& valid_data,
   // unique (discrete) value.
   bin_counts.resize(numDiscreteVars);
   for (int i=0; i < numDiscreteVars; ++i){
-    RealVector sorted_vec = Teuchos::getCol(Teuchos::View, sorted_var_samples_T, i);  
-    bin_counts[i] = get_unique_counts_of_sorted_vec(sorted_vec); 
+    RealVector sorted_vec = Teuchos::getCol(Teuchos::View, sorted_var_samples_T, i);
+    bin_counts[i] = get_unique_counts_of_sorted_vec(sorted_vec);
   }
 }
 
 void SensAnalysisGlobal::
-compute_response_means_and_variances( const RealMatrix& response_samples, 
+compute_response_means_and_variances( const RealMatrix& response_samples,
                                            RealVector& total_means,
                                            RealVector& total_variances ){
   RealMatrix response_samples_T( response_samples, Teuchos::TRANS);

@@ -138,7 +138,7 @@ public:
 			    const RealMatrix& moment_cis, String qoi_type,
 			    short moments_type,
 			    const StringArray& moment_labels, bool print_cis);
-  
+
           /// Print a header and summary statistics
   void print_header_and_statistics(std::ostream& s, const int& num_samples);
 
@@ -159,7 +159,7 @@ public:
   /// Static so I can test without instantiating a NonDSampling object - RWH
   static int compute_wilks_sample_size(unsigned short order, Real alpha, Real beta, bool twosided = false);
 
-  /// Helper function - calculates the Wilks residual 
+  /// Helper function - calculates the Wilks residual
   static Real compute_wilks_residual(unsigned short order, int nsamples, Real alpha, Real beta, bool twosided);
 
   /// calculates the alpha paramter given number of samples using the Wilks formula
@@ -179,7 +179,7 @@ public:
   /// transform allSamples using configuration data from the source
   /// and target models
   void transform_samples(Model& src_model, Model& tgt_model);
-			 
+
   /// alternate version to transform allSamples.  This is needed since
   /// random variable distribution parameters are not updated until run
   /// time and an imported sample_matrix is typically in x-space.
@@ -226,7 +226,7 @@ protected:
                const String& rng, const RealVector& means,
                const RealVector& std_devs, const RealVector& lower_bnds,
                const RealVector& upper_bnds, RealSymMatrix& correl);
-  
+
   //
   //- Heading: Virtual function redefinitions
   //
@@ -239,7 +239,7 @@ protected:
   /// resets number of samples and sampling flags
   void sampling_reset(size_t min_samples, bool all_data_flag, bool stats_flag) override;
 
-  /// set reference number of samples, which is a lower bound during reset 
+  /// set reference number of samples, which is a lower bound during reset
   void sampling_reference(size_t samples_ref) override;
 
   /// assign randomSeed
@@ -254,7 +254,7 @@ protected:
   /// Uses samplerDriver to generate a set of samples from the
   /// distributions/bounds defined in the incoming model and populates
   /// the specified design matrix.
-  void get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples, 
+  void get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
                           RealMatrix& design_matrix) override;
   /// core of get_parameter_sets that accepts message print control
   void get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
@@ -263,7 +263,7 @@ protected:
   /// lower_bnds/upper_bnds.
   void get_parameter_sets(const RealVector& lower_bnds,
                           const RealVector& upper_bnds);
-  /// Uses samplerDriver to generate a set of normal samples 
+  /// Uses samplerDriver to generate a set of normal samples
   void get_parameter_sets(const RealVector& means,
                           const RealVector& std_devs,
                           const RealVector& lower_bnds,
@@ -273,7 +273,7 @@ protected:
   /// Override default update of continuous vars only
   void update_model_from_sample(Model& model, const Real* sample_vars) override;
   /// override default mapping of continuous variables only
-  void sample_to_variables(const Real* sample_vars, Variables& vars) override;
+  void sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables>& vars) override;
   /// override default mapping of continuous variables only
   void variables_to_sample(const Variables& vars, Real* sample_vars) override;
 
@@ -322,8 +322,8 @@ protected:
                              ///< incremental random, or incremental lhs
   bool      wilksFlag; ///< flags use of Wilks formula to calculate num samples
   unsigned short wilksOrder;
-  Real      wilksAlpha;    
-  Real      wilksBeta;    
+  Real      wilksAlpha;
+  Real      wilksBeta;
   short     wilksSidedness;
 
   /// gradients of standardized or central moments of response functions, as
@@ -340,7 +340,7 @@ protected:
   // Pointer to a SamplerDriver that wraps Pecos::LHSDriver to provide uniform
   // access to generate_*_samples for other sampling methods, in particular for
   // low-discrepancy sampling
-  std::unique_ptr<SamplerDriver> samplerDriver; 
+  std::unique_ptr<SamplerDriver> samplerDriver;
   size_t numLHSRuns; ///< counter for number of sample set generations
 
   bool stdRegressionCoeffs; ///< flags computation/output of standardized
@@ -390,7 +390,7 @@ protected:
   /// Minimum and maximum values of response functions for epistemic
   /// calculations (calculated in compute_intervals()),
   RealRealPairArray extremeValues;
-  
+
   /// Function moments have been computed; used to determine whether
   /// to archive the moments
   bool functionMomentsComputed;
@@ -400,9 +400,9 @@ private:
   //
   //- Heading: Convenience functions
   //
-  
+
   /// helper function to consolidate update code
-  void sample_to_variables(const Real* sample_vars, Variables& vars,
+  void sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables>& vars,
 			   Model& model);
   /// helper function to copy a range from sample_vars to a variables type
   void sample_to_type(const Real* sample_vars, Variables& vars,
@@ -433,7 +433,7 @@ private:
   //
   //- Heading: Data
   //
-  
+
   /// Matrix of confidence internals on moments, with rows for mean_lower,
   /// mean_upper, sd_lower, sd_upper (calculated in compute_moments())
   RealMatrix momentCIs;
@@ -445,11 +445,11 @@ inline const String& NonDSampling::random_number_generator() const
 
 
 inline void NonDSampling::pre_run()
-{ 
+{
   Analyzer::pre_run();
 
   // synchronize the derivative components flowing down from a NestedModel's
-  // call to subIterator.response_results_active_set(), so that the correct 
+  // call to subIterator.response_results_active_set(), so that the correct
   // derivs are computed in Analyzer::evaluate_parameter_sets()
   if (subIteratorFlag)
     active_set_mapping();
@@ -691,7 +691,7 @@ update_model_from_sample(Model& model, const Real* sample_vars)
 
 
 inline void NonDSampling::
-sample_to_variables(const Real* sample_vars, Variables& vars)
+sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables>& vars)
 { sample_to_variables(sample_vars, vars, *iteratedModel); }
 // default to iteratedModel for dss values
 

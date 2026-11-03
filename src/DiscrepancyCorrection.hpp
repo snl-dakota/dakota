@@ -65,7 +65,7 @@ public:
 
   /// compute the correction required to bring approx_response into
   /// agreement with truth_response and store in {add,mult}Corrections
-  void compute(const Variables& vars, const Response& truth_response, 
+  void compute(const Variables& vars, const Response& truth_response,
 	       const Response& approx_response, bool quiet_flag = false);
   /// compute the correction required to bring approx_response into
   /// agreement with truth_response and store in discrepancy_response
@@ -75,17 +75,17 @@ public:
   /// compute the correction required to bring approx_response into
   /// agreement with truth_response as a function of the variables
   /// and store in {add,mult}Corrections
-  void compute(const VariablesArray& vars_array, const ResponseArray& 
-               truth_response_array, const ResponseArray& approx_response, 
+  void compute(const VariablesArray& vars_array, const ResponseArray&
+               truth_response_array, const ResponseArray& approx_response,
 	       bool quiet_flag = false);
 
   /// apply the correction computed in compute() to approx_response
-  void apply(const Variables& vars, Response& approx_response,
+  void apply(std::shared_ptr<Variables> vars, Response& approx_response,
 	     bool quiet_flag = false);
 
   /// compute the variance of approx_response
-  void compute_variance(const VariablesArray& vars_array, RealMatrix& 
-      			approx_variance, bool quiet_flag = false); 
+  void compute_variance(const VariablesArray& vars_array, RealMatrix&
+      			approx_variance, bool quiet_flag = false);
 
   /// update correctionType
   void correction_type(short corr_type);
@@ -149,7 +149,7 @@ private:
 		  String approx_type, short approx_order);
   /// internal convenience function shared by overloaded initialize() variants
   void initialize_corrections();
-  
+
   /// define badScalingFlag
   bool check_multiplicative(const RealVector& truth_fns,
 			    const RealVector& approx_fns);
@@ -169,10 +169,10 @@ private:
 
   /// internal convenience function for applying additive corrections
   /// to an approximate response
-  void apply_additive(const Variables& vars, Response& approx_response);
+  void apply_additive(std::shared_ptr<Variables> vars, Response& approx_response);
   /// internal convenience function for applying multiplicative
   /// corrections to an approximate response
-  void apply_multiplicative(const Variables& vars,
+  void apply_multiplicative(std::shared_ptr<Variables> vars,
 			    Response& approx_response);
 
   /// internal convenience function for applying additive corrections
@@ -183,7 +183,7 @@ private:
   void apply_multiplicative(const Variables& vars, RealVector& approx_fns);
 
   /// search data_pairs for missing approximation data
-  const Response& search_db(const  Variables& search_vars,
+  const Response& search_db(std::shared_ptr<Variables> search_vars,
 			    const ShortArray& search_asv);
 
   //
@@ -220,7 +220,7 @@ private:
 
   /// shallow copy of the surrogate model instance as returned by
   /// Model::surrogate_model() (the DataFitSurrModel or or one of
-  /// EnsembleSurrModel::approxModels) 
+  /// EnsembleSurrModel::approxModels)
   Model* surrModel{nullptr};
 
   /// factors for combining additive and multiplicative corrections.
@@ -236,7 +236,7 @@ private:
   // (often the center of the current trust region)
   //RealVector correctionCenterPt;
   /// copy of center point from the previous correction cycle
-  Variables correctionPrevCenterPt;
+  std::shared_ptr<Variables> correctionPrevCenterPt;
   /// truth function values at the current correction point
   RealVector truthFnsCenter;
   /// Surrogate function values at the current correction point
@@ -251,7 +251,7 @@ private:
 
 
 inline DiscrepancyCorrection::DiscrepancyCorrection():
-  initializedFlag(false), correctionType(NO_CORRECTION), 
+  initializedFlag(false), correctionType(NO_CORRECTION),
   correctionOrder(0), dataOrder(1), correctionComputed(false),
   computeAdditive(false), computeMultiplicative(false), addAnchor(true)
 { }

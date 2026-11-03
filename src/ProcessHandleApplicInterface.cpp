@@ -36,7 +36,7 @@ ProcessHandleApplicInterface(const IRStore& interface_store,
 { }
 
 
-ProcessHandleApplicInterface::~ProcessHandleApplicInterface() 
+ProcessHandleApplicInterface::~ProcessHandleApplicInterface()
 { }
 
 void ProcessHandleApplicInterface::map_bookkeeping(pid_t pid, int fn_eval_id)
@@ -66,7 +66,7 @@ process_local_evaluation(PRPQueue& prp_queue, const pid_t pid)
   }
   int fn_eval_id = map_iter->second;
 
-  // now populate the corresponding response by reading the results file 
+  // now populate the corresponding response by reading the results file
   PRPQueueIter queue_it = lookup_by_eval_id(prp_queue, fn_eval_id);
   if (queue_it == prp_queue.end()) {
     Cerr << "Error: failure in queue lookup within ProcessHandleApplicInterface"
@@ -74,10 +74,10 @@ process_local_evaluation(PRPQueue& prp_queue, const pid_t pid)
     abort_handler(-1);
   }
   Response response = queue_it->response(); // shallow copy
-  try { 
+  try {
     read_results_files(response, fn_eval_id, final_eval_id_tag(fn_eval_id));
   }
-  catch(const FileReadException& fr_except) { 
+  catch(const FileReadException& fr_except) {
     // For forks, there is no potential for an file write race
     // condition since the process has completed -> an exception
     // involving an incomplete file/data set is a true error.
@@ -85,13 +85,13 @@ process_local_evaluation(PRPQueue& prp_queue, const pid_t pid)
     abort_handler(INTERFACE_ERROR);
   }
 
-  catch(const FunctionEvalFailure& fneval_except) { 
-    // If a FunctionEvalFailure exception ("fail" detected in results 
-    // file) is caught, call manage_failure which will either (1) repair the 
-    // failure and populate response, or (2) abort the run.  NOTE: this 
-    // destroys load balancing but trying to load balance failure recovery 
+  catch(const FunctionEvalFailure& fneval_except) {
+    // If a FunctionEvalFailure exception ("fail" detected in results
+    // file) is caught, call manage_failure which will either (1) repair the
+    // failure and populate response, or (2) abort the run.  NOTE: this
+    // destroys load balancing but trying to load balance failure recovery
     // would be more difficult than it is worth.
-    manage_failure(queue_it->variables(), response.active_set(), response,
+    manage_failure(*queue_it->variables(), response.active_set(), response,
 		   fn_eval_id);
   }
 
@@ -208,7 +208,7 @@ pid_t ProcessHandleApplicInterface::create_evaluation_process(bool block_flag)
       // it does require barriers since there's no scheduler to enforce
       // synchronization.
 
-      // avoid peers 2-n initiating analyses prior to completion of 
+      // avoid peers 2-n initiating analyses prior to completion of
       // write_parameters_files() by peer 1
       parallelLib.barrier_e();
 
@@ -359,7 +359,7 @@ asynchronous_local_analyses(int start, int end, int step)
 
 #ifdef MPI_DEBUG
   if (num_sends < num_jobs)
-    Cout << "Second pass: dynamic scheduling " << num_jobs-num_sends 
+    Cout << "Second pass: dynamic scheduling " << num_jobs-num_sends
          << " remaining analyses\n";
 #endif // MPI_DEBUG
   size_t send_cntr = num_sends, recv_cntr = 0, completed;
@@ -488,7 +488,7 @@ void ProcessHandleApplicInterface::check_wait(pid_t pid, int status)
     // information which can be inspected with the following macros (which take
     // status as an argument):
     // > WIFEXITED(status): returns true if the child terminated normally, that
-    //   is, by calling exit or _exit, or by returning from main(). 
+    //   is, by calling exit or _exit, or by returning from main().
     // > WEXITSTATUS(status): returns the exit status of the child. This
     //   consists of the status argument that the child specified in a call
     //   to exit or _exit or as the argument for a return statement in main().
@@ -543,7 +543,7 @@ pid_t ProcessHandleApplicInterface::analysis_process_group_id() const
     will contain pointers into its c_str()'s when done.
 */
 void ProcessHandleApplicInterface::
-create_command_arguments(boost::shared_array<const char*>& av, 
+create_command_arguments(boost::shared_array<const char*>& av,
 			 StringArray& driver_and_args)
 {
 
@@ -565,7 +565,7 @@ create_command_arguments(boost::shared_array<const char*>& av,
     av[i++] = argList[1].c_str();
     av[i++] = argList[2].c_str();
   }
-    
+
   // last entry must be null-terminated
   av[i] = NULL;
 }

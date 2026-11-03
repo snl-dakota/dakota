@@ -99,7 +99,7 @@ public:
 
   /// the function evaluator: provides a "mapping" from the
   /// variables to the responses.
-  virtual void map(const Variables& vars, const ActiveSet& set,
+  virtual void map(std::shared_ptr<Variables> vars, const ActiveSet& set,
 		   Response& response, bool asynch_flag = false);
 
   /// recovers data from a series of asynchronous evaluations (blocking)
@@ -161,7 +161,7 @@ public:
   //virtual void link_multilevel_approximation_data();
 
   /// updates the anchor point for an approximation
-  virtual void update_approximation(const Variables& vars,
+  virtual void update_approximation(std::shared_ptr<Variables> vars,
 				    const IntResponsePair& response_pr);
   /// updates the current data points for an approximation
   virtual void update_approximation(const RealMatrix& samples,
@@ -171,7 +171,7 @@ public:
 				    const IntResponseMap& resp_map);
 
   /// appends a single point to an existing approximation
-  virtual void append_approximation(const Variables& vars,
+  virtual void append_approximation(std::shared_ptr<Variables> vars,
 				    const IntResponsePair& response_pr);
   /// appends multiple points to an existing approximation
   virtual void append_approximation(const RealMatrix& samples,

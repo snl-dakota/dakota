@@ -24,7 +24,7 @@ namespace Dakota {
 
 void ParamResponsePair::read_annotated(std::istream& s)
 {
-  prpVariables.read_annotated(s);
+  prpVariables->read_annotated(s);
   s >> evalInterfaceIds.second;
   // (Dakota 6.1 used EMPTY for missing ID)
   if (evalInterfaceIds.second == "NO_ID" || evalInterfaceIds.second == "EMPTY")
@@ -36,24 +36,24 @@ void ParamResponsePair::read_annotated(std::istream& s)
 
 void ParamResponsePair::write_annotated(std::ostream& s) const
 {
-  prpVariables.write_annotated(s);
+  prpVariables->write_annotated(s);
   if (evalInterfaceIds.second.empty())
     s << "NO_ID "; // read_annotated cannot detect an empty string
-  else 
+  else
     s << evalInterfaceIds.second << ' ';
   prpResponse.write_annotated(s);
   s << evalInterfaceIds.first << '\n';
 }
 
 
-void ParamResponsePair::write_tabular(std::ostream& s, 
+void ParamResponsePair::write_tabular(std::ostream& s,
 				      unsigned short tabular_format) const
 {
   TabularIO::
-    write_leading_columns(s, evalInterfaceIds.first, evalInterfaceIds.second, 
+    write_leading_columns(s, evalInterfaceIds.first, evalInterfaceIds.second,
 			  tabular_format);
   // write variables in input spec order
-  prpVariables.write_tabular(s);
+  prpVariables->write_tabular(s);
   prpResponse.write_tabular(s);
 }
 
@@ -63,7 +63,7 @@ void ParamResponsePair::write_tabular(std::ostream& s,
 void ParamResponsePair::
 write_tabular_labels(std::ostream& s, unsigned short tabular_format) const
 {
-  TabularIO::write_header_tabular(s, prpVariables, prpResponse, "eval_id",
+  TabularIO::write_header_tabular(s, *prpVariables, prpResponse, "eval_id",
 				  "interface", tabular_format);
 }
 
@@ -71,7 +71,7 @@ write_tabular_labels(std::ostream& s, unsigned short tabular_format) const
 template<class Archive>
 void ParamResponsePair::serialize(Archive& ar, const unsigned int version)
 {
-  ar & prpVariables;
+  ar & *prpVariables;
   ar & evalInterfaceIds.second;
   ar & prpResponse;
   ar & evalInterfaceIds.first;
@@ -80,11 +80,11 @@ void ParamResponsePair::serialize(Archive& ar, const unsigned int version)
 
 // These shouldn't be necessary, but using to avoid static linking
 // issues until can find the right Boost macro ordering
-template void ParamResponsePair:: 
-serialize<boost::archive::binary_iarchive>(boost::archive::binary_iarchive& ar, 
-					   const unsigned int version); 
-template void ParamResponsePair:: 
-serialize<boost::archive::binary_oarchive>(boost::archive::binary_oarchive& ar, 
-					   const unsigned int version); 
+template void ParamResponsePair::
+serialize<boost::archive::binary_iarchive>(boost::archive::binary_iarchive& ar,
+					   const unsigned int version);
+template void ParamResponsePair::
+serialize<boost::archive::binary_oarchive>(boost::archive::binary_oarchive& ar,
+					   const unsigned int version);
 
 } // namespace Dakota

@@ -121,7 +121,7 @@ NonDPolynomialChaos(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, st
   const ActiveSet& recast_set = g_u_model->current_response().active_set();
   ShortArray pce_asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet  pce_set(pce_asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, importBuildPointsFile,
@@ -139,7 +139,7 @@ NonDPolynomialChaos(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, st
     problem_db.get<unsigned short>("method.nond.integration_refinement"),
     problem_db.get<const IntVector>("method.nond.refinement_samples"),
     problem_db.get<const String>("method.import_approx_points_file"),
-    problem_db.get<unsigned short>("method.import_approx_format"), 
+    problem_db.get<unsigned short>("method.import_approx_format"),
     problem_db.get<bool>("method.import_approx_active_only"));
 
   if (parallelLib.command_line_check())
@@ -157,10 +157,10 @@ NonDPolynomialChaos(std::shared_ptr<Model> model, short exp_coeffs_approach,
 		    short covar_control, short rule_nest, short rule_growth,
 		    bool piecewise_basis, bool use_derivs,
                     String exp_expansion_file ):
-  NonDExpansion(POLYNOMIAL_CHAOS, model, model->current_variables().view(),
+  NonDExpansion(POLYNOMIAL_CHAOS, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, 0, refine_type, refine_control,
 		covar_control, 0., rule_nest, rule_growth, piecewise_basis,
-		use_derivs), 
+		use_derivs),
   // Note: non-zero seed would be needed for expansionSampler, if defined
   crossValidation(false), crossValidNoiseOnly(false),
   maxCVOrderCandidates(USHRT_MAX), respScaling(false), l2Penalty(0.),
@@ -215,7 +215,7 @@ NonDPolynomialChaos(std::shared_ptr<Model> model, short exp_coeffs_approach,
   const ActiveSet& recast_set = g_u_model->current_response().active_set();
   ShortArray pce_asv(g_u_model->qoi(), 7);// TO DO: consider passing in data_mode
   ActiveSet  pce_set(pce_asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse);
@@ -239,11 +239,11 @@ NonDPolynomialChaos(std::shared_ptr<Model> model, short exp_coeffs_approach,
 		    unsigned short import_build_format,
 		    bool import_build_active_only,
                     String exp_expansion_file ):
-  NonDExpansion(POLYNOMIAL_CHAOS, model, model->current_variables().view(),
+  NonDExpansion(POLYNOMIAL_CHAOS, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, seed, refine_type,
 		refine_control, covar_control, colloc_ratio,
 		Pecos::NO_NESTING_OVERRIDE, Pecos::NO_GROWTH_OVERRIDE,
-		piecewise_basis, use_derivs), 
+		piecewise_basis, use_derivs),
   crossValidation(cv_flag), crossValidNoiseOnly(false),
   maxCVOrderCandidates(USHRT_MAX), respScaling(false),
   importBuildPointsFile(import_build_pts_file), l2Penalty(0.),
@@ -291,7 +291,7 @@ NonDPolynomialChaos(std::shared_ptr<Model> model, short exp_coeffs_approach,
   const ActiveSet& recast_set = g_u_model->current_response().active_set();
   ShortArray pce_asv(g_u_model->qoi(), 7);// TO DO: consider passing in data_mode
   ActiveSet  pce_set(pce_asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, pce_set, pce_view, approx_type, exp_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, importBuildPointsFile,
@@ -403,10 +403,10 @@ NonDPolynomialChaos(unsigned short method_name, std::shared_ptr<Model> model,
 		    short covar_control, short ml_alloc_control,
 		    short ml_discrep, short rule_nest, short rule_growth,
 		    bool piecewise_basis, bool use_derivs):
-  NonDExpansion(method_name, model, model->current_variables().view(),
+  NonDExpansion(method_name, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, 0, refine_type, refine_control,
 		covar_control, 0., rule_nest, rule_growth, piecewise_basis,
-		use_derivs), 
+		use_derivs),
   crossValidation(false), crossValidNoiseOnly(false),
   maxCVOrderCandidates(USHRT_MAX), respScaling(false), l2Penalty(0.),
   numAdvance(3), normalizedCoeffOutput(false), uSpaceType(u_space_type)
@@ -429,7 +429,7 @@ NonDPolynomialChaos(unsigned short method_name, std::shared_ptr<Model> model,
 		    Real colloc_ratio, short ml_alloc_control, short ml_discrep,
 		    //short rule_nest, short rule_growth,
 		    bool piecewise_basis, bool use_derivs, bool cv_flag):
-  NonDExpansion(method_name, model, model->current_variables().view(),
+  NonDExpansion(method_name, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, 0, refine_type, refine_control,
 		covar_control, colloc_ratio, Pecos::NO_NESTING_OVERRIDE,
 		Pecos::NO_GROWTH_OVERRIDE, piecewise_basis, use_derivs),
@@ -743,7 +743,7 @@ bool NonDPolynomialChaos::resize()
 	  = Pecos::SharedPolyApproxData::tensor_product_terms(exp_orders);
 	break;
       }
-    
+
       if (collocPtsSpec != SZ_MAX) // ratio from pts
 	collocRatio = terms_samples_to_ratio(exp_terms, numSamplesOnModel);
       else if (collocRatio > 0.)     // define colloc pts from collocRatio
@@ -777,7 +777,7 @@ bool NonDPolynomialChaos::resize()
   const ActiveSet& recast_set = g_u_model->current_response().active_set();
   ShortArray pce_asv(g_u_model->qoi(), 7);// TO DO: consider passing in data_mode
   ActiveSet  pce_set(pce_asv, recast_set.derivative_vector());
-  const ShortShortPair& pce_view = g_u_model->current_variables().view();
+  const ShortShortPair& pce_view = g_u_model->current_variables()->view();
   if (expansionCoeffsApproach == Pecos::QUADRATURE ||
       expansionCoeffsApproach == Pecos::COMBINED_SPARSE_GRID ||
       expansionCoeffsApproach == Pecos::INCREMENTAL_SPARSE_GRID ||
@@ -868,7 +868,7 @@ resolve_inputs(short& u_space_type, short& data_order)
 
   // There are two derivative cases of interest: (1) derivatives used as
   // additional data for forming the approximation (derivatives w.r.t. the
-  // expansion variables), and (2) derivatives that will be approximated 
+  // expansion variables), and (2) derivatives that will be approximated
   // separately (derivatives w.r.t. auxilliary variables).  The data_order
   // passed through the DataFitSurrModel defines Approximation::buildDataOrder,
   // which is restricted to managing the former case.  If we need to manage the
@@ -985,7 +985,7 @@ void NonDPolynomialChaos::compute_expansion()
 
 void NonDPolynomialChaos::
 select_refinement_points(const RealVectorArray& candidate_samples,
-			 unsigned short batch_size, 
+			 unsigned short batch_size,
 			 RealMatrix& best_samples)
 {
   // from initial candidate_samples, select the best batch_size points in terms
@@ -1008,7 +1008,7 @@ select_refinement_points(const RealVectorArray& candidate_samples,
   RealMatrix current_samples( numContinuousVars, num_surr_data_pts, false );
   for (int j=0; j<num_surr_data_pts; ++j) {
     const RealVector& c_vars = sdv_array[j].continuous_variables();
-    for (int i=0; i<numContinuousVars; ++i) 
+    for (int i=0; i<numContinuousVars; ++i)
       current_samples(i,j) = c_vars[i];
   }
 
@@ -1025,19 +1025,19 @@ select_refinement_points(const RealVectorArray& candidate_samples,
 
   // Remove any candidate samples already in the initial sample set
   RealMatrix unique_candidate_samples;
-  sampler.get_unique_samples( current_samples, (int)batch_size, 
+  sampler.get_unique_samples( current_samples, (int)batch_size,
 			      candidate_samples_matrix,
 			      unique_candidate_samples );
   IntVector selected_candidate_indices;
-  sampler.get_enriched_sample_indices( (int)numContinuousVars, 
-				       current_samples, (int)batch_size, 
-				       unique_candidate_samples, 
+  sampler.get_enriched_sample_indices( (int)numContinuousVars,
+				       current_samples, (int)batch_size,
+				       unique_candidate_samples,
 				       selected_candidate_indices );
   best_samples.shapeUninitialized( (int)numContinuousVars, (int)batch_size );
   Pecos::util::extract_submatrix_from_column_indices(unique_candidate_samples,
 						     selected_candidate_indices,
 						     best_samples );
-  
+
   if (outputLevel >= DEBUG_OUTPUT) {
     // write samples to output
     Cout << "Select refinement pts: best_samples =\n" << best_samples;
@@ -1095,7 +1095,7 @@ select_refinement_points_deprecated(const RealVectorArray& candidate_samples,
     Cout << "Select refinement pts: reference A = " << A.numRows() << " by "
 	 << A.numCols() << ".\n";
   // add MCMC chain (all_samples): A size = num current+num chain by P,
-  // with current pts as 1st rows 
+  // with current pts as 1st rows
   poly_approx_rep->augment_linear_system(candidate_samples, A, multi_index);
   if (outputLevel >= DEBUG_OUTPUT)
     Cout << "Select refinement pts: augmented A = " << A.numRows() << " by "
@@ -1114,7 +1114,7 @@ select_refinement_points_deprecated(const RealVectorArray& candidate_samples,
   best_samples.shapeUninitialized(numContinuousVars, batch_size);
   int b, t, j; Real *b_col;
   for (b=0, t=numSamplesOnModel; b<batch_size; ++b, ++t) {
-    b_col = best_samples[b]; 
+    b_col = best_samples[b];
     const RealVector& selected_rv
       = candidate_samples[pivots[t] - numSamplesOnModel];
     for (j=0; j<numContinuousVars; ++j)
@@ -1263,7 +1263,7 @@ void NonDPolynomialChaos::print_coefficients(std::ostream& s)
 {
   std::vector<Approximation>& poly_approxs = uSpaceModel->approximations();
   const StringArray& fn_labels = ModelUtils::response_labels(*iteratedModel);
-  const Variables&   vars      = iteratedModel->current_variables();
+  const Variables&   vars      = *iteratedModel->current_variables();
   const SizetArray&  ac_totals = vars.shared_data().active_components_totals();
 
   size_t i, width = write_precision+7, num_ceuv = ac_totals[TOTAL_CEUV],
@@ -1337,7 +1337,7 @@ void NonDPolynomialChaos::archive_coefficients()
   std::vector<Approximation>& poly_approxs = uSpaceModel->approximations();
 
   for (size_t i=0; i<numFunctions; i++) {
- 
+
     // default returns a vector view; sparse returns a copy
     RealVector coeffs
       = poly_approxs[i].approximation_coefficients(normalizedCoeffOutput);

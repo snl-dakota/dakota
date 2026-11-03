@@ -28,7 +28,7 @@ ApproximationInterface::
 ApproximationInterface(ProblemDescDB& problem_db, const Variables& am_vars,
 		       bool am_cache, const String& am_interface_id,
 		       const StringArray& fn_labels):
-  Interface(problem_db), 
+  Interface(problem_db),
   approxFnIndices(problem_db.get<const SizetSet>("model.surrogate.function_indices")),
   trackEvalIds(false),
   //graph3DFlag(problem_db.get<bool>("environment.graphics")),
@@ -60,12 +60,12 @@ ApproximationInterface(ProblemDescDB& problem_db, const Variables& am_vars,
   // This section moved to the constructor so that ApproxInterfaces can be
   // queried for their state prior to build_approximation() (e.g., to configure
   // parallelism w/ max_concurrency).  Also, Approximation classes now
-  // use the problem_db, so their instantiation must occur in constructors to 
+  // use the problem_db, so their instantiation must occur in constructors to
   // assure proper list node settings.
   functionSurfaces.resize(num_fns);
   // despite view mappings, x in map() always = size of active actualModelVars
-  size_t num_vars = actualModelVars.cv()  + actualModelVars.div()
-                  + actualModelVars.dsv() + actualModelVars.drv();
+  size_t num_vars = actualModelVars->cv()  + actualModelVars->div()
+                  + actualModelVars->dsv() + actualModelVars->drv();
   sharedData = SharedApproxData(problem_db, num_vars);
   for (StSIter it=approxFnIndices.begin(); it!=approxFnIndices.end(); ++it)
     functionSurfaces[*it] = Approximation(problem_db, sharedData,
@@ -80,7 +80,7 @@ ApproximationInterface(ProblemDescDB& problem_db, const Variables& am_vars,
   // within the interface keyword of the input specification, e.g.:
   //		[approx_scale  = <LISTof><REAL>]
   //		[approx_offset = <LISTof><REAL>]
-  // An outstanding question was which approximation types to support, i.e. 
+  // An outstanding question was which approximation types to support, i.e.
   // (1) global: primary use, (2) local/multipoint: somewhat useful, and
   // (3) hierarchical:  not supported in EnsembleSurrModel and not that useful
   // since correction is required.
@@ -110,7 +110,7 @@ ApproximationInterface(ProblemDescDB& problem_db, const Variables& am_vars,
       if ( start_id < 1 || start_id > num_fns || end_id < 1
         || end_id > num_fns || start_id > end_id) {
         Cerr << "Error: start/end id's from approx_scale_offset.in do not "
-	     << "define a valid range\n       within the " << num_fns 
+	     << "define a valid range\n       within the " << num_fns
              << " response functions." << std::endl;
         abort_handler(-1);
       }
@@ -141,8 +141,8 @@ ApproximationInterface(const String& approx_type,
 
   functionSurfaces.resize(num_fns);
   // despite view mappings, x in map() always = size of active actualModelVars
-  size_t i, num_vars = actualModelVars.cv()  + actualModelVars.div()
-                     + actualModelVars.dsv() + actualModelVars.drv();
+  size_t i, num_vars = actualModelVars->cv()  + actualModelVars->div()
+                     + actualModelVars->dsv() + actualModelVars->drv();
   sharedData = SharedApproxData(approx_type, approx_order, num_vars,
 				data_order, output_level);
   for (i=0; i<num_fns; i++) {
@@ -153,7 +153,7 @@ ApproximationInterface(const String& approx_type,
 
 
 void ApproximationInterface::
-map(const Variables& vars, const ActiveSet& set, Response& response,
+map(std::shared_ptr<Variables> vars, const ActiveSet& set, Response& response,
     bool asynch_flag)
 {
   ++evalIdCntr;    // all calls to map (used throughout as eval id)
@@ -194,18 +194,18 @@ map(const Variables& vars, const ActiveSet& set, Response& response,
 
   if (algebraicMappings) {
     if (evalIdCntr == 1)
-      init_algebraic_mappings(vars, response);
+      init_algebraic_mappings(*vars, response);
     if (coreMappings) { // both mappings
       ActiveSet algebraic_set;
       asv_mapping(set, algebraic_set, core_set);
       algebraic_response = Response(SIMULATION_RESPONSE, algebraic_set);
-      algebraic_mappings(vars, algebraic_set, algebraic_response);
+      algebraic_mappings(*vars, algebraic_set, algebraic_response);
       // separate core_response from response
       core_response = response.copy();
       core_response.active_set(core_set);
     }
     else // algebraic mappings only
-      algebraic_mappings(vars, set, response);
+      algebraic_mappings(*vars, set, response);
   }
   else if (coreMappings) { // analysis_driver mappings only
     core_set      = set;
@@ -230,9 +230,9 @@ map(const Variables& vars, const ActiveSet& set, Response& response,
     // views are compatible and force_rebuild() is responsible for verifying
     // that no unapproximated variables have changed (which would invalidate
     // the approximation).
-    bool same_view = (vars.view().first == actualModelVars.view().first);
-    if (!same_view) actualModelVars.map_variables_by_view(vars);
-    const Variables& surf_vars = (same_view) ? vars : actualModelVars;
+    bool same_view = (vars->view().first == actualModelVars->view().first);
+    if (!same_view) actualModelVars->map_variables_by_view(*vars);
+    const Variables& surf_vars = (same_view) ? *vars : *actualModelVars;
     // precompute DVV mappings once for all grads/hessians
     bool deriv_flag = false;  StSIter it;
     for (it=approxFnIndices.begin(); it!=approxFnIndices.end(); ++it)
@@ -241,11 +241,11 @@ map(const Variables& vars, const ActiveSet& set, Response& response,
     SizetArray assign_indices, curr_indices;
     if (deriv_flag) {
       SizetArray assign_dvv;
-      copy_data(actualModelVars.continuous_variable_ids(), assign_dvv);
+      copy_data(actualModelVars->continuous_variable_ids(), assign_dvv);
       core_response.map_dvv_indices(assign_dvv, assign_indices, curr_indices);
     }
 
-    //size_t num_core_vars = x.length(), 
+    //size_t num_core_vars = x.length(),
     //bool approx_scale_len  = (approxScale.length())  ? true : false;
     //bool approx_offset_len = (approxOffset.length()) ? true : false;
     for (it=approxFnIndices.begin(); it!=approxFnIndices.end(); ++it) {
@@ -307,7 +307,7 @@ map(const Variables& vars, const ActiveSet& set, Response& response,
 }
 
 
-// Little distinction between blocking and nonblocking synch since all 
+// Little distinction between blocking and nonblocking synch since all
 // responses are completed.
 const IntResponseMap& ApproximationInterface::synchronize()
 {
@@ -340,7 +340,7 @@ const IntResponseMap& ApproximationInterface::synchronize_nowait()
 /** This function populates/replaces each Approximation::anchorPoint
     with the incoming variables/response data point. */
 void ApproximationInterface::
-update_approximation(const Variables& vars, const IntResponsePair& response_pr)
+update_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr)
 {
   // NOTE: variable sets passed in from DataFitSurrModel::build_approximation()
   // correspond to the active continuous variables for either the top level
@@ -361,12 +361,12 @@ update_approximation(const Variables& vars, const IntResponsePair& response_pr)
     PRPCacheCIter p_it
       = cache_lookup(vars, response_pr.first, response_pr.second);
     if (p_it == data_pairs.end()) // deep response copies with vars sharing
-      mixed_add(vars, response_pr, true);
+      mixed_add(*vars, response_pr, true);
     else                          // shallow copies of cached vars/resp data
-      shallow_add(p_it->variables(), p_it->response_pair(), true);
+      shallow_add(*p_it->variables(), p_it->response_pair(), true);
   }
   else                            // deep response copies with vars sharing
-    mixed_add(vars, response_pr, true);
+    mixed_add(*vars, response_pr, true);
 
   // reset active approxData key using SharedApproxData::activeKey
   restore_data_key();
@@ -398,7 +398,7 @@ update_approximation(const RealMatrix& samples, const IntResponseMap& resp_map)
       if (p_it == data_pairs.end()) // deep response copies with vars sharing
 	mixed_add(samples[i], *r_it, false);
       else                          // shallow copies of cached vars/resp data
-	shallow_add(p_it->variables(), p_it->response_pair(), false);
+	shallow_add(*p_it->variables(), p_it->response_pair(), false);
     }
   }
   else                              // deep response copies with vars sharing
@@ -434,14 +434,14 @@ update_approximation(const VariablesArray& vars_array,
       // shallow copies.  Therefore, use ordered id lookup in global PRPCache.
       p_it = cache_lookup(vars_array[i], r_it->first, r_it->second);
       if (p_it == data_pairs.end()) // deep response copies with vars sharing
-	mixed_add(vars_array[i], *r_it, false);
+	mixed_add(*vars_array[i], *r_it, false);
       else                          // shallow copies of cached vars/resp data
-	shallow_add(p_it->variables(), p_it->response_pair(), false);
+	shallow_add(*p_it->variables(), p_it->response_pair(), false);
     }
   }
   else                            // deep response copies with vars sharing
     for (i=0, r_it=resp_map.begin(); i<num_pts; ++i, ++r_it)
-      mixed_add(vars_array[i], *r_it, false);
+      mixed_add(*vars_array[i], *r_it, false);
 
   // reset active approxData key using SharedApproxData::activeKey
   restore_data_key();
@@ -451,7 +451,7 @@ update_approximation(const VariablesArray& vars_array,
 /** This function appends to each Approximation::currentPoints with
     one incoming variables/response data point. */
 void ApproximationInterface::
-append_approximation(const Variables& vars, const IntResponsePair& response_pr)
+append_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr)
 {
   // append a single point to SurrogateData::{vars,resp}Data
   if (actualModelCache) {
@@ -460,12 +460,12 @@ append_approximation(const Variables& vars, const IntResponsePair& response_pr)
     PRPCacheCIter p_it
       = cache_lookup(vars, response_pr.first, response_pr.second);
     if (p_it == data_pairs.end()) // deep response copies with vars sharing
-      mixed_add(vars, response_pr, false);
+      mixed_add(*vars, response_pr, false);
     else                          // shallow copies of cached vars/resp data
-      shallow_add(p_it->variables(), p_it->response_pair(), false);
+      shallow_add(*p_it->variables(), p_it->response_pair(), false);
   }
   else                            // deep response copies with vars sharing
-    mixed_add(vars, response_pr, false);
+    mixed_add(*vars, response_pr, false);
 
   update_pop_counts(response_pr);
 
@@ -496,7 +496,7 @@ append_approximation(const RealMatrix& samples, const IntResponseMap& resp_map)
       if (p_it == data_pairs.end()) // deep response copies with vars sharing
 	mixed_add(samples[i], *r_it, false);
       else                          // shallow copies of cached vars/resp data
-	shallow_add(p_it->variables(), p_it->response_pair(), false);
+	shallow_add(*p_it->variables(), p_it->response_pair(), false);
     }
   }
   else                            // deep response copies with vars sharing
@@ -531,14 +531,14 @@ append_approximation(const VariablesArray& vars_array,
       // shallow copies.  Therefore, use ordered id lookup in global PRPCache.
       p_it = cache_lookup(vars_array[i], r_it->first, r_it->second);
       if (p_it == data_pairs.end()) // deep response copies with vars sharing
-	mixed_add(vars_array[i], *r_it, false);
+	mixed_add(*vars_array[i], *r_it, false);
       else                          // shallow copies of cached vars/resp data
-	shallow_add(p_it->variables(), p_it->response_pair(), false);
+	shallow_add(*p_it->variables(), p_it->response_pair(), false);
     }
   }
   else                            // deep response copies with vars sharing
     for (i=0, r_it=resp_map.begin(); i<num_pts; ++i, ++r_it)
-      mixed_add(vars_array[i], *r_it, false);
+      mixed_add(*vars_array[i], *r_it, false);
 
   update_pop_counts(resp_map);
 
@@ -571,16 +571,16 @@ append_approximation(const IntVariablesMap& vars_map,
       check_id(v_it->first, eval_id);
       p_it = cache_lookup(v_it->second, eval_id, r_it->second);
       if (p_it == data_pairs.end()) // deep response copies with vars sharing
-	mixed_add(v_it->second, *r_it, false);
+	mixed_add(*v_it->second, *r_it, false);
       else                          // shallow copies of cached vars/resp data
-	shallow_add(p_it->variables(), p_it->response_pair(), false);
+	shallow_add(*p_it->variables(), p_it->response_pair(), false);
     }
   }
   else                            // deep response copies with vars sharing
     for (v_it =vars_map.begin(), r_it =resp_map.begin();
 	 v_it!=vars_map.end() && r_it!=resp_map.end(); ++v_it, ++r_it) {
       check_id(v_it->first, r_it->first);
-      mixed_add(v_it->second, *r_it, false);
+      mixed_add(*v_it->second, *r_it, false);
     }
 
   update_pop_counts(resp_map);
@@ -642,7 +642,7 @@ build_approximation(const RealVector&  c_l_bnds, const RealVector&  c_u_bnds,
       // for user-provided challenge data, we assume there are
       // function values for all functions in the analysis, not just
       // the indices for which surrogates are being built
-      
+
       // BMA TODO: can this move to ctor?
       if (!challengeFile.empty()) {
         if (challengePoints.empty())
@@ -695,7 +695,7 @@ void ApproximationInterface::rebuild_approximation(const BitArray& rebuild_fns)
 
 
 PRPCacheCIter ApproximationInterface::
-cache_lookup(const Variables& vars, int eval_id, const Response& response)
+cache_lookup(std::shared_ptr<Variables> vars, int eval_id, const Response& response)
 {
   PRPCacheCIter p_it;
   IntStringPair ids(eval_id, actualModelInterfaceId);
@@ -736,7 +736,7 @@ cache_lookup(const Real* vars, size_t num_v, int eval_id,
   else { // nonunique eval ids from restart/file import
     // rather than resorting to lookup_by_val(), use a two-pass approach
     // to process multiple returns from equal_range(search_ids)
-    sample_to_variables(vars, num_v, actualModelVars);
+    sample_to_variables(vars, num_v, *actualModelVars);
     if (actualModelInterfaceId.empty()) {
       ParamResponsePair search_pr(actualModelVars, "NO_ID", response);
       p_it = lookup_by_ids(data_pairs, ids, search_pr);
@@ -907,7 +907,7 @@ cv_diagnostics(const StringArray& metric_types, unsigned num_folds)
 
 
 Real2DArray ApproximationInterface::
-challenge_diagnostics(const StringArray& metric_types, 
+challenge_diagnostics(const StringArray& metric_types,
 		      const RealMatrix& challenge_pts,
                       const RealVector& challenge_resps)
 {
@@ -981,7 +981,7 @@ void ApproximationInterface::read_challenge_points()
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   // use a Variables object to easily read active vs. all
   TabularIO::read_data_tabular(challengeFile, context_msg,
-			       actualModelVars.copy(), num_fns, challengePoints,
+			       *actualModelVars->copy(), num_fns, challengePoints,
                                challengeResponses, challengeFormat,
 			       verbose, challengeUseVarLabels,
 			       challengeActiveOnly);

@@ -165,8 +165,8 @@ public:
 
 private:
 
-  Variables varsStar;   ///< variables at the new solution iterate
-  Variables varsCenter; ///< variables at the trust region center
+  std::shared_ptr<Variables> varsStar;   ///< variables at the new solution iterate
+  std::shared_ptr<Variables> varsCenter; ///< variables at the trust region center
 
   /// uncorrected approximate response at the new solution iterate
   Response responseStarApproxUncorrected;
@@ -192,7 +192,7 @@ private:
   Real trustRegionFactor;
 
   /// collection of status bits:
-  /// NEW_CANDIDATE: indicates the availability of a candidate point that, 
+  /// NEW_CANDIDATE: indicates the availability of a candidate point that,
   ///                once verified, can be accepted as a NEW_CENTER.
   /// NEW_CENTER:    indicates the acceptance of a candidate point and the
   ///                existence of a new trust region center
@@ -227,6 +227,8 @@ private:
 
 
 inline SurrBasedLevelData::SurrBasedLevelData():
+  varsStar(Variables::temp_create()),
+  varsCenter(Variables::temp_create()),
   trustRegionFactor(1.), trustRegionStatus(NEW_CENTER | NEW_TR_FACTOR),
   softConvCount(0)
 { responseStarTruthCorrected.first = responseCenterTruthCorrected.first = 0; }
@@ -269,7 +271,7 @@ inline unsigned short SurrBasedLevelData::status()
 inline bool SurrBasedLevelData::status(unsigned short bits)
 { return (trustRegionStatus & bits) == bits; }
 
-  
+
 inline void SurrBasedLevelData::set_status_bits(unsigned short bits)
 { trustRegionStatus |= bits; }
 
@@ -281,18 +283,18 @@ inline void SurrBasedLevelData::reset_status_bits(unsigned short bits)
 inline unsigned short SurrBasedLevelData::converged()
 { return (trustRegionStatus & CONVERGED); }
 
-  
+
 inline const Variables& SurrBasedLevelData::vars_center() const
-{ return varsCenter; }
+{ return *varsCenter; }
 
 
 inline Variables& SurrBasedLevelData::vars_center()
-{ return varsCenter; }
+{ return *varsCenter; }
 
 
 inline void SurrBasedLevelData::vars_center(const Variables& vars)
 {
-  varsCenter.active_variables(vars);
+  varsCenter->active_variables(vars);
   // TODO: check for change in point? (DFSBLM manages update in TR center...)
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CENTER);
@@ -300,16 +302,16 @@ inline void SurrBasedLevelData::vars_center(const Variables& vars)
 
 
 inline const RealVector& SurrBasedLevelData::c_vars_center() const
-{ return varsCenter.continuous_variables(); }
+{ return varsCenter->continuous_variables(); }
 
 
 inline Real SurrBasedLevelData::c_var_center(size_t i) const
-{ return varsCenter.continuous_variable(i); }
+{ return varsCenter->continuous_variable(i); }
 
 
 inline void SurrBasedLevelData::c_vars_center(const RealVector& c_vars)
 {
-  varsCenter.continuous_variables(c_vars);
+  varsCenter->continuous_variables(c_vars);
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CENTER);
 }
@@ -317,23 +319,23 @@ inline void SurrBasedLevelData::c_vars_center(const RealVector& c_vars)
 
 inline void SurrBasedLevelData::c_var_center(Real c_var, size_t i)
 {
-  varsCenter.continuous_variable(c_var, i);
+  varsCenter->continuous_variable(c_var, i);
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CENTER);
 }
 
 
 inline const Variables& SurrBasedLevelData::vars_star() const
-{ return varsStar; }
+{ return *varsStar; }
 
 
 inline Variables& SurrBasedLevelData::vars_star()
-{ return varsStar; }
+{ return *varsStar; }
 
 
 inline void SurrBasedLevelData::vars_star(const Variables& vars)
 {
-  varsStar.active_variables(vars);
+  varsStar->active_variables(vars);
   // TODO: check for change in point? (DFSBLM manages update in TR center...)
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CANDIDATE);
@@ -341,16 +343,16 @@ inline void SurrBasedLevelData::vars_star(const Variables& vars)
 
 
 inline const RealVector& SurrBasedLevelData::c_vars_star() const
-{ return varsStar.continuous_variables(); }
+{ return varsStar->continuous_variables(); }
 
 
 inline Real SurrBasedLevelData::c_var_star(size_t i) const
-{ return varsStar.continuous_variable(i); }
+{ return varsStar->continuous_variable(i); }
 
 
 inline void SurrBasedLevelData::c_vars_star(const RealVector& c_vars)
 {
-  varsStar.continuous_variables(c_vars);
+  varsStar->continuous_variables(c_vars);
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CANDIDATE);
 }
@@ -358,7 +360,7 @@ inline void SurrBasedLevelData::c_vars_star(const RealVector& c_vars)
 
 inline void SurrBasedLevelData::c_var_star(Real c_var, size_t i)
 {
-  varsStar.continuous_variable(c_var, i);
+  varsStar->continuous_variable(c_var, i);
   reset_status_bits(CENTER_STATE | CANDIDATE_STATE);
   set_status_bits(NEW_CANDIDATE);
 }

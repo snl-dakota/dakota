@@ -47,7 +47,7 @@ SimulationModel::SimulationModel(ProblemDescDB& problem_db, ParallelLibrary& par
 
 
 SimulationModel::SimulationModel(const IRStore& model_store,
-                                 const Variables& variables,
+                                 std::shared_ptr<Variables> variables,
                                  std::shared_ptr<Interface> interface,
                                  const Response& response,
                                  std::shared_ptr<StudyServices> services):
@@ -111,14 +111,14 @@ initialize_solution_control(const String& control, const RealVector& cost)
   // of levels is finite; however, the discrete values may be int, string, or
   // real.  It should not be an active variable, but may not be an inactive
   // variable (inactive view assigned from a higher level context).
-  const SharedVariablesData& svd = currentVariables.shared_data();
+  const SharedVariablesData& svd = currentVariables->shared_data();
   solnCntlADVIndex = find_index(
-    currentVariables.all_discrete_int_variable_labels(), control);
+    currentVariables->all_discrete_int_variable_labels(), control);
   if (solnCntlADVIndex != _NPOS) {
     solnCntlAVIndex = svd.adiv_index_to_all_index(solnCntlADVIndex);
-    solnCntlVarType = currentVariables.
+    solnCntlVarType = currentVariables->
       all_discrete_int_variable_types()[solnCntlADVIndex];
-    if (find_index(currentVariables.discrete_int_variable_labels(), control)
+    if (find_index(currentVariables->discrete_int_variable_labels(), control)
 	!= _NPOS) {
       Cerr << "Error: solution_level_control cannot be an active variable."
 	   << std::endl;
@@ -127,12 +127,12 @@ initialize_solution_control(const String& control, const RealVector& cost)
   }
   else {
     solnCntlADVIndex = find_index(
-      currentVariables.all_discrete_string_variable_labels(), control);
+      currentVariables->all_discrete_string_variable_labels(), control);
     if (solnCntlADVIndex != _NPOS) {
       solnCntlAVIndex = svd.adsv_index_to_all_index(solnCntlADVIndex);
-      solnCntlVarType = currentVariables.
+      solnCntlVarType = currentVariables->
 	all_discrete_string_variable_types()[solnCntlADVIndex];
-      if (find_index(currentVariables.discrete_string_variable_labels(),
+      if (find_index(currentVariables->discrete_string_variable_labels(),
 	  control) != _NPOS) {
 	Cerr << "Error: solution_level_control cannot be an active variable."
 	     << std::endl;
@@ -141,12 +141,12 @@ initialize_solution_control(const String& control, const RealVector& cost)
     }
     else {
       solnCntlADVIndex = find_index(
-	currentVariables.all_discrete_real_variable_labels(), control);
+	currentVariables->all_discrete_real_variable_labels(), control);
       if (solnCntlADVIndex != _NPOS) {
 	solnCntlAVIndex = svd.adrv_index_to_all_index(solnCntlADVIndex);
-	solnCntlVarType = currentVariables.
+	solnCntlVarType = currentVariables->
 	  all_discrete_real_variable_types()[solnCntlADVIndex];
-	if (find_index(currentVariables.discrete_real_variable_labels(),
+	if (find_index(currentVariables->discrete_real_variable_labels(),
 	    control) != _NPOS) {
 	  Cerr << "Error: solution_level_control cannot be an active variable."
 	       << std::endl;
@@ -201,7 +201,7 @@ initialize_solution_control(const String& control, const RealVector& cost)
 	 << "initialize_solution_control" << std::endl;
     abort_handler(MODEL_ERROR); break;
   }
-  
+
   // process cost array to create ordered map.
   // Specified set values are sorted on input, but specified costs are not
   // --> solnCntlCostMap sorts on cost key and maps to the unordered index
@@ -265,7 +265,7 @@ initialize_solution_control(const String& control, const RealVector& cost)
   case DISCRETE_STATE_RANGE: {
     int val = val_index + userDefinedConstraints.
       all_discrete_int_lower_bounds()[solnCntlADVIndex];
-    currentVariables.all_discrete_int_variable(val, solnCntlADVIndex);
+    currentVariables->all_discrete_int_variable(val, solnCntlADVIndex);
     break;
   }
   //////////////////////////////
@@ -273,21 +273,21 @@ initialize_solution_control(const String& control, const RealVector& cost)
     IntSet is;
     mvd_rep->pull_parameter<IntSet>(solnCntlAVIndex, Pecos::DSI_VALUES, is);
     ISIter is_it = is.begin();  std::advance(is_it, val_index);
-    currentVariables.all_discrete_int_variable(*is_it, solnCntlADVIndex);
+    currentVariables->all_discrete_int_variable(*is_it, solnCntlADVIndex);
     break;
   }
   case DISCRETE_DESIGN_SET_STRING: case DISCRETE_STATE_SET_STRING: {
     StringSet ss;
     mvd_rep->pull_parameter<StringSet>(solnCntlAVIndex, Pecos::DSS_VALUES, ss);
     SSCIter ss_it = ss.begin();  std::advance(ss_it, val_index);
-    currentVariables.all_discrete_string_variable(*ss_it, solnCntlADVIndex);
+    currentVariables->all_discrete_string_variable(*ss_it, solnCntlADVIndex);
     break;
   }
   case DISCRETE_DESIGN_SET_REAL: case DISCRETE_STATE_SET_REAL: {
     RealSet rs;
     mvd_rep->pull_parameter<RealSet>(solnCntlAVIndex, Pecos::DSR_VALUES, rs);
     RSIter rs_it = rs.begin();  std::advance(rs_it, val_index);
-    currentVariables.all_discrete_real_variable(*rs_it, solnCntlADVIndex);
+    currentVariables->all_discrete_real_variable(*rs_it, solnCntlADVIndex);
     break;
   }
   //////////////////////////////
@@ -296,7 +296,7 @@ initialize_solution_control(const String& control, const RealVector& cost)
     mvd_rep->pull_parameter<IntRealMap>(solnCntlAVIndex,
 					Pecos::DUSI_VALUES_PROBS, irm);
     IRMIter ir_it = irm.begin();  std::advance(ir_it, val_index);
-    currentVariables.all_discrete_int_variable(ir_it->first, solnCntlADVIndex);
+    currentVariables->all_discrete_int_variable(ir_it->first, solnCntlADVIndex);
     break;
   }
   case DISCRETE_UNCERTAIN_SET_STRING: {
@@ -304,7 +304,7 @@ initialize_solution_control(const String& control, const RealVector& cost)
     mvd_rep->pull_parameter<StringRealMap>(solnCntlAVIndex,
 					   Pecos::DUSS_VALUES_PROBS, srm);
     SRMIter sr_it = srm.begin();  std::advance(sr_it, val_index);
-    currentVariables.all_discrete_string_variable(sr_it->first,
+    currentVariables->all_discrete_string_variable(sr_it->first,
 						  solnCntlADVIndex);
     break;
   }
@@ -313,7 +313,7 @@ initialize_solution_control(const String& control, const RealVector& cost)
     mvd_rep->pull_parameter<RealRealMap>(solnCntlAVIndex,
 					 Pecos::DUSR_VALUES_PROBS, rrm);
     RRMIter rr_it = rrm.begin();  std::advance(rr_it, val_index);
-    currentVariables.all_discrete_real_variable(rr_it->first, solnCntlADVIndex);
+    currentVariables->all_discrete_real_variable(rr_it->first, solnCntlADVIndex);
     break;
   }
   }
@@ -331,7 +331,7 @@ size_t SimulationModel::solution_level_cost_index() const
   switch (solnCntlVarType) {
   case DISCRETE_DESIGN_RANGE: case DISCRETE_INTERVAL_UNCERTAIN:
   case DISCRETE_STATE_RANGE: {
-    int val = currentVariables.all_discrete_int_variables()[solnCntlADVIndex],
+    int val = currentVariables->all_discrete_int_variables()[solnCntlADVIndex],
       l_bnd = userDefinedConstraints.all_discrete_int_lower_bounds()
         [solnCntlADVIndex];
     val_index = (size_t)(val - l_bnd);
@@ -342,21 +342,21 @@ size_t SimulationModel::solution_level_cost_index() const
     IntSet is;
     mvd_rep->pull_parameter<IntSet>(solnCntlAVIndex, Pecos::DSI_VALUES, is);
     val_index = set_value_to_index(
-      currentVariables.all_discrete_int_variables()[solnCntlADVIndex], is);
+      currentVariables->all_discrete_int_variables()[solnCntlADVIndex], is);
     break;
   }
   case DISCRETE_DESIGN_SET_STRING: case DISCRETE_STATE_SET_STRING: {
     StringSet ss;
     mvd_rep->pull_parameter<StringSet>(solnCntlAVIndex, Pecos::DSS_VALUES, ss);
     val_index = set_value_to_index(
-      currentVariables.all_discrete_string_variables()[solnCntlADVIndex], ss);
+      currentVariables->all_discrete_string_variables()[solnCntlADVIndex], ss);
     break;
   }
   case DISCRETE_DESIGN_SET_REAL: case DISCRETE_STATE_SET_REAL: {
     RealSet rs;
     mvd_rep->pull_parameter<RealSet>(solnCntlAVIndex, Pecos::DSR_VALUES, rs);
     val_index = set_value_to_index(
-      currentVariables.all_discrete_real_variables()[solnCntlADVIndex], rs);
+      currentVariables->all_discrete_real_variables()[solnCntlADVIndex], rs);
     break;
   }
   //////////////////////////////
@@ -365,7 +365,7 @@ size_t SimulationModel::solution_level_cost_index() const
     mvd_rep->pull_parameter<IntRealMap>(solnCntlAVIndex,
 					Pecos::DUSI_VALUES_PROBS, irm);
     val_index = map_key_to_index(
-      currentVariables.all_discrete_int_variables()[solnCntlADVIndex], irm);
+      currentVariables->all_discrete_int_variables()[solnCntlADVIndex], irm);
     break;
   }
   case DISCRETE_UNCERTAIN_SET_STRING: {
@@ -373,7 +373,7 @@ size_t SimulationModel::solution_level_cost_index() const
     mvd_rep->pull_parameter<StringRealMap>(solnCntlAVIndex,
 					   Pecos::DUSS_VALUES_PROBS, srm);
     val_index = map_key_to_index(
-      currentVariables.all_discrete_string_variables()[solnCntlADVIndex], srm);
+      currentVariables->all_discrete_string_variables()[solnCntlADVIndex], srm);
     break;
   }
   case DISCRETE_UNCERTAIN_SET_REAL: {
@@ -381,7 +381,7 @@ size_t SimulationModel::solution_level_cost_index() const
     mvd_rep->pull_parameter<RealRealMap>(solnCntlAVIndex,
 					 Pecos::DUSR_VALUES_PROBS, rrm);
     val_index = map_key_to_index(
-      currentVariables.all_discrete_real_variables()[solnCntlADVIndex], rrm);
+      currentVariables->all_discrete_real_variables()[solnCntlADVIndex], rrm);
     break;
   }
   //////////////////////////////
@@ -402,7 +402,7 @@ int SimulationModel::solution_level_int_value() const
   case DISCRETE_DESIGN_RANGE:       case DISCRETE_DESIGN_SET_INT:
   case DISCRETE_INTERVAL_UNCERTAIN: case DISCRETE_UNCERTAIN_SET_INT:
   case DISCRETE_STATE_RANGE:        case DISCRETE_STATE_SET_INT:
-    return currentVariables.all_discrete_int_variables()[solnCntlADVIndex];
+    return currentVariables->all_discrete_int_variables()[solnCntlADVIndex];
     break;
   default: // inconsistent or empty type
     return INT_MAX; break;
@@ -415,7 +415,7 @@ String SimulationModel::solution_level_string_value() const
   switch (solnCntlVarType) {
   case DISCRETE_DESIGN_SET_STRING:  case DISCRETE_UNCERTAIN_SET_STRING:
   case DISCRETE_STATE_SET_STRING:
-    return currentVariables.all_discrete_string_variables()[solnCntlADVIndex];
+    return currentVariables->all_discrete_string_variables()[solnCntlADVIndex];
     break;
   default: // inconsistent or empty type
     return ""; break;
@@ -428,7 +428,7 @@ Real SimulationModel::solution_level_real_value() const
   switch (solnCntlVarType) {
   case DISCRETE_DESIGN_SET_REAL:  case DISCRETE_UNCERTAIN_SET_REAL:
   case DISCRETE_STATE_SET_REAL:
-    return currentVariables.all_discrete_real_variables()[solnCntlADVIndex];
+    return currentVariables->all_discrete_real_variables()[solnCntlADVIndex];
     break;
   default: // inconsistent or empty type
     return DBL_MAX; break;
@@ -488,7 +488,7 @@ ActiveSet SimulationModel::default_active_set()
 {
   ActiveSet set(numFns, numDerivVars);
   ShortArray asv(numFns, 1);
- 
+
   if( gradientType != "none" &&
       ( gradientType == "analytic" || supportsEstimDerivs ) )
       for(auto &a : asv)
@@ -509,7 +509,7 @@ ActiveSet SimulationModel::default_interface_active_set()
 {
   // compute the default active set for the user-defined interface
   ActiveSet set;
-  set.derivative_vector(currentVariables.all_continuous_variable_ids());
+  set.derivative_vector(currentVariables->all_continuous_variable_ids());
   bool has_deriv_vars = set.derivative_vector().size() != 0;
   ShortArray asv(numFns, 1);
   if(has_deriv_vars) {

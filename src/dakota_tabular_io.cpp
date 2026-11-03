@@ -30,12 +30,12 @@ String format_name(unsigned short tabular_format)
   return file_format;
 }
 
-void print_expected_format(std::ostream& s, unsigned short tabular_format, 
+void print_expected_format(std::ostream& s, unsigned short tabular_format,
 			   size_t num_rows, size_t num_cols)
 {
   s << "\nExpected " << format_name(tabular_format) << " tabular file:";
   if (tabular_format > TABULAR_NONE) {
-    if (tabular_format & TABULAR_HEADER) 
+    if (tabular_format & TABULAR_HEADER)
       s << "\n  * header row with labels";
     if (tabular_format & TABULAR_EVAL_ID)
       s << "\n  * leading column with counter";
@@ -43,7 +43,7 @@ void print_expected_format(std::ostream& s, unsigned short tabular_format,
       s << "\n  * leading column with interface ID";
     s << "\nsurrounding ";
   }
-  else 
+  else
     s << '\n';
   s << "whitespace-separated data";
   if (num_rows)
@@ -54,7 +54,7 @@ void print_expected_format(std::ostream& s, unsigned short tabular_format,
 }
 
 void print_unexpected_data(std::ostream& s, const String& filename,
-			   const String& context_message, 
+			   const String& context_message,
 			   unsigned short tabular_format)
 {
   s << "\nWarning (" << context_message << "): found unexpected extra data in "
@@ -66,13 +66,13 @@ void print_unexpected_data(std::ostream& s, const String& filename,
 //- Utilities for opening tabular files
 //
 
-void open_file(std::ifstream& data_stream, const std::string& input_filename, 
-	       const std::string& context_message) 
+void open_file(std::ifstream& data_stream, const std::string& input_filename,
+	       const std::string& context_message)
 {
   // TODO: try/catch
   data_stream.open(input_filename.c_str());
   if (!data_stream.good()) {
-    Cerr << "\nError (" << context_message << "): Could not open file " 
+    Cerr << "\nError (" << context_message << "): Could not open file "
 	 << input_filename << " for reading tabular data." << std::endl;
     abort_handler(-1);
   }
@@ -82,13 +82,13 @@ void open_file(std::ifstream& data_stream, const std::string& input_filename,
 }
 
 
-void open_file(std::ofstream& data_stream, const std::string& output_filename, 
-	       const std::string& context_message) 
+void open_file(std::ofstream& data_stream, const std::string& output_filename,
+	       const std::string& context_message)
 {
   // TODO: try/catch
   data_stream.open(output_filename.c_str());
   if (!data_stream.good()) {
-    Cerr << "\nError (" << context_message << "): Could not open file " 
+    Cerr << "\nError (" << context_message << "): Could not open file "
 	 << output_filename << " for writing tabular data." << std::endl;
     abort_handler(-1);
   }
@@ -103,8 +103,8 @@ void open_file(std::ofstream& data_stream, const std::string& output_filename,
 // stream properly.  However, for the case of a class-member stream, we should
 // close it such that any subsequent re-opening works properly.
 
-void close_file(std::ifstream& data_stream, const std::string& input_filename, 
-		const std::string& context_message) 
+void close_file(std::ifstream& data_stream, const std::string& input_filename,
+		const std::string& context_message)
 {
   // TODO: try/catch
 
@@ -113,15 +113,15 @@ void close_file(std::ifstream& data_stream, const std::string& input_filename,
   if (data_stream.good() || data_stream.eof())
     data_stream.close();
   else {
-    Cerr << "\nError (" << context_message << "): Could not close file " 
+    Cerr << "\nError (" << context_message << "): Could not close file "
 	 << input_filename << " used for reading tabular data." << std::endl;
     abort_handler(-1);
   }
 }
 
 
-void close_file(std::ofstream& data_stream, const std::string& output_filename, 
-		const std::string& context_message) 
+void close_file(std::ofstream& data_stream, const std::string& output_filename,
+		const std::string& context_message)
 {
   // TODO: try/catch
 
@@ -130,7 +130,7 @@ void close_file(std::ofstream& data_stream, const std::string& output_filename,
   if (data_stream.good() || data_stream.eof())
     data_stream.close();
   else {
-    Cerr << "\nError (" << context_message << "): Could not close file " 
+    Cerr << "\nError (" << context_message << "): Could not close file "
 	 << output_filename << " used for writing tabular data." << std::endl;
     abort_handler(-1);
   }
@@ -142,7 +142,7 @@ void close_file(std::ofstream& data_stream, const std::string& output_filename,
 //
 
 
-void write_header_tabular(std::ostream& tabular_ostream, 
+void write_header_tabular(std::ostream& tabular_ostream,
 			  const std::string& eval_label,
 			  const std::string& iface_label,
 			  unsigned short tabular_format)
@@ -157,7 +157,7 @@ void write_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void write_header_tabular(std::ostream& tabular_ostream, 
+void write_header_tabular(std::ostream& tabular_ostream,
 			  const std::string& eval_label,
 			  const StringArray& iface_labels,
 			  unsigned short tabular_format)
@@ -175,7 +175,7 @@ void write_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void write_header_tabular(std::ostream& tabular_ostream, 
+void write_header_tabular(std::ostream& tabular_ostream,
 			  const Variables& vars, const Response& response,
 			  const std::string& eval_label,
 			  const std::string& interface_label,
@@ -188,7 +188,7 @@ void write_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void write_header_tabular(std::ostream& tabular_ostream, const Variables& vars, 
+void write_header_tabular(std::ostream& tabular_ostream, const Variables& vars,
 			  const StringArray& addtnl_labels,
 			  const std::string& eval_label,
 			  const std::string& interface_label,
@@ -202,7 +202,7 @@ void write_header_tabular(std::ostream& tabular_ostream, const Variables& vars,
 }
 
 
-void append_header_tabular(std::ostream& tabular_ostream, 
+void append_header_tabular(std::ostream& tabular_ostream,
 			   const Variables& vars, unsigned short tabular_format)
 {
   if ( !(tabular_format & TABULAR_HEADER) ) return;
@@ -210,7 +210,7 @@ void append_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void append_header_tabular(std::ostream& tabular_ostream, 
+void append_header_tabular(std::ostream& tabular_ostream,
 			   const Variables& vars, size_t start_index,
 			   size_t num_items, unsigned short tabular_format)
 {
@@ -219,7 +219,7 @@ void append_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void append_header_tabular(std::ostream& tabular_ostream, 
+void append_header_tabular(std::ostream& tabular_ostream,
 			   const StringArray& labels,
 			   unsigned short tabular_format)
 {
@@ -228,7 +228,7 @@ void append_header_tabular(std::ostream& tabular_ostream,
 }
 
 
-void append_header_tabular(std::ostream& tabular_ostream, 
+void append_header_tabular(std::ostream& tabular_ostream,
 			  const Response& response,
 			   unsigned short tabular_format, bool eol)
 {
@@ -258,7 +258,7 @@ void write_leading_columns(std::ostream& tabular_ostream,
 }
 
 
-void write_leading_columns(std::ostream& tabular_ostream, size_t eval_id, 
+void write_leading_columns(std::ostream& tabular_ostream, size_t eval_id,
 			   const String& iface_id,
 			   unsigned short tabular_format)
 {
@@ -270,7 +270,7 @@ void write_leading_columns(std::ostream& tabular_ostream, size_t eval_id,
 }
 
 
-void write_leading_columns(std::ostream& tabular_ostream, size_t eval_id, 
+void write_leading_columns(std::ostream& tabular_ostream, size_t eval_id,
 			   const StringArray& iface_ids,
 			   unsigned short tabular_format)
 {
@@ -303,8 +303,8 @@ void write_data_tabular(std::ostream& tabular_ostream, const Response& response,
 { response.write_tabular_partial(tabular_ostream, start_index, num_items); }
 
 
-void write_data_tabular(std::ostream& tabular_ostream, 
-			const Variables& vars, const String& iface_id, 
+void write_data_tabular(std::ostream& tabular_ostream,
+			const Variables& vars, const String& iface_id,
 			const Response& response, size_t counter,
 			unsigned short tabular_format)
 {
@@ -314,8 +314,8 @@ void write_data_tabular(std::ostream& tabular_ostream,
 }
 
 
-void write_data_tabular(std::ostream& tabular_ostream, 
-			const Variables& vars, const String& iface_id, 
+void write_data_tabular(std::ostream& tabular_ostream,
+			const Variables& vars, const String& iface_id,
 			size_t counter, unsigned short tabular_format)
 {
   write_leading_columns(tabular_ostream, counter, iface_id, tabular_format);
@@ -328,10 +328,10 @@ void write_eol(std::ostream& tabular_ostream)
 { tabular_ostream << std::endl; }
 
 
-// PCE export 
-void write_data_tabular(const std::string& output_filename, 
+// PCE export
+void write_data_tabular(const std::string& output_filename,
 			const std::string& context_message,
-			const RealVectorArray& output_coeffs, 
+			const RealVectorArray& output_coeffs,
 			const UShort2DArray& output_indices)
 {
   std::ofstream output_stream;
@@ -342,7 +342,7 @@ void write_data_tabular(const std::string& output_filename,
 
   bool error_flag = false;
   if (num_fns == 0) {
-    Cerr << "\nError (write_data_tabular): empty coefficient array." 
+    Cerr << "\nError (write_data_tabular): empty coefficient array."
 	 << std::endl;
     error_flag = true;
   }
@@ -350,7 +350,7 @@ void write_data_tabular(const std::string& output_filename,
     Cerr << "\nError (write_data_tabular): empty indices array." << std::endl;
     error_flag = true;
   }
-  if (error_flag)  
+  if (error_flag)
     abort_handler(-1);
 
   size_t num_coeff_rows = output_coeffs[0].length();
@@ -601,7 +601,7 @@ validate_header(std::ifstream& data_stream,
 }
 
 
-void read_data_tabular(const std::string& input_filename, 
+void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
 		       RealVector& input_vector, size_t num_entries,
 		       unsigned short tabular_format)
@@ -609,7 +609,7 @@ void read_data_tabular(const std::string& input_filename,
   // TODO: handle both row and col vectors in the text?
   std::ifstream input_stream;
   open_file(input_stream, input_filename, context_message);
-  
+
   read_header_tabular(input_stream, tabular_format);
 
   input_vector.resize(num_entries);
@@ -620,7 +620,7 @@ void read_data_tabular(const std::string& input_filename,
 	// discard the leading cols (typically eval or data ID, iface ID)
 	read_leading_columns(input_stream, tabular_format);
 	input_stream >> input_vector[row_ind];
-      } 
+      }
     } else {
       // read raw whitespace separated data into (sized) vector
       input_stream >> std::ws;
@@ -641,7 +641,7 @@ void read_data_tabular(const std::string& input_filename,
 
 
 // New prototype to support mixed variable reads
-void read_data_tabular(const std::string& input_filename, 
+void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
 		       Variables vars, size_t num_fns,
 		       RealMatrix& vars_matrix, RealMatrix& resp_matrix,
@@ -658,7 +658,7 @@ void read_data_tabular(const std::string& input_filename,
   std::ifstream input_stream;
   open_file(input_stream, input_filename, context_message);
 
-  size_t num_vars = active_only ? 
+  size_t num_vars = active_only ?
     vars.cv() + vars.div() + vars.dsv() + vars.drv() : vars.tv();
 
   RealVectorArray work_vars_va;
@@ -666,7 +666,7 @@ void read_data_tabular(const std::string& input_filename,
   RealVector work_vars_vec(num_vars);
   RealVector work_resp_vec(num_fns);
 
-  //  Need to delay sizing of input_matrix 
+  //  Need to delay sizing of input_matrix
   try {
 
     // only populated if reordering
@@ -742,7 +742,7 @@ void read_data_tabular(const std::string& input_filename,
     }
   }
   catch (const std::ios_base::failure& failorbad_except) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << ".";
     print_expected_format(Cerr, tabular_format, 0, num_vars);
     abort_handler(-1);
@@ -755,7 +755,7 @@ void read_data_tabular(const std::string& input_filename,
     abort_handler(-1);
   }
   catch(...) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << " (unknown error).";
     abort_handler(-1);
   }
@@ -768,19 +768,19 @@ void read_data_tabular(const std::string& input_filename,
 
 /** Read possibly annotated data with unknown num_rows data into input_coeffs
     (num_fns x num_rows) and input_indices (num_rows x num_vars) */
-void read_data_tabular(const std::string& input_filename, 
+void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
-		       RealVectorArray& input_coeffs, 
-		       UShort2DArray& input_indices, 
+		       RealVectorArray& input_coeffs,
+		       UShort2DArray& input_indices,
 		       unsigned short tabular_format,
 		       size_t num_vars, size_t num_fns)
 {
   std::ifstream input_stream;
   open_file(input_stream, input_filename, context_message);
-  
+
   // clear so we can append
   input_indices.clear();
-  // need a temporary due to layout of returned data; this will be 
+  // need a temporary due to layout of returned data; this will be
   // num_rows x num_fns
   Real2DArray coeffs_tmp;
 
@@ -825,13 +825,13 @@ void read_data_tabular(const std::string& input_filename,
     }
   }
   catch (const std::ios_base::failure& failorbad_except) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << ".";
     print_expected_format(Cerr, tabular_format, 0, num_vars);
     abort_handler(-1);
   }
   catch(...) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << " (unknown error).";
     abort_handler(-1);
   }
@@ -852,9 +852,9 @@ void read_data_tabular(const std::string& input_filename,
 }
 
 
-void read_data_tabular(const std::string& input_filename, 
+void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
-		       Variables vars, Response resp, PRPList& input_prp,
+		       std::shared_ptr<Variables> vars, Response resp, PRPList& input_prp,
 		       unsigned short tabular_format, bool verbose,
 		       bool use_var_labels, bool active_only)
 {
@@ -863,7 +863,7 @@ void read_data_tabular(const std::string& input_filename,
 
   // only populated if reordering
   std::vector<size_t> var_inds =
-    validate_header(data_stream, input_filename, context_message, vars,
+    validate_header(data_stream, input_filename, context_message, *vars,
 		    tabular_format, verbose, use_var_labels, active_only);
 
   int eval_id = 0;  // number the evals starting from 1 if not contained in file
@@ -873,7 +873,7 @@ void read_data_tabular(const std::string& input_filename,
   size_t num_lead = 0;
   if (tabular_format & TABULAR_EVAL_ID) ++num_lead;
   if (tabular_format & TABULAR_IFACE_ID) ++num_lead;
-  size_t num_vars = active_only ? vars.total_active() : vars.tv();
+  size_t num_vars = active_only ? vars->total_active() : vars->tv();
   size_t num_cols = num_lead + num_vars + resp.num_functions();;
   // shouldn't need both good and eof checks
   data_stream >> std::ws;
@@ -901,7 +901,7 @@ void read_data_tabular(const std::string& input_filename,
 				 reorder_row(row_str, var_inds, num_lead));
 
       read_leading_columns(row_iss, tabular_format, eval_id, iface_id);
-      vars.read_tabular(row_iss, (active_only ? ACTIVE_VARS : ALL_VARS) );
+      vars->read_tabular(row_iss, (active_only ? ACTIVE_VARS : ALL_VARS) );
       resp.read_tabular(row_iss);
     }
     catch (const TabularDataTruncated& tdtrunc) {
@@ -912,12 +912,12 @@ void read_data_tabular(const std::string& input_filename,
       abort_handler(IO_ERROR);
     }
     catch(...) {
-      Cerr << "\nError (" << context_message << "): could not read file " 
+      Cerr << "\nError (" << context_message << "): could not read file "
 	   << input_filename << " (unknown error).";
       abort_handler(IO_ERROR);
     }
     if (verbose) {
-      Cout << "Variables read:\n" << vars;
+      Cout << "Variables read:\n" << *vars;
       if (!iface_id.empty())
 	Cout << "\nInterface identifier = " << iface_id << '\n';
       Cout << "\nResponse read:\n" << resp;
@@ -934,9 +934,9 @@ void read_data_tabular(const std::string& input_filename,
 }
 
 
-void read_data_tabular(const std::string& input_filename, 
+void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
-		       RealMatrix& input_matrix, 
+		       RealMatrix& input_matrix,
 		       size_t num_rows, size_t num_cols,
 		       unsigned short tabular_format, bool verbose)
 {
@@ -945,14 +945,14 @@ void read_data_tabular(const std::string& input_filename,
 
   if (verbose) {
     Cout << "\nAttempting to read " << num_rows << " x " << num_cols << " = "
-	 << num_rows*num_cols << " numeric data from " 
+	 << num_rows*num_cols << " numeric data from "
 	 << (tabular_format > TABULAR_NONE ? "header-annotated" : "free-form")
 	 << " file " << input_filename << "..." << std::endl;
   }
 
   read_header_tabular(input_stream, tabular_format);
 
-  input_matrix.shapeUninitialized(num_rows, num_cols);	
+  input_matrix.shapeUninitialized(num_rows, num_cols);
   for (size_t row_ind = 0; row_ind < num_rows; ++row_ind) {
     try {
       // experiment data would never have an interface ID
@@ -1013,13 +1013,13 @@ void read_data_tabular(const std::string& input_filename,
     }
   }
   catch (const std::ios_base::failure& failorbad_except) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << ".";
     print_expected_format(Cerr, tabular_format, 0, record_len);
     abort_handler(-1);
   }
   catch(...) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << " (unknown error).";
     abort_handler(-1);
   }
@@ -1033,11 +1033,11 @@ void read_data_tabular(const std::string& input_filename,
 }
 
 
-size_t read_data_tabular(const std::string& input_filename, 
+size_t read_data_tabular(const std::string& input_filename,
 			 const std::string& context_message,
-			 RealVectorArray& cva, IntVectorArray& diva, 
+			 RealVectorArray& cva, IntVectorArray& diva,
 			 StringMulti2DArray& dsva, RealVectorArray& drva,
-			 unsigned short tabular_format, 
+			 unsigned short tabular_format,
 			 bool active_only, Variables vars)
 {
   size_t num_evals = 0, num_vars = vars.tv();
@@ -1046,7 +1046,7 @@ size_t read_data_tabular(const std::string& input_filename,
 
   std::ifstream input_stream;
   open_file(input_stream, input_filename, context_message);
- 
+
   try {
 
     read_header_tabular(input_stream, tabular_format);
@@ -1063,7 +1063,7 @@ size_t read_data_tabular(const std::string& input_filename,
       // the Variables object vars passed in is a deep copy, but these
       // accessors return views; force a deep copy of each vector for
       // storage in array
-      RealVector c_vars(Teuchos::Copy, vars.continuous_variables().values(), 
+      RealVector c_vars(Teuchos::Copy, vars.continuous_variables().values(),
 			vars.continuous_variables().length());
       cva.push_back(c_vars);
       IntVector di_vars(Teuchos::Copy, vars.discrete_int_variables().values(),
@@ -1078,7 +1078,7 @@ size_t read_data_tabular(const std::string& input_filename,
     }
   }
   catch (const std::ios_base::failure& failorbad_except) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << ".";
     print_expected_format(Cerr, tabular_format, 0, num_vars);
     abort_handler(-1);
@@ -1090,7 +1090,7 @@ size_t read_data_tabular(const std::string& input_filename,
     abort_handler(-1);
   }
   catch(...) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << " (unknown error)." << std::endl;
     abort_handler(-1);
   }
@@ -1104,7 +1104,7 @@ size_t read_data_tabular(const std::string& input_filename,
   list_dsv_points.clear();
 
   close_file(input_stream, input_filename, context_message);
- 
+
   return num_evals;
 }
 
@@ -1112,7 +1112,7 @@ size_t read_data_tabular(const std::string& input_filename,
 /** Read configuration variables from tabular file into active entries
     in the passed array, up to max_configs. Return number read and
     whether data remains in file. */
-std::pair<size_t, bool> read_data_tabular(const std::string& input_filename, 
+std::pair<size_t, bool> read_data_tabular(const std::string& input_filename,
 					  const std::string& context_message,
 					  size_t max_configs,
 					  VariablesArray& config_array,
@@ -1122,7 +1122,7 @@ std::pair<size_t, bool> read_data_tabular(const std::string& input_filename,
   size_t configs_read = 0;
   std::ifstream input_stream;
   open_file(input_stream, input_filename, context_message);
- 
+
   try {
 
     read_header_tabular(input_stream, tabular_format);
@@ -1133,17 +1133,17 @@ std::pair<size_t, bool> read_data_tabular(const std::string& input_filename,
       // discard the row labels (typically eval and iface ID)
       read_leading_columns(input_stream, tabular_format);
 
-      config_array[configs_read].read_tabular(input_stream, ACTIVE_VARS);
+      config_array[configs_read]->read_tabular(input_stream, ACTIVE_VARS);
       ++configs_read;
-      
+
       input_stream >> std::ws;  // advance to next readable input
     }
   }
   catch (const std::ios_base::failure& failorbad_except) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << ".";
     print_expected_format(Cerr, tabular_format, 0,
-			  config_array[0].total_active());
+			  config_array[0]->total_active());
     abort_handler(-1);
   }
   catch (const TabularDataTruncated& tdtrunc) {
@@ -1153,7 +1153,7 @@ std::pair<size_t, bool> read_data_tabular(const std::string& input_filename,
     abort_handler(-1);
   }
   catch(...) {
-    Cerr << "\nError (" << context_message << "): could not read file " 
+    Cerr << "\nError (" << context_message << "): could not read file "
 	 << input_filename << " (unknown error)." << std::endl;
     abort_handler(-1);
   }

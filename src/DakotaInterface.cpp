@@ -333,7 +333,7 @@ eval_tag_prefix(const String& eval_id_str, bool append_iface_id)
 }
 
 
-void Interface::map(const Variables& vars, const ActiveSet& set,
+void Interface::map(std::shared_ptr<Variables> vars, const ActiveSet& set,
 		    Response& response, bool asynch_flag)
 {
   InterfaceUtils::no_derived_method_error();
@@ -776,7 +776,7 @@ approximation_function_indices(const SizetSet& approx_fn_indices)
 
 
 void Interface::
-update_approximation(const Variables& vars, const IntResponsePair& response_pr)
+update_approximation(std::shared_ptr<Variables>, const IntResponsePair& response_pr)
 {
   InterfaceUtils::no_derived_method_error();
 }
@@ -798,7 +798,7 @@ update_approximation(const VariablesArray& vars_array,
 
 
 void Interface::
-append_approximation(const Variables& vars, const IntResponsePair& response_pr)
+append_approximation(std::shared_ptr<Variables>, const IntResponsePair& response_pr)
 {
   InterfaceUtils::no_derived_method_error();
 }

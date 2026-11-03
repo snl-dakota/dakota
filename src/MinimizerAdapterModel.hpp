@@ -17,7 +17,7 @@ namespace Dakota {
 
 /// Derived model class which wraps call-back functions for solving
 /// minimization sub-problems.
-  
+
 /** The MinimizerAdapterModel class uses C-style function pointers to:
     (a) allow use of existing Minimizer constructor APIs that utilize
     an incoming Model to extract sub-problem data, and (b) enable Model
@@ -126,13 +126,13 @@ initialize_variables(size_t num_cdv)//, num_div, num_drv, ...
   vc_totals[TOTAL_CDV] = num_cdv;
   //vc_totals[TOTAL_*DV] = num_*dv;
   SharedVariablesData svd(view, vc_totals);
-  currentVariables = Variables(svd);
+  currentVariables = Variables::temp_create(svd);
   numDerivVars = num_cdv;
 }
 
 
 inline void MinimizerAdapterModel::initialize_constraints()
-{ userDefinedConstraints = Constraints(currentVariables.shared_data()); }
+{ userDefinedConstraints = Constraints(currentVariables->shared_data()); }
 
 
 inline void MinimizerAdapterModel::initialize_response()
@@ -148,10 +148,10 @@ inline void MinimizerAdapterModel::initialize_response()
 inline void MinimizerAdapterModel::
 assign_variables(const RealVector& c_vars)//, di_vars, dr_vars, ...
 {
-  if (currentVariables.is_null())
+  if (currentVariables->is_null())
     initialize_variables(c_vars.length());// .length(), .length(), ...
 
-  currentVariables.continuous_variables(c_vars);
+  currentVariables->continuous_variables(c_vars);
   //currentVariables.discrete_int_variables(di_vars);
   //currentVariables.discrete_real_variables(dr_vars);
 }

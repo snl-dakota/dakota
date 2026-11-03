@@ -35,15 +35,15 @@ namespace Dakota {
 /** a global function to compare the ActiveSet of a particular database_pr
     (presumed to be in the global history list) with a passed in ActiveSet
     (search_set). */
-inline bool 
+inline bool
 set_compare(const ParamResponsePair& database_pr, const ActiveSet& search_set)
 {
   // Check each entry of ASV for presence of all requests in the stored data.
   // A match is now detected when the search_asv is a SUBSET of the stored_asv
-  // (only exact matches were interpreted as duplicates previously).  This 
-  // extension is widely applicable, but was first implemented to eliminate 
-  // duplication in Model::estimate_derivatives() when the gradient evaluation 
-  // contains inactive fns. whereas a previous line search evaluation at the 
+  // (only exact matches were interpreted as duplicates previously).  This
+  // extension is widely applicable, but was first implemented to eliminate
+  // duplication in Model::estimate_derivatives() when the gradient evaluation
+  // contains inactive fns. whereas a previous line search evaluation at the
   // same X had no inactive fns.
   const ActiveSet&  stored_set = database_pr.active_set();
   const ShortArray& stored_asv = stored_set.request_vector();
@@ -175,7 +175,7 @@ typedef PRPCache::index_const_iterator<hashed>::type  PRPCacheHCIter;
 typedef PRPCacheOIter  PRPCacheIter;  ///< default cache iterator <0>
 typedef PRPCacheOCIter PRPCacheCIter; ///< default cache const iterator <0>
 /// default cache const reverse iterator <0>
-typedef boost::reverse_iterator<PRPCacheCIter> PRPCacheCRevIter; 
+typedef boost::reverse_iterator<PRPCacheCIter> PRPCacheCRevIter;
 
 // begin()/end() default to index 0.  These macros support other indices.
 
@@ -268,10 +268,10 @@ lookup_by_val(PRPMultiIndexCache& prp_cache, const ParamResponsePair& search_pr)
 /// interface id, variables, and ActiveSet search data
 inline PRPCacheHIter
 lookup_by_val(PRPMultiIndexCache& prp_cache, const String& search_interface_id,
-	      const Variables& search_vars,  const ActiveSet& search_set)
+	      std::shared_ptr<Variables> search_vars,  const ActiveSet& search_set)
 {
   Response search_resp(SIMULATION_RESPONSE, search_set);
-  ParamResponsePair search_pr(search_vars, search_interface_id, search_resp);
+  ParamResponsePair search_pr(std::move(search_vars), search_interface_id, search_resp);
   return lookup_by_val(prp_cache, search_pr);
 }
 
@@ -280,7 +280,7 @@ lookup_by_val(PRPMultiIndexCache& prp_cache, const String& search_interface_id,
 
 /// alternate overloaded form returns bool and sets found_pr by wrapping
 /// lookup_by_val(PRPMultiIndexCache&, ParamResponsePair&)
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexCache& prp_cache, const ParamResponsePair& search_pr,
 	      ParamResponsePair& found_pr)
 {
@@ -296,7 +296,7 @@ lookup_by_val(PRPMultiIndexCache& prp_cache, const ParamResponsePair& search_pr,
 
 /// alternate overloaded form returns bool and sets found_pr by wrapping
 /// lookup_by_val(PRPMultiIndexCache&, String&, Variables&, ActiveSet&)
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexCache& prp_cache, const String& search_interface_id,
 	      const Variables& search_vars, const ActiveSet& search_set,
 	      ParamResponsePair& found_pr)
@@ -314,7 +314,7 @@ lookup_by_val(PRPMultiIndexCache& prp_cache, const String& search_interface_id,
 
 /// find the response of a ParamResponsePair within a PRPMultiIndexCache
 /// based on interface id, variables, and ActiveSet search data
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexCache& prp_cache, const String& search_interface_id,
 	      const Variables& search_vars, const ActiveSet& search_set,
 	      Response& found_resp)
@@ -340,7 +340,7 @@ lookup_by_nearby_val(PRPMultiIndexCache& prp_cache,
   PRPCacheOIter cache_it;
   for (cache_it=prp_cache.begin(); cache_it!=prp_cache.end(); ++cache_it)
     if (cache_it->interface_id() == search_interface_id      && // exact
-	nearby(cache_it->variables(), search_vars, tol) && // tolerance
+	nearby(*cache_it->variables(), search_vars, tol) && // tolerance
 	set_compare(*cache_it, search_set))                     // subset
       return cache_it; // Duplication detected.
   return prp_cache.end();
@@ -440,7 +440,7 @@ lookup_by_ids(PRPMultiIndexCache& prp_cache,
 
 /// find a ParamResponsePair within a PRPMultiIndexCache based on
 /// eval_interface_ids from the ParamResponsePair search data
-inline bool 
+inline bool
 lookup_by_ids(PRPMultiIndexCache& prp_cache, const ParamResponsePair& search_pr,
               ParamResponsePair& found_pr)
 { return lookup_by_ids(prp_cache, search_pr.eval_interface_ids(), found_pr); }
@@ -487,10 +487,10 @@ lookup_by_val(PRPMultiIndexQueue& prp_queue, const ParamResponsePair& search_pr)
 /// interface id, variables, and ActiveSet search data
 inline PRPQueueHIter
 lookup_by_val(PRPMultiIndexQueue& prp_queue, const String& search_interface_id,
-	      const Variables& search_vars,  const ActiveSet& search_set)
+	      std::shared_ptr<Variables> search_vars,  const ActiveSet& search_set)
 {
   Response search_resp(SIMULATION_RESPONSE, search_set);
-  ParamResponsePair search_pr(search_vars, search_interface_id, search_resp);
+  ParamResponsePair search_pr(std::move(search_vars), search_interface_id, search_resp);
   return lookup_by_val(prp_queue, search_pr);
 }
 
@@ -499,7 +499,7 @@ lookup_by_val(PRPMultiIndexQueue& prp_queue, const String& search_interface_id,
 
 /// alternate overloaded form returns bool and sets found_pr by wrapping
 /// lookup_by_val(PRPMultiIndexQueue&, ParamResponsePair&)
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexQueue& prp_queue, const ParamResponsePair& search_pr,
 	      ParamResponsePair& found_pr)
 {
@@ -515,7 +515,7 @@ lookup_by_val(PRPMultiIndexQueue& prp_queue, const ParamResponsePair& search_pr,
 
 /// alternate overloaded form returns bool and sets found_pr by wrapping
 /// lookup_by_val(PRPMultiIndexQueue&, String&, Variables&, ActiveSet&)
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexQueue& prp_queue, const String& search_interface_id,
 	      const Variables& search_vars, const ActiveSet& search_set,
 	      ParamResponsePair& found_pr)
@@ -533,7 +533,7 @@ lookup_by_val(PRPMultiIndexQueue& prp_queue, const String& search_interface_id,
 
 /// find the response of a ParamResponsePair within a PRPMultiIndexQueue
 /// based on interface id, variables, and ActiveSet search data
-inline bool 
+inline bool
 lookup_by_val(PRPMultiIndexQueue& prp_queue, const String& search_interface_id,
 	      const Variables& search_vars, const ActiveSet& search_set,
 	      Response& found_resp)
@@ -579,7 +579,7 @@ lookup_by_eval_id(PRPMultiIndexQueue& prp_queue, int search_id,
 
 /// find a ParamResponsePair within a PRPMultiIndexQueue based on
 /// eval_id from the ParamResponsePair search data
-inline bool 
+inline bool
 lookup_by_eval_id(PRPMultiIndexQueue& prp_queue,
 		  const ParamResponsePair& search_pr,
 		  ParamResponsePair& found_pr)

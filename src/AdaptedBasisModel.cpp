@@ -25,7 +25,7 @@ AdaptedBasisModel::
 AdaptedBasisModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib):
   method_rotation(problem_db.get<short>("model.adapted_basis.rotation_method")),
   adaptedBasisTruncationTolerance(probDescDB.get<const Real>("model.adapted_basis.truncation_tolerance")),
-  subspaceDimension(probDescDB.get<int>("model.subspace.dimension")),  
+  subspaceDimension(probDescDB.get<int>("model.subspace.dimension")),
   SubspaceModel(problem_db, parallel_lib, get_sub_model(problem_db, parallel_lib))
 {
   // BMA: can't do this in get_sub_model as Iterator envelope hasn't
@@ -41,7 +41,7 @@ AdaptedBasisModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib):
   validate_inputs();
 
   offlineEvalConcurrency = pcePilotExpansion->maximum_evaluation_concurrency();
-  
+
 }
 
 std::shared_ptr<Model> AdaptedBasisModel::get_sub_model(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib)
@@ -105,7 +105,7 @@ std::shared_ptr<Model> AdaptedBasisModel::get_sub_model(ProblemDescDB& problem_d
   // initialization.  Therefore, we initialize pcePilotExpRepPtr above and then
   // assign it into pcePilotExpansion in the AdaptedBasisModel initializer list.
   //pcePilotExpansion->assign_rep(pce_rep);
-    
+
   problem_db.set_db_model_nodes(model_index); // restore
 
   auto u_space_model = pcePilotExpRepPtr->algorithm_space_model();
@@ -228,7 +228,7 @@ void AdaptedBasisModel::compute_subspace()
 
 //   Cout << "\npce_multi_index = \n" << pce_multi_index << std::endl;
 //   Cout <<"\npce_coeffs = \n"<<pce_coeffs<<std::endl;
-  
+
 
   // find the indices of the first order PCE terms
   // which is used later for constunction of rotation matrix
@@ -265,22 +265,22 @@ void AdaptedBasisModel::compute_subspace()
   int lwork;
   lwork = numFullspaceVars;
   int info;
-  
+
   int method = -1;
-    
+
   // Select the desired rotation method
   if (method_rotation==ROTATION_METHOD_UNRANKED){
-   
+
       method = 0;
       std::cout << "\nSelecting UNRANKED Gaussian for the rotation matrix construction" << std::endl;
-      
+
   } else if (method_rotation==ROTATION_METHOD_RANKED) {
-  
+
       method = 1;
       std::cout << "\nSelecting RANKED Gaussian for the rotation matrix construction" << std::endl;
-          
+
   }
-      
+
 
   for (i=0; i<numFns; ++i) {
     A_i.putScalar(0.);
@@ -340,7 +340,7 @@ void AdaptedBasisModel::compute_subspace()
       for (k=0; k<numFullspaceVars; ++k)
 	      A_q(row_cntr,k) = A_i_trans(k,j);
   }
-  
+
   reducedBasis = A_q;
   // Cout << "\nreducedBasis:\n" << reducedBasis << std::endl;
 
@@ -449,9 +449,9 @@ void AdaptedBasisModel::truncate_rotation()
 {
   reducedRank = 1; // initialize reducedRank
   double threshold_ratio = adaptedBasisTruncationTolerance;  // default value 0.8
-  
+
   std::cout << "\nThreshold Ratio: " << adaptedBasisTruncationTolerance << std::endl;
-  
+
   // use the first order information to determine the dimension of
   // the reduce space
 
@@ -479,7 +479,7 @@ void AdaptedBasisModel::truncate_rotation()
   lhsDriver.initialize("lhs", sample_ranks_mode, true);
   lhsDriver.generate_normal_samples(means_vec, std_deviations, lower_bnds,
               upper_bnds, correl_matrix, nsamples, xi);
-  
+
   // map the full dimension \xi variable to the rotated variables \eta
   const RealMatrix A(Teuchos::Copy, reducedBasis, numFullspaceVars, numFullspaceVars);
   int m = A.numRows(), n = A.numCols();
@@ -531,7 +531,7 @@ void AdaptedBasisModel::truncate_rotation()
     w(i) /= nsamples;
   }
   Cout << "\nDimension reduction metric by first order info: \n" << w << std::endl;
-  
+
   // compute the cumulative difference of w
   RealVector w_diff(numFullspaceVars);
   for (j=1; j<numFullspaceVars; j++)
@@ -555,7 +555,7 @@ void AdaptedBasisModel::truncate_rotation()
 
 
 /** Define the distribution of recast reduced dimension
-    variables \eta. They are standard Gaussian in adapted 
+    variables \eta. They are standard Gaussian in adapted
     basis model. */
 void AdaptedBasisModel::uncertain_vars_to_subspace()
 {
@@ -596,18 +596,18 @@ void AdaptedBasisModel::uncertain_vars_to_subspace()
   UShortMultiArray cv_types(boost::extents[reducedRank]);
   for (int i = 0; i < reducedRank; i++)
     cv_types[i] = NORMAL_UNCERTAIN;
-  currentVariables.continuous_variable_types(
+  currentVariables->continuous_variable_types(
     cv_types[boost::indices[idx_range(0, reducedRank)]]);
 
   // Set currentVariables to means of active variables:
-  current_variables().continuous_variables(mu_y);
+  current_variables()->continuous_variables(mu_y);
 
   // update variable labels for adapted basis
   StringMultiArray adapted_basis_var_labels(boost::extents[reducedRank]);
   for (int i = 0; i < reducedRank; i++)
     adapted_basis_var_labels[i]
       = "abv_" + std::to_string(i+1);
-  current_variables().continuous_variable_labels(
+  current_variables()->continuous_variable_labels(
     adapted_basis_var_labels[boost::indices[idx_range(0, reducedRank)]]);
 }
 

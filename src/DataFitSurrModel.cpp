@@ -70,7 +70,7 @@ DataFitSurrModel::DataFitSurrModel(ProblemDescDB& problem_db, ParallelLibrary& p
   if (pointReuse.empty()) // assign default
     pointReuse = (import_pts) ? "all" : "none";
 
-  // DataFitSurrModel is allowed to set the db list nodes, so long as it 
+  // DataFitSurrModel is allowed to set the db list nodes, so long as it
   // restores the list nodes to their previous setting
   const String& dace_method_pointer
     = problem_db.get<const String>("model.dace_method_pointer");
@@ -159,8 +159,8 @@ DataFitSurrModel::DataFitSurrModel(ProblemDescDB& problem_db, ParallelLibrary& p
   // approximation variables is defined by the active variable set in
   // the sub-model, and any conversions based on differing variable
   // views must be performed in ApproximationInterface::map().
-  const Variables& vars = (!actualModel) ? currentVariables :
-    actualModel->current_variables();
+  const Variables& vars = (!actualModel) ? *currentVariables :
+    *actualModel->current_variables();
   bool cache = false; String am_interface_id;
   if (actualModel) {
     am_interface_id = actualModel->interface_id();
@@ -234,7 +234,7 @@ DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model>
   // SVD can be shared, but don't share SRD as QoI aggregations are consumed:
   SurrogateModel(actual_model->problem_description_db(),
 		 actual_model->parallel_library(), dfs_view,
-		 actual_model->current_variables().shared_data(), true,
+		 actual_model->current_variables()->shared_data(), true,
 		 actual_model->current_response().shared_data(), false,
 		 dfs_set, corr_type, output_level),
   daceIterator(dace_iterator), actualModel(actual_model), pointsTotal(0),
@@ -268,13 +268,13 @@ DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model>
   // ref values for distribution params at construct time are updated at run
   // time via pull_distribution_parameters().
   mvDist = actualModel->multivariate_distribution().copy();
-  if (dfs_view != actualModel->current_variables().view())
+  if (dfs_view != actualModel->current_variables()->view())
     initialize_active_types(mvDist);
 
   // update constraint counts in userDefinedConstraints
   userDefinedConstraints.reshape(ModelUtils::num_nonlinear_ineq_constraints(*actualModel),
 				 ModelUtils::num_nonlinear_eq_constraints(*actualModel),
-				 currentVariables.shared_data());
+				 currentVariables->shared_data());
 
   update_from_model(actualModel);
   check_submodel_compatibility(*actualModel);
@@ -289,7 +289,7 @@ DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model>
   // local/multipoint/global approximation.  By instantiating with assign_rep(),
   // Interface::get_interface() does not need special logic for approximations.
   approxInterface = std::make_shared<ApproximationInterface>(
-    /*dfs_view,*/ approx_type, approx_order, actualModel->current_variables(), // ***
+    /*dfs_view,*/ approx_type, approx_order, *actualModel->current_variables(), // ***
     cache, actualModel->interface_id(), numFns, data_order, outputLevel);
 
   if (daceIterator) // global DACE approximations
@@ -317,7 +317,7 @@ DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model>
       strends(approx_type, "_interpolation_polynomial") ||
       strbegins(approx_type, "local_") ||
       strbegins(approx_type, "multipoint_")) ? "analytic" : "numerical";
-  else 
+  else
     gradientType = "none";
   if (hess_flag)
     hessianType = ( strbegins(approx_type, "local_") ||
@@ -329,7 +329,7 @@ DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model>
     hessianType = "none";
 
   if (outputLevel > NORMAL_OUTPUT)
-    Cout << "DFS gradientType = " << gradientType 
+    Cout << "DFS gradientType = " << gradientType
 	 << " DFS hessianType = " << hessianType << std::endl;
 
   // Promote fdGradStepSize/fdHessByFnStepSize/fdHessByGradStepSize to
@@ -368,8 +368,8 @@ void DataFitSurrModel::check_submodel_compatibility(const Model& sub_model)
   bool err1 = check_active_variables(sub_model), err2 = false, err3 = false;
 
   // cases not covered by the SurrogateModel check are disallowed for DFSModel
-  short active_view = currentVariables.view().first,
-     sm_active_view = sub_model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = sub_model.current_variables()->view().first;
   if ( !( active_view == sm_active_view ||
 	( ( sm_active_view == RELAXED_ALL || sm_active_view == MIXED_ALL ) &&
 	  active_view >= RELAXED_DESIGN ) ||
@@ -549,7 +549,7 @@ void DataFitSurrModel::build_approximation()
     SurrogateData::anchor{Vars,Resp} and constructs any required data
     points for SurrogateData::{vars,resp}Data. */
 bool DataFitSurrModel::
-build_approximation(const Variables& vars, const IntResponsePair& response_pr)
+build_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr)
 {
   // Usage notes:
   // > not used by SBLM local/multipoint
@@ -645,7 +645,7 @@ void DataFitSurrModel::update_approximation(bool rebuild_flag)
     updates data from a previous call to build_approximation(), and is
     not intended to be used in isolation. */
 void DataFitSurrModel::
-update_approximation(const Variables& vars, const IntResponsePair& response_pr,
+update_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 {
   if (outputLevel >= NORMAL_OUTPUT)
@@ -745,7 +745,7 @@ void DataFitSurrModel::append_approximation(bool rebuild_flag)
     appends to data from a previous call to build_approximation(), and
     is not intended to be used in isolation. */
 void DataFitSurrModel::
-append_approximation(const Variables& vars, const IntResponsePair& response_pr,
+append_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 {
   if (outputLevel >= NORMAL_OUTPUT)
@@ -764,7 +764,7 @@ append_approximation(const Variables& vars, const IntResponsePair& response_pr,
 
 
 /** This function appends multiple points to SurrogateData::{vars,resp}Data
-    and rebuilds the approximation, if requested.  It does not modify other 
+    and rebuilds the approximation, if requested.  It does not modify other
     data (i.e., SurrogateData::anchor{Vars,Resp}) and does not update the
     actualModel with revised bounds, labels, etc.  Thus, it appends to data
     from a previous call to build_approximation(), and is not intended to
@@ -789,7 +789,7 @@ append_approximation(const RealMatrix& samples, const IntResponseMap& resp_map,
 
 
 /** This function appends multiple points to SurrogateData::{vars,resp}Data
-    and rebuilds the approximation, if requested.  It does not modify other 
+    and rebuilds the approximation, if requested.  It does not modify other
     data (i.e., SurrogateData::anchor{Vars,Resp}) and does not update the
     actualModel with revised bounds, labels, etc.  Thus, it appends to data
     from a previous call to build_approximation(), and is not intended to
@@ -814,7 +814,7 @@ append_approximation(const VariablesArray& vars_array,
 
 
 /** This function appends multiple points to SurrogateData::{vars,resp}Data
-    and rebuilds the approximation, if requested.  It does not modify other 
+    and rebuilds the approximation, if requested.  It does not modify other
     data (i.e., SurrogateData::anchor{Vars,Resp}) and does not update the
     actualModel with revised bounds, labels, etc.  Thus, it appends to data
     from a previous call to build_approximation(), and is not intended to
@@ -978,7 +978,7 @@ void DataFitSurrModel::update_local_reference()
   // the actualModel data has been updated by update_model(), which precedes
   // update_local_reference()
 
-  const Variables& actual_vars = actualModel->current_variables();
+  const Variables& actual_vars = *actualModel->current_variables();
   if (actual_vars.view().first >= RELAXED_DESIGN) { // Distinct view
     copy_data(actual_vars.inactive_continuous_variables(),    referenceICVars);
     copy_data(actual_vars.inactive_discrete_int_variables(),  referenceIDIVars);
@@ -996,8 +996,8 @@ void DataFitSurrModel::update_global_reference()
   // the actualModel data has been updated by update_model(), which precedes
   // update_global_reference().
 
-  const Variables& vars = (!actualModel) ? currentVariables :
-    actualModel->current_variables();
+  const Variables& vars = (!actualModel) ? *currentVariables :
+    *actualModel->current_variables();
   if (vars.view().first >= RELAXED_DESIGN) { // Distinct view
     copy_data(vars.inactive_continuous_variables(),    referenceICVars);
     copy_data(vars.inactive_discrete_int_variables(),  referenceIDIVars);
@@ -1039,7 +1039,7 @@ void DataFitSurrModel::clear_approx_interface()
 
 
 void DataFitSurrModel::
-update_approx_interface(const Variables& vars,
+update_approx_interface(std::shared_ptr<Variables> vars,
 			const IntResponsePair& response_pr)
 {
   // fresh build: clear out previous data, but preserve history if needed
@@ -1078,7 +1078,7 @@ void DataFitSurrModel::build_approx_interface()
     // {resp_label, prefix, format} parameters or none to handle
     // whether comes from shared data vs. Model...
     for (auto approx : approximations())
-      approx.export_model(currentVariables);
+      approx.export_model(*currentVariables);
   }
 }
 
@@ -1115,7 +1115,7 @@ void DataFitSurrModel::build_local_multipoint()
 
 
 void DataFitSurrModel::
-build_local_multipoint(const Variables& vars,
+build_local_multipoint(std::shared_ptr<Variables> vars,
 		       const IntResponsePair& response_pr)
 {
   // push the anchor data to approxInterface
@@ -1148,9 +1148,9 @@ void DataFitSurrModel::build_global()
 
     size_t num_c_vars, num_di_vars, num_dr_vars;
     if (!actualModel) {
-      num_c_vars  = currentVariables.cv();
-      num_di_vars = currentVariables.div();
-      num_dr_vars = currentVariables.drv();
+      num_c_vars  = currentVariables->cv();
+      num_di_vars = currentVariables->div();
+      num_dr_vars = currentVariables->drv();
     }
     else {
       num_c_vars  = ModelUtils::cv(*actualModel);
@@ -1159,7 +1159,7 @@ void DataFitSurrModel::build_global()
     }
 
     // Process PRPCache using default iterators (index 0 = ordered_non_unique).
-    // This includes evals from current run, evals imported from restart, and 
+    // This includes evals from current run, evals imported from restart, and
     // evals imported from a tabular file (DataFitSurrModel::import_points()).
     // Each of these data_pairs sources is in "user-space" (e.g., generated by
     // an ApplicationInterface).  To compare with DataFitSurrModel values and
@@ -1167,21 +1167,20 @@ void DataFitSurrModel::build_global()
     String am_interface_id;
     if (actualModel)  am_interface_id = actualModel->interface_id();
     if (am_interface_id.empty()) am_interface_id = "NO_ID";
-    ModelLRevIter ml_rit; PRPCacheCIter prp_iter;
-    Variables db_vars; Response db_resp;
+    ModelLRevIter ml_rit;
+    std::shared_ptr<Variables> db_vars = Variables::temp_create(); Response db_resp;
     bool map_to_iter_space = recastings();
-    for (prp_iter=data_pairs.begin(); prp_iter!=data_pairs.end(); ++prp_iter) {
-
-      const Variables& prp_vars = prp_iter->variables();
-      const Response&  prp_resp = prp_iter->response();
-      if (prp_iter->interface_id() == am_interface_id && consistent(prp_vars)) {
+    for (auto &prp : data_pairs) {
+      std::shared_ptr<const Variables> prp_vars = prp.variables();
+      const Response&  prp_resp = prp.response();
+      if (prp.interface_id() == am_interface_id && consistent(*prp_vars)) {
 	// apply any recastings below this level: we perform these recastings at
 	// run time (instead of once in import_points()) to support any updates
 	// to the transformations (e.g., distribution parameter updates).
 	if (map_to_iter_space)
 	  user_space_to_iterator_space(prp_vars, prp_resp, db_vars, db_resp);
 	else
-	  { db_vars = prp_vars; db_resp = prp_resp; }
+	  { db_vars = prp_vars->copy(); db_resp = prp_resp; }
 
 	// Note: since SurrBasedLocalMinimizer currently evaluates the trust
 	// region center first, we must take care to not include this point
@@ -1190,8 +1189,8 @@ void DataFitSurrModel::build_global()
 	// in ProbabilityTransformModel ctor needs to be set in order to allow
 	// test of transformed bounds in "region" reuse case.  For "all" reuse
 	// case typically used with data import, this is not necessary.
-	if ( inside(db_vars) && !(anchor && // avoid anchor duplic
-	     active_vars_compare(db_vars, approx_data.anchor_variables())) ) {
+	if ( inside(*db_vars) && !(anchor && // avoid anchor duplic
+	     active_vars_compare(*db_vars, approx_data.anchor_variables())) ) {
 	  // Eval id definitions:
 	  //   id > 0 for unique evals from current execution
 	  //   id = 0 for evals from file import --> data_pairs
@@ -1199,13 +1198,13 @@ void DataFitSurrModel::build_global()
 	  // update one point at a time since accumulation within an
 	  // IntResponseMap requires unique id's
 	  approxInterface->append_approximation(db_vars,
-	    std::make_pair(prp_iter->eval_id(), db_resp));
+	    std::make_pair(prp.eval_id(), db_resp));
 	  ++reuse_points;
 
 	  if (outputLevel >= DEBUG_OUTPUT) {
 	    if (map_to_iter_space) Cout <<   "Transformed ";
 	    else                   Cout << "Untransformed ";
-	    Cout << "data for DB eval " << prp_iter->eval_id() << ":\n"
+	    Cout << "data for DB eval " << prp.eval_id() << ":\n"
 		 << db_vars << db_resp;
 	  }
 	}
@@ -1380,7 +1379,7 @@ void DataFitSurrModel::refine_surrogate()
 
   // build surrogate from initial sample
   build_approx_interface();
-  Real2DArray cv_diags = 
+  Real2DArray cv_diags =
     approxInterface->cv_diagnostics(diag_metrics, refineCVFolds);
   size_t resp_fns = currentResponse.num_functions();
   RealArray cv_per_fn(resp_fns);
@@ -1389,7 +1388,7 @@ void DataFitSurrModel::refine_surrogate()
   Real curr_err = *std::max_element(cv_per_fn.begin(), cv_per_fn.end());
   // keep prev_err to calculate improvement
   Real prev_err = curr_err;
-  Cout << "\n------------\nAuto-refinement initial error (" << refineCVMetric 
+  Cout << "\n------------\nAuto-refinement initial error (" << refineCVMetric
     << "): " << curr_err << std::endl;
   while (true) {
     // convergence conditions. messages will need to be fixed if we add
@@ -1420,20 +1419,20 @@ void DataFitSurrModel::refine_surrogate()
     daceIterator->sampling_increment();
     num_samples = daceIterator->num_samples();
     total_evals += num_samples;
-    Cout << "\n------------\nRefining surrogate(s) with " << num_samples 
+    Cout << "\n------------\nRefining surrogate(s) with " << num_samples
 	 << " samples (iteration " << curr_iter << ")\n";
     run_dace();
     append_approximation(false); // append new data sets; don't rebuild
 
     // build and check diagnostics
     build_approx_interface();
-    Real2DArray cv_diags = 
+    Real2DArray cv_diags =
       approxInterface->cv_diagnostics(diag_metrics, refineCVFolds);
     RealArray cv_per_fn(resp_fns);
     for (size_t i=0; i<resp_fns; ++i)
       cv_per_fn[i] = cv_diags[i][0];
     curr_err = *std::max_element(cv_per_fn.begin(), cv_per_fn.end());
-    Cout << "\n------------\nAuto-refinement iteration " << curr_iter 
+    Cout << "\n------------\nAuto-refinement iteration " << curr_iter
       << " complete.\n";
     Cout << "Cross-validation error (" << refineCVMetric << "): " << curr_err
 	 << std::endl;
@@ -1454,10 +1453,10 @@ bool DataFitSurrModel::consistent(const Variables& vars) const
     num_dsv = vars.dsv(), num_drv = vars.drv();
 
   const Variables& am_vars = (!actualModel) ?
-    currentVariables : actualModel->current_variables();
+    *currentVariables : *actualModel->current_variables();
 
-  if (am_vars.acv()       != num_acv   || am_vars.adiv()      != num_adiv || 
-      am_vars.adsv()      != num_adsv  || am_vars.adrv()      != num_adrv || 
+  if (am_vars.acv()       != num_acv   || am_vars.adiv()      != num_adiv ||
+      am_vars.adsv()      != num_adsv  || am_vars.adrv()      != num_adrv ||
       am_vars.cv_start()  != cv_start  || am_vars.div_start() != div_start ||
       am_vars.dsv_start() != dsv_start || am_vars.drv_start() != drv_start ||
       am_vars.cv()        != num_cv    || am_vars.div()       != num_div  ||
@@ -1569,7 +1568,7 @@ bool DataFitSurrModel::inside(const Variables& vars) const
 
 /** Compute the response synchronously using actualModel, approxInterface,
     or both (mixed case).  For the approxInterface portion, build the
-    approximation if needed, evaluate the approximate response, and apply 
+    approximation if needed, evaluate the approximate response, and apply
     correction (if active) to the results. */
 void DataFitSurrModel::derived_evaluate(const ActiveSet& set)
 {
@@ -1644,11 +1643,11 @@ void DataFitSurrModel::derived_evaluate(const ActiveSet& set)
     //ParConfigLIter pc_iter = parallelLib.parallel_configuration_iterator();
     //parallelLib.parallel_configuration_iterator(modelPCIter);
     if (interfEvaluationsDBState == EvaluationsDBState::UNINITIALIZED)
-      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, 
-        approxInterface->interface_id(), "approximation", currentVariables,
+      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId,
+        approxInterface->interface_id(), "approximation", *currentVariables,
 	currentResponse, default_interface_active_set(),
 	approxInterface->analysis_components());
-    
+
     switch (responseMode) {
     case UNCORRECTED_SURROGATE: case AUTO_CORRECTED_SURROGATE: {
       ActiveSet approx_set = set;
@@ -1658,7 +1657,7 @@ void DataFitSurrModel::derived_evaluate(const ActiveSet& set)
       if (interfEvaluationsDBState == EvaluationsDBState::ACTIVE) {
         evaluationsDB.store_interface_variables(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
-	  approx_set, currentVariables);
+	  approx_set, *currentVariables);
         evaluationsDB.store_interface_response(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
 	  approx_response);
@@ -1671,7 +1670,7 @@ void DataFitSurrModel::derived_evaluate(const ActiveSet& set)
       if (interfEvaluationsDBState == EvaluationsDBState::ACTIVE) {
         evaluationsDB.store_interface_variables(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
-	  set, currentVariables);
+	  set, *currentVariables);
         evaluationsDB.store_interface_response(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
 	  approx_response);
@@ -1786,7 +1785,7 @@ void DataFitSurrModel::derived_evaluate_nowait(const ActiveSet& set)
 
     if (interfEvaluationsDBState == EvaluationsDBState::ACTIVE)
       evaluationsDB.interface_allocate(modelId, approxInterface->interface_id(),
-	"approximation", currentVariables, currentResponse,
+	"approximation", *currentVariables, currentResponse,
 	default_interface_active_set(), approxInterface->analysis_components());
 
     // compute the approximate response
@@ -1799,7 +1798,7 @@ void DataFitSurrModel::derived_evaluate_nowait(const ActiveSet& set)
       if (interfEvaluationsDBState == EvaluationsDBState::ACTIVE)
         evaluationsDB.store_interface_variables(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
-	  approx_set, currentVariables);
+	  approx_set, *currentVariables);
       break;
     }
     case MODEL_DISCREPANCY: case AGGREGATED_MODEL_PAIR:
@@ -1807,17 +1806,17 @@ void DataFitSurrModel::derived_evaluate_nowait(const ActiveSet& set)
       if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE)
         evaluationsDB.store_interface_variables(modelId,
 	  approxInterface->interface_id(), approxInterface->evaluation_id(),
-	  set, currentVariables);
+	  set, *currentVariables);
       break;
     }
 
     // post-process
     switch (responseMode) {
     case AUTO_CORRECTED_SURROGATE:
-      rawVarsMap[surrModelEvalCntr] = currentVariables.copy(); break;
+      rawVarsMap[surrModelEvalCntr] = currentVariables->copy(); break;
     default:
       if (!exportPointsFile.empty() || !exportVarianceFile.empty())
-	rawVarsMap[surrModelEvalCntr] = currentVariables.copy();
+	rawVarsMap[surrModelEvalCntr] = currentVariables->copy();
       break;
     }
     // store map from approxInterface eval id to DataFitSurrModel id
@@ -1881,7 +1880,7 @@ const IntResponseMap& DataFitSurrModel::derived_synchronize()
   switch (responseMode) {
   case MODEL_DISCREPANCY: {
     bool quiet_flag = (outputLevel < NORMAL_OUTPUT);
-    for (; act_it != actual_resp_map_rekey.end() && 
+    for (; act_it != actual_resp_map_rekey.end() &&
 	   app_it != approx_resp_map_rekey.end(); ++act_it, ++app_it) {
       check_key(act_it->first, app_it->first);
       deltaCorr.compute(act_it->second, app_it->second,
@@ -1890,7 +1889,7 @@ const IntResponseMap& DataFitSurrModel::derived_synchronize()
     break;
   }
   case AGGREGATED_MODEL_PAIR:
-    for (; act_it != actual_resp_map_rekey.end() && 
+    for (; act_it != actual_resp_map_rekey.end() &&
 	   app_it != approx_resp_map_rekey.end(); ++act_it, ++app_it) {
       check_key(act_it->first, app_it->first);
       aggregate_response(app_it->second, act_it->second,
@@ -2014,7 +2013,7 @@ const IntResponseMap& DataFitSurrModel::derived_synchronize_nowait()
 	  // cache approx response since actual contribution still pending
 	  cachedApproxRespMap[app_eval_id] = app_it->second;
 	else // response complete: there is no actual contribution
-	  response_combine(empty_resp, app_it->second, 
+	  response_combine(empty_resp, app_it->second,
 			   surrResponseMap[app_eval_id]);
 	break;
       }
@@ -2178,11 +2177,11 @@ import_points(unsigned short tabular_format, bool use_var_labels,
   // Temporary objects to use to read correct size vars/resp; use copies
   // so that read_data_tabular() does not alter state of vars/resp objects
   // in Models (especially important for non-active variables).
-  Variables vars = !actualModel ? currentVariables.copy() : 
-    actualModel->current_variables().copy(); 
-  Response  resp = !actualModel ? currentResponse.copy() : 
+  std::shared_ptr<Variables> vars = !actualModel ? currentVariables->copy() :
+    actualModel->current_variables()->copy();
+  Response  resp = !actualModel ? currentResponse.copy() :
     actualModel->current_response().copy();
-  size_t num_vars = active_only ? vars.total_active() : vars.tv();
+  size_t num_vars = active_only ? vars->total_active() : vars->tv();
 
   if (outputLevel >= NORMAL_OUTPUT)
     Cout << "Surrogate model retrieving points with " << num_vars
@@ -2194,7 +2193,7 @@ import_points(unsigned short tabular_format, bool use_var_labels,
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   String context_msg = "Surrogate model with id '" + model_id() +
     "' import_build_points";
-  TabularIO::read_data_tabular(importPointsFile, context_msg, vars, resp,
+  TabularIO::read_data_tabular(importPointsFile, context_msg, *vars, resp,
 			       import_prp_list, tabular_format, verbose,
 			       use_var_labels, active_only);
   if (outputLevel >= NORMAL_OUTPUT)
@@ -2211,7 +2210,7 @@ import_points(unsigned short tabular_format, bool use_var_labels,
     restart     = actualModel->restart_file();     // recurse_flag = true
   }
   if (cache || restart) {
-    // For negated sequence that continues from most negative id 
+    // For negated sequence that continues from most negative id
     //int cache_id = -1;
     //if (cache && !data_pairs.empty()) {
     //  int first_id = data_pairs.front().evaluation_id();
@@ -2242,7 +2241,7 @@ void DataFitSurrModel::initialize_export()
   if (!exportPointsFile.empty()) {
     TabularIO::open_file(exportFileStream, exportPointsFile,
 			 "DataFitSurrModel export");
-    TabularIO::write_header_tabular(exportFileStream, currentVariables,
+    TabularIO::write_header_tabular(exportFileStream, *currentVariables,
 				    currentResponse, "eval_id", "interface",
 				    exportFormat);
   }
@@ -2252,7 +2251,7 @@ void DataFitSurrModel::initialize_export()
       variance_labels.push_back(label + "_variance");
     TabularIO::open_file(exportVarianceFileStream, exportVarianceFile,
 			 "DataFitSurrModel variance export");
-    TabularIO::write_header_tabular(exportVarianceFileStream, currentVariables,
+    TabularIO::write_header_tabular(exportVarianceFileStream, *currentVariables,
 				    variance_labels, "eval_id", "interface",
 				    exportVarianceFormat);
   }
@@ -2275,35 +2274,35 @@ void DataFitSurrModel::finalize_export()
     file. Exports all variables, so it's clear at what values of
     inactive it was built at */
 void DataFitSurrModel::
-export_point(int eval_id, const Variables& vars, const Response& resp)
+export_point(int eval_id, std::shared_ptr<Variables> vars, const Response& resp)
 {
   Response response_variance;
   if (!exportVarianceFile.empty()) {
-    RealVector approx_var = approximation_variances(vars);
+    RealVector approx_var = approximation_variances(*vars);
     response_variance = resp.copy();
     response_variance.function_values(approx_var);
   }
 
   if (recastings()) {
-    Variables export_vars; Response export_resp;
+    std::shared_ptr<Variables> export_vars; Response export_resp;
     iterator_space_to_user_space(vars, resp, export_vars, export_resp);
     if (!exportPointsFile.empty())
-      TabularIO::write_data_tabular(exportFileStream, export_vars, interface_id(),
+      TabularIO::write_data_tabular(exportFileStream, *export_vars, interface_id(),
 				    export_resp, eval_id, exportFormat);
     if (!exportVarianceFile.empty()) {
       // BMA TODO WARN or SKIP: exported variance not transformed?!?
       // Can't in general map it through a recast model...
-      TabularIO::write_data_tabular(exportVarianceFileStream, export_vars, interface_id(),
+      TabularIO::write_data_tabular(exportVarianceFileStream, *export_vars, interface_id(),
 				    response_variance, eval_id, exportVarianceFormat);
     }
 
   }
   else {
     if (!exportPointsFile.empty())
-      TabularIO::write_data_tabular(exportFileStream, vars, interface_id(), resp, 
+      TabularIO::write_data_tabular(exportFileStream, *vars, interface_id(), resp,
 				    eval_id, exportFormat);
     if (!exportVarianceFile.empty()) {
-      TabularIO::write_data_tabular(exportVarianceFileStream, vars, interface_id(),
+      TabularIO::write_data_tabular(exportVarianceFileStream, *vars, interface_id(),
 				    response_variance, eval_id, exportVarianceFormat);
     }
   }
@@ -2320,7 +2319,7 @@ void DataFitSurrModel::component_parallel_mode(short mode)
   //if (mode == TRUTH_MODEL_MODE) {
     // ParallelLibrary::currPCIter activation delegated to subModel
   //}
-  //else 
+  //else
   if (mode == SURROGATE_MODEL_MODE)
     parallelLib.parallel_configuration_iterator(modelPCIter);
   //else if (mode == 0)
@@ -2384,7 +2383,7 @@ ActiveSet DataFitSurrModel::default_interface_active_set()
   // of the responses, with the balance coming from the
   // actualModel.
   ActiveSet set;
-  set.derivative_vector(currentVariables.all_continuous_variable_ids());
+  set.derivative_vector(currentVariables->all_continuous_variable_ids());
   bool has_deriv_vars = set.derivative_vector().size() != 0;
   ShortArray asv(numFns);
   const bool has_gradients = gradientType != "none" && has_deriv_vars &&

@@ -101,7 +101,7 @@ void PluginInterface::wait_local_evaluations(PRPQueue& prp_queue)
   plugin_requests.reserve(prp_queue.size());
   for (const auto& prp : prp_queue)
     plugin_requests.push_back
-      (form_eval_request(prp.variables(), prp.active_set(), prp.eval_id()));
+      (form_eval_request(*prp.variables(), prp.active_set(), prp.eval_id()));
 
   // evaluate
   const auto plugin_responses = pluginInterface->evaluate(plugin_requests);

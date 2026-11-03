@@ -51,7 +51,7 @@ NonDSampling::NonDSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_
   toleranceIntervalsFlag(probDescDB.get<bool>("method.tolerance_intervals")),
   statsFlag(true), allDataFlag(false), samplingVarsMode(ACTIVE),
   sampleRanksMode(IGNORE_RANKS),
-  varyPattern(!probDescDB.get<bool>("method.fixed_seed")), 
+  varyPattern(!probDescDB.get<bool>("method.fixed_seed")),
   backfillDuplicates(probDescDB.get<bool>("method.backfill")),
   wilksFlag(probDescDB.get<bool>("method.wilks")), numLHSRuns(0),
   samplerDriver(
@@ -88,7 +88,7 @@ NonDSampling::NonDSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_
 
     // Check for conflicting samples spec. Note that this still allows
     // a user to specify "samples = 0" alongside wilks
-    if ( numSamples > 0 ) { 
+    if ( numSamples > 0 ) {
       Cerr << "Error: Cannot specify both \"samples\" and \"wilks\"."
 	   << std::endl;
       abort_handler(METHOD_ERROR);
@@ -284,7 +284,7 @@ NonDSampling(unsigned short sample_type, size_t samples, int seed,
     generation of normal, correlated sample sets. */
 NonDSampling::
 NonDSampling(unsigned short sample_type, size_t samples, int seed,
-	     const String& rng, const RealVector& means, 
+	     const String& rng, const RealVector& means,
              const RealVector& std_devs, const RealVector& lower_bnds,
 	     const RealVector& upper_bnds, RealSymMatrix& correl):
   NonD(RANDOM_SAMPLING, lower_bnds, upper_bnds), seedSpec(seed),
@@ -380,7 +380,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
     // Use LHSDriver::generate_uniform_samples() between lower/upper bounds
     RealSymMatrix corr; // uncorrelated samples
     if ( samplingVarsMode == ACTIVE_UNIFORM ||
-	 ( samplingVarsMode == ALL_UNIFORM && 
+	 ( samplingVarsMode == ALL_UNIFORM &&
 	   ( model_view == RELAXED_ALL || model_view == MIXED_ALL ) ) ||
 	 ( samplingVarsMode == UNCERTAIN_UNIFORM &&
 	   ( model_view == RELAXED_UNCERTAIN ||
@@ -398,7 +398,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
       // TO DO: add support for uniform discrete
       samplerDriver->generate_uniform_samples(ModelUtils::continuous_lower_bounds(*model),
 					 ModelUtils::continuous_upper_bounds(*model),
-					 corr, num_samples, design_matrix); 
+					 corr, num_samples, design_matrix);
     }
     else if (samplingVarsMode == ALL_UNIFORM) {
       // sample uniformly from ALL lower/upper bnds with model in distinct view.
@@ -406,7 +406,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
       // TO DO: add support for uniform discrete
       samplerDriver->generate_uniform_samples(ModelUtils::all_continuous_lower_bounds(*model),
 					 ModelUtils::all_continuous_upper_bounds(*model),
-					 corr, num_samples, design_matrix); 
+					 corr, num_samples, design_matrix);
     }
     else { // A, E, A+E UNCERTAIN_UNIFORM
       // sample uniformly from {A,E,A+E} UNCERTAIN lower/upper bounds
@@ -429,7 +429,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
       // loss of sampleRanks control is OK since NonDIncremLHS uses ACTIVE mode
       // TO DO: add support for uniform discrete
       samplerDriver->generate_uniform_samples(uncertain_c_l_bnds, uncertain_c_u_bnds,
-					 corr, num_samples, design_matrix); 
+					 corr, num_samples, design_matrix);
     }
     break;
   }
@@ -482,10 +482,10 @@ get_parameter_sets(const RealVector& lower_bnds, const RealVector& upper_bnds)
 
 
 /** This version of get_parameter_sets() does not extract data from the
-    user-defined model, but instead relies on the incoming 
+    user-defined model, but instead relies on the incoming
     definition.  It only supports the sampling of normal variables. */
 void NonDSampling::
-get_parameter_sets(const RealVector& means, const RealVector& std_devs, 
+get_parameter_sets(const RealVector& means, const RealVector& std_devs,
                    const RealVector& lower_bnds, const RealVector& upper_bnds,
                    RealSymMatrix& correl)
 {
@@ -497,15 +497,15 @@ get_parameter_sets(const RealVector& means, const RealVector& std_devs,
 
 // Map the active variables from vars to sample_vars (a column in allSamples)
 void NonDSampling::
-sample_to_variables(const Real* sample_vars, Variables& vars, Model& model)
+sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, Model& model)
 {
   // sample_vars are in RandomVariable order, which mirrors the XML spec
   // vars updates utilize all continuous,discrete {int,string,real} indexing
 
-  if (vars.is_null())
-    vars = Variables(model.current_variables().shared_data());
+  if (!vars)
+    vars = Variables::temp_create(model.current_variables()->shared_data());
 
-  const SharedVariablesData& svd = vars.shared_data();
+  const SharedVariablesData& svd = vars->shared_data();
   short vars_mode;
   switch (samplingVarsMode) {
   case ACTIVE:
@@ -754,10 +754,10 @@ variables_to_sample(const Variables& vars, Real* sample_vars)
 
 
 /** This function and its helpers to follow are needed since NonDSampling
-    supports a richer set of sampling modes than just the active variable 
+    supports a richer set of sampling modes than just the active variable
     subset.  mode_counts() manages the samplingVarsMode setting, while its
     helper functions (view_{design,aleatory_uncertain,epistemic_uncertain,
-    uncertain,state}_counts) manage the active variables view.  Similar 
+    uncertain,state}_counts) manage the active variables view.  Similar
     to the computation of starts and counts in creating active variable
     views, the results of this function are starts and counts for use
     within model.all_*() set/get functions. */
@@ -1095,7 +1095,7 @@ compute_statistics(const RealMatrix&     vars_samples,
       resultsDB.insert(run_identifier(), resultsNames.dsv_labels, dsv_labels);
     if (num_drv)
       resultsDB.insert(run_identifier(), resultsNames.drv_labels, drv_labels);
-    resultsDB.insert(run_identifier(), resultsNames.fn_labels, 
+    resultsDB.insert(run_identifier(), resultsNames.fn_labels,
 		     ModelUtils::response_labels(*iteratedModel));
   }
 
@@ -1168,7 +1168,7 @@ compute_intervals(RealRealPairArray& extreme_fns, const IntResponseMap& samples)
     MetaDataType md;
     md["Row Labels"] = make_metadatavalue("Min", "Max");
     md["Column Labels"] = make_metadatavalue(resp_labels);
-    resultsDB.insert(run_identifier(), resultsNames.extreme_values, 
+    resultsDB.insert(run_identifier(), resultsNames.extreme_values,
 		     extreme_fns, md);
   }
 }
@@ -1448,7 +1448,7 @@ void NonDSampling::
 archive_moments(size_t inc_id)
 {
   if(!resultsDB.active()) return;
- 
+
   const StringArray &labels = ModelUtils::response_labels(*iteratedModel);
 
   // archive the moments to results DB
@@ -1459,27 +1459,27 @@ archive_moments(size_t inc_id)
   md_moments["Column Labels"] = make_metadatavalue(labels);
   resultsDB.insert(run_identifier(), resultsNames.moments_std, momentStats,
 		   md_moments);
-  
+
   // send to prototype hdf5DB, too
   StringArray location;
   if(inc_id) location.push_back(String("increment:") + std::to_string(inc_id));
   location.push_back("moments");
   location.push_back("");
   for(int i = 0; i < numFunctions; ++i) {
-    location.back() = labels[i]; 
+    location.back() = labels[i];
     DimScaleMap scales;
     if(finalMomentsType == Pecos::CENTRAL_MOMENTS)
-      scales.emplace(0, 
+      scales.emplace(0,
                      StringScale("moments",
                      {"mean", "variance", "third_central", "fourth_central"},
                      ScaleScope::SHARED));
     else
       scales.emplace(0,
-                     StringScale("moments", 
+                     StringScale("moments",
                      {"mean", "std_deviation", "skewness", "kurtosis"},
                      ScaleScope::SHARED));
     // extract column or row of moment_stats
-    resultsDB.insert(run_identifier(), location, 
+    resultsDB.insert(run_identifier(), location,
         Teuchos::getCol<int,double>(Teuchos::View, *const_cast<RealMatrix*>(&momentStats), i), scales);
   }
 }
@@ -1505,11 +1505,11 @@ archive_moment_confidence_intervals(size_t inc_id)
   // archive in HDF5. Store in a 2d dataset with mean and var/stdev on the 1st dimension
   // and lower and upper bounds on the 2nd dimension
   DimScaleMap scales;
-  scales.emplace(0, StringScale("bounds", {"lower", "upper"})); 
+  scales.emplace(0, StringScale("bounds", {"lower", "upper"}));
   if(finalMomentsType == Pecos::CENTRAL_MOMENTS)
-    scales.emplace(1, StringScale("moments", {"mean", "variance"})); 
+    scales.emplace(1, StringScale("moments", {"mean", "variance"}));
   else
-    scales.emplace(1, StringScale("moments", {"mean", "std_deviation"})); 
+    scales.emplace(1, StringScale("moments", {"mean", "std_deviation"}));
 
   StringArray location;
   if(inc_id) location.push_back(String("increment:") + std::to_string(inc_id));
@@ -1534,7 +1534,7 @@ archive_extreme_responses(size_t inc_id) {
   location.push_back("extreme_responses");
   location.push_back("");
   DimScaleMap scales;
-  scales.emplace(0, StringScale("extremes", {"minimum", "maximum"})); 
+  scales.emplace(0, StringScale("extremes", {"minimum", "maximum"}));
   for(int i = 0; i < numFunctions; ++i) { // loop over responses
     location.back() = labels[i];
     RealVector extreme_values(2);
@@ -1556,7 +1556,7 @@ compute_wilks_sample_size(unsigned short order, Real alpha, Real beta,
   Real n = rorder + 1.0;
   if( twosided ) {
     n = 2.0*rorder;
-    while( boost::math::ibeta<Real>(n-2.0*rorder+1.0, 2.0*rorder, alpha) > 
+    while( boost::math::ibeta<Real>(n-2.0*rorder+1.0, 2.0*rorder, alpha) >
 	   1.0-beta )
       n += 1.0;
   }
@@ -1917,7 +1917,7 @@ void NonDSampling::update_final_statistics()
     NonD::update_final_statistics();
 }
 
-void NonDSampling::print_header_and_statistics(std::ostream& s, 
+void NonDSampling::print_header_and_statistics(std::ostream& s,
     const int& num_samples)
 {
     s << "---------------------------------------------------------------------"
@@ -2066,17 +2066,17 @@ print_wilks_stastics(std::ostream& s) const
   for (size_t fn_index=0; fn_index<numFunctions; ++fn_index) {
     s << "\n\n" << "Wilks Statistics for "
       << (wilks_twosided ? "Two-" : "One-") << "Sided "
-      << 100.0*wilksBeta << "% Confidence Level, Order = " << wilksOrder 
+      << 100.0*wilksBeta << "% Confidence Level, Order = " << wilksOrder
       << " for "  << ModelUtils::response_labels(*iteratedModel)[fn_index] << ":\n\n";
 
     if(wilks_twosided) {
       s << "    Coverage Level     Lower Bound        Upper Bound     Number of Samples\n"
         << "    --------------  -----------------  -----------------  -----------------\n";
-    } else {    
+    } else {
       s << "    Coverage Level       " << (wilksSidedness == ONE_SIDED_UPPER ? "Upper" : "Lower")
         << " Bound     Number of Samples\n"
         << "    --------------   -----------------  -----------------\n";
-    } 
+    }
 
     // Create a default probability level if none given
     RealVector prob_levels;

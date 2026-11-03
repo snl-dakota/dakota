@@ -770,12 +770,12 @@ std::unordered_map<const ProblemDescDB*, ModelUtils::ModelRegistry> Model::model
     representation pointer is set to NULL. */
 Model::Model(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib):
   currentVariables(Variables::get_variables(problem_db)),
-  numDerivVars(currentVariables.cv()),
+  numDerivVars(currentVariables->cv()),
   currentResponse(
-    Response::get_response(problem_db, SIMULATION_RESPONSE, currentVariables)
+    Response::get_response(problem_db, SIMULATION_RESPONSE, *currentVariables)
   ),
   numFns(currentResponse.num_functions()),
-  userDefinedConstraints(problem_db, currentVariables.shared_data()),
+  userDefinedConstraints(problem_db, currentVariables->shared_data()),
   evaluationsDB(parallelLib.output_manager().evaluation_store()),
   modelType(problem_db.get<const String>("model.type")),
   surrogateType(problem_db.get<const String>("model.surrogate.type")),
@@ -978,13 +978,13 @@ void initialize_constraints_from_variables(
 
 Model::Model(std::shared_ptr<StudyServices> services,
 	     const IRStore& model_store,
-	     const Variables& variables,
+	     std::shared_ptr<Variables> variables,
 	     const Response& response):
   currentVariables(variables),
-  numDerivVars(currentVariables.cv()),
+  numDerivVars(currentVariables->cv()),
   currentResponse(response),
   numFns(currentResponse.num_functions()),
-  userDefinedConstraints(currentVariables.shared_data()),
+  userDefinedConstraints(currentVariables->shared_data()),
   evaluationsDB(sharedStudyServices->output_manager_ptr()->evaluation_store()),
   modelType(model_store.get<String>("type")),
   surrogateType(model_store.get<String>("surrogate.type")),
@@ -1020,9 +1020,9 @@ Model::Model(std::shared_ptr<StudyServices> services,
   modelId(model_store.get<String>("id")), modelEvalCntr(0),
   estDerivsFlag(false), initCommsBcastFlag(false), modelAutoGraphicsFlag(false)
 {
-  initialize_constraints_from_variables(currentVariables, userDefinedConstraints);
-  initialize_multivariate_distribution_from_variables(currentVariables, mvDist);
-  initialize_distribution_parameters_from_variables(currentVariables, mvDist);
+  initialize_constraints_from_variables(*currentVariables, userDefinedConstraints);
+  initialize_multivariate_distribution_from_variables(*currentVariables, mvDist);
+  initialize_distribution_parameters_from_variables(*currentVariables, mvDist);
 
   if (modelId.empty())
     modelId = user_auto_id();
@@ -1076,13 +1076,13 @@ Model(const ShortShortPair& vars_view,
 {
   bool same_view = (svd.view() == vars_view);
   if (share_svd && same_view) {
-    currentVariables       =   Variables(svd);
+    currentVariables       =   Variables::temp_create(svd);
     userDefinedConstraints = Constraints(svd);
   }
   else { // create new svd to be shared by currentVariables/userDefinedConstr
     SharedVariablesData new_svd(svd.copy());
     if (!same_view) new_svd.view(vars_view);
-    currentVariables       =   Variables(new_svd);
+    currentVariables       =   Variables::temp_create(new_svd);
     userDefinedConstraints = Constraints(new_svd);
   }
 
@@ -1188,13 +1188,13 @@ initialize_distribution(Pecos::MultivariateDistribution& mv_dist,
   //ShortArray x_types(currentVariables.cv()); // active cont
   //ShortArray rv_types(probDescDB.get<size_t>("variables.uncertain")); c/d uv
   size_t num_rv = (active_only) ?
-    currentVariables.cv()  + currentVariables.div() +
-    currentVariables.dsv() + currentVariables.drv() :
-    currentVariables.tv(); // all vars (active subset defined using BitArray)
+    currentVariables->cv()  + currentVariables->div() +
+    currentVariables->dsv() + currentVariables->drv() :
+    currentVariables->tv(); // all vars (active subset defined using BitArray)
   ShortArray rv_types(num_rv);  BitArray active_vars(num_rv);// init bits to 0
 
   bool cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv;
-  currentVariables.shared_data().active_subsets(cdv,  ddv,  cauv, dauv,
+  currentVariables->shared_data().active_subsets(cdv,  ddv,  cauv, dauv,
 						ceuv, deuv, csv,  dsv);
   size_t i, start_rv = 0;
 
@@ -1498,7 +1498,7 @@ initialize_active_types(Pecos::MultivariateDistribution& mv_dist)
     (mv_dist.multivar_dist_rep());
 
   mvd_rep->initialize_active_variables(
-    currentVariables.shared_data().active_to_all_mask());
+    currentVariables->shared_data().active_to_all_mask());
 }
 
 
@@ -1514,13 +1514,13 @@ initialize_distribution_parameters(Pecos::MultivariateDistribution& mv_dist,
       std::static_pointer_cast<Pecos::MarginalsCorrDistribution>
       (mv_dist.multivar_dist_rep());
     size_t start_rv = 0, num_rv = (active_only) ?
-      currentVariables.cv()  + currentVariables.div() +
-      currentVariables.dsv() + currentVariables.drv() :
-      currentVariables.tv(); // all vars (active subset defined using BitArray)
+      currentVariables->cv()  + currentVariables->div() +
+      currentVariables->dsv() + currentVariables->drv() :
+      currentVariables->tv(); // all vars (active subset defined using BitArray)
     BitArray active_corr(num_rv); // init bits to 0; activate c/d auv below
 
     bool cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv;
-    currentVariables.shared_data().active_subsets(cdv,  ddv,  cauv, dauv,
+    currentVariables->shared_data().active_subsets(cdv,  ddv,  cauv, dauv,
 						  ceuv, deuv, csv,  dsv);
 
     // Continuous design
@@ -1885,17 +1885,17 @@ Model::initialize_x0_bounds(const SizetArray& original_dvv,
 {
   // Are derivatives w.r.t. active or inactive variables?
   active_derivs = inactive_derivs = false;
-  if (original_dvv == currentVariables.continuous_variable_ids()) {
+  if (original_dvv == currentVariables->continuous_variable_ids()) {
     active_derivs = true;
-    copy_data(currentVariables.continuous_variables(), x0);        // view->copy
+    copy_data(currentVariables->continuous_variables(), x0);        // view->copy
   }
   else if (original_dvv ==
-	   currentVariables.inactive_continuous_variable_ids()) {
+	   currentVariables->inactive_continuous_variable_ids()) {
     inactive_derivs = true;
-    copy_data(currentVariables.inactive_continuous_variables(), x0);//view->copy
+    copy_data(currentVariables->inactive_continuous_variables(), x0);//view->copy
   }
   else // general derivatives
-    copy_data(currentVariables.all_continuous_variables(), x0);    // view->copy
+    copy_data(currentVariables->all_continuous_variables(), x0);    // view->copy
 
   // define c_l_bnds, c_u_bnds, cv_ids, cv_types
   const RealVector& c_l_bnds = (active_derivs) ? ModelUtils::continuous_lower_bounds(*this) :
@@ -1905,13 +1905,13 @@ Model::initialize_x0_bounds(const SizetArray& original_dvv,
     ( (inactive_derivs) ? ModelUtils::inactive_continuous_upper_bounds(*this) :
       ModelUtils::all_continuous_upper_bounds(*this) );
   SizetMultiArrayConstView cv_ids = (active_derivs) ?
-    current_variables().continuous_variable_ids() :
-    ( (inactive_derivs) ? current_variables().inactive_continuous_variable_ids() :
-      current_variables().all_continuous_variable_ids() );
+    current_variables()->continuous_variable_ids() :
+    ( (inactive_derivs) ? current_variables()->inactive_continuous_variable_ids() :
+      current_variables()->all_continuous_variable_ids() );
   UShortMultiArrayConstView cv_types = (active_derivs) ?
-    current_variables().continuous_variable_types() :
-    ( (inactive_derivs) ? current_variables().inactive_continuous_variable_types() :
-      current_variables().all_continuous_variable_types() );
+    current_variables()->continuous_variable_types() :
+    ( (inactive_derivs) ? current_variables()->inactive_continuous_variable_types() :
+      current_variables()->all_continuous_variable_types() );
 
   // if not respecting bounds, leave at +/- infinity
   size_t num_deriv_vars = original_dvv.size();
@@ -1974,7 +1974,7 @@ void Model::evaluate()
   ++modelEvalCntr;
   if (modelEvaluationsDBState == EvaluationsDBState::UNINITIALIZED) {
     modelEvaluationsDBState = evaluationsDB.model_allocate(modelId, modelType,
-      currentVariables, mvDist, currentResponse, default_active_set());
+      *currentVariables, mvDist, currentResponse, default_active_set());
     if (modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
       declare_sources();
   }
@@ -1985,7 +1985,7 @@ void Model::evaluate()
 
   if(modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_variables(modelId, modelType, modelEvalCntr,
-          temp_set, currentVariables);
+          temp_set, *currentVariables);
 
   if (derived_scheduler_overload()) {
     // prevents error of trying to run a multiproc direct job on the scheduler
@@ -1996,7 +1996,7 @@ void Model::evaluate()
     derived_evaluate(temp_set);
 
   if (modelAutoGraphicsFlag)
-    derived_auto_graphics(currentVariables, currentResponse);
+    derived_auto_graphics(*currentVariables, currentResponse);
 
   if (modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_response(modelId, modelType, modelEvalCntr,
@@ -2011,14 +2011,14 @@ void Model::evaluate(const ActiveSet& set)
 
   if (modelEvaluationsDBState == EvaluationsDBState::UNINITIALIZED) {
     modelEvaluationsDBState = evaluationsDB.model_allocate(modelId, modelType,
-      currentVariables, mvDist, currentResponse, default_active_set());
+      *currentVariables, mvDist, currentResponse, default_active_set());
     if (modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
       declare_sources();
   }
 
   if (modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_variables(modelId, modelType, modelEvalCntr,
-          set, currentVariables);
+          set, *currentVariables);
 
   // Derivative estimation support goes here and is not replicated in the
   // default asv version of evaluate -> a good reason for using an
@@ -2037,7 +2037,7 @@ void Model::evaluate(const ActiveSet& set)
 			 set, asynchEvalFlag);
     if (asynchEvalFlag) { // concatenate asynch map calls into 1 response
       const IntResponseMap& fd_responses = derived_synchronize();
-      synchronize_derivatives(currentVariables, fd_responses, currentResponse,
+      synchronize_derivatives(*currentVariables, fd_responses, currentResponse,
       fd_grad_asv, fd_hess_asv, quasi_hess_asv, set);
     }
   }
@@ -2052,7 +2052,7 @@ void Model::evaluate(const ActiveSet& set)
     derived_evaluate(set);
 
   if (modelAutoGraphicsFlag)
-    derived_auto_graphics(currentVariables, currentResponse);
+    derived_auto_graphics(*currentVariables, currentResponse);
 
   if (modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_response(modelId, modelType, modelEvalCntr,
@@ -2065,7 +2065,7 @@ void Model::evaluate_nowait()
   ++modelEvalCntr;
   if(modelEvaluationsDBState == EvaluationsDBState::UNINITIALIZED) {
     modelEvaluationsDBState = evaluationsDB.model_allocate(modelId, modelType,
-        currentVariables, mvDist, currentResponse, default_active_set());
+        *currentVariables, mvDist, currentResponse, default_active_set());
     if(modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
       declare_sources();
   }
@@ -2076,7 +2076,7 @@ void Model::evaluate_nowait()
 
   if(modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_variables(modelId, modelType, modelEvalCntr,
-        temp_set, currentVariables);
+        temp_set, *currentVariables);
   // perform an asynchronous parameter-to-response mapping
   derived_evaluate_nowait(temp_set);
 
@@ -2085,7 +2085,7 @@ void Model::evaluate_nowait()
 
   // history of vars must be catalogued for use in synchronize()
   if (modelAutoGraphicsFlag)
-    varsMap[modelEvalCntr] = currentVariables.copy();
+    varsMap[modelEvalCntr] = currentVariables->copy();
 
 }
 
@@ -2096,14 +2096,14 @@ void Model::evaluate_nowait(const ActiveSet& set)
 
   if(modelEvaluationsDBState == EvaluationsDBState::UNINITIALIZED) {
     modelEvaluationsDBState = evaluationsDB.model_allocate(modelId, modelType,
-        currentVariables, mvDist, currentResponse, default_active_set());
+        *currentVariables, mvDist, currentResponse, default_active_set());
     if(modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
       declare_sources();
   }
 
   if(modelEvaluationsDBState == EvaluationsDBState::ACTIVE)
     evaluationsDB.store_model_variables(modelId, modelType, modelEvalCntr,
-        set, currentVariables);
+        set, *currentVariables);
 
   // derived evaluation_id() not yet incremented (for first of several if est
   // derivs); want the key for id map to be the first raw eval of the set
@@ -2137,7 +2137,7 @@ void Model::evaluate_nowait(const ActiveSet& set)
 
   // history of vars must be catalogued for use in synchronize
   if (modelAutoGraphicsFlag || num_fd_evals >= 0)
-    varsMap[modelEvalCntr] = currentVariables.copy();
+    varsMap[modelEvalCntr] = currentVariables->copy();
 
 }
 
@@ -2181,7 +2181,7 @@ if (r_cit != raw_resp_map.end()) {
     ShortArray fd_hess_asv    = asvList.front(); asvList.pop_front();
     ShortArray quasi_hess_asv = asvList.front(); asvList.pop_front();
     ActiveSet  orig_set       = setList.front(); setList.pop_front();
-    synchronize_derivatives(v_it->second, tmp_response_map,
+    synchronize_derivatives(*v_it->second, tmp_response_map,
           responseMap[model_id], fd_grad_asv,
           fd_hess_asv, quasi_hess_asv, orig_set);
     // cleanup
@@ -2220,7 +2220,7 @@ if (id_it != rawEvalIdMap.end()) {
   if (modelAutoGraphicsFlag) {
     for (r_cit = responseMap.begin(); r_cit != responseMap.end(); ++r_cit) {
 v_it = varsMap.find(r_cit->first);
-derived_auto_graphics(v_it->second, r_cit->second);
+derived_auto_graphics(*v_it->second, r_cit->second);
 varsMap.erase(v_it);
     }
   }
@@ -2298,7 +2298,7 @@ if (g_it == graphicsRespMap.end())
   found = false;
 else {
   IntVarsMIter v_it = varsMap.find(graphics_cntr);
-  derived_auto_graphics(v_it->second, g_it->second);
+  derived_auto_graphics(*v_it->second, g_it->second);
   varsMap.erase(v_it); graphicsRespMap.erase(g_it);
 }
     }
@@ -2608,11 +2608,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
           Cout << ">>>>> Dakota finite difference gradient evaluation for x["
                << j+1 << "] + h:\n";
         if (active_derivs)
-          currentVariables.continuous_variables(x);
+          currentVariables->continuous_variables(x);
         else if (inactive_derivs)
-          currentVariables.inactive_continuous_variables(x);
+          currentVariables->inactive_continuous_variables(x);
         else
-          currentVariables.all_continuous_variables(x);
+          currentVariables->all_continuous_variables(x);
         if (asynch_flag) {
           derived_evaluate_nowait(new_set);
           if (outputLevel > SILENT_OUTPUT)
@@ -2641,11 +2641,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
             Cout << ">>>>> Dakota finite difference gradient evaluation for x["
                  << j+1 << "] - h:\n";
           if (active_derivs)
-            currentVariables.continuous_variables(x);
+            currentVariables->continuous_variables(x);
           else if (inactive_derivs)
-            currentVariables.inactive_continuous_variables(x);
+            currentVariables->inactive_continuous_variables(x);
           else
-            currentVariables.all_continuous_variables(x);
+            currentVariables->all_continuous_variables(x);
           if (asynch_flag) {
             deltaList.push_back(h2);
             derived_evaluate_nowait(new_set);
@@ -2715,11 +2715,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
               Cout << ">>>>> Dakota finite difference Hessian evaluation for x["
                    << j+1 << "] + 2h:\n";
             if (active_derivs)
-              currentVariables.continuous_variables(x);
+              currentVariables->continuous_variables(x);
             else if (inactive_derivs)
-              currentVariables.inactive_continuous_variables(x);
+              currentVariables->inactive_continuous_variables(x);
             else
-              currentVariables.all_continuous_variables(x);
+              currentVariables->all_continuous_variables(x);
             if (asynch_flag) {
               derived_evaluate_nowait(new_set);
               if (outputLevel > SILENT_OUTPUT)
@@ -2738,11 +2738,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
               Cout << ">>>>> Dakota finite difference Hessian evaluation for x["
                    << j+1 << "] - 2h:\n";
             if (active_derivs)
-              currentVariables.continuous_variables(x);
+              currentVariables->continuous_variables(x);
             else if (inactive_derivs)
-              currentVariables.inactive_continuous_variables(x);
+              currentVariables->inactive_continuous_variables(x);
             else
-              currentVariables.all_continuous_variables(x);
+              currentVariables->all_continuous_variables(x);
             if (asynch_flag) {
               derived_evaluate_nowait(new_set);
               if (outputLevel > SILENT_OUTPUT)
@@ -2779,11 +2779,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
                 Cout << ">>>>> Dakota finite difference Hessian evaluation for "
                      << "x[" << j+1 << "] + h, x[" << k+1 << "] + h:\n";
               if (active_derivs)
-                currentVariables.continuous_variables(x);
+                currentVariables->continuous_variables(x);
               else if (inactive_derivs)
-                currentVariables.inactive_continuous_variables(x);
+                currentVariables->inactive_continuous_variables(x);
               else
-                currentVariables.all_continuous_variables(x);
+                currentVariables->all_continuous_variables(x);
               if (asynch_flag) {
                 derived_evaluate_nowait(new_set);
                 if (outputLevel > SILENT_OUTPUT)
@@ -2802,11 +2802,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
                 Cout << ">>>>> Dakota finite difference Hessian evaluation for "
                      << "x[" << j+1 << "] + h, x[" << k+1 << "] - h:\n";
               if (active_derivs)
-                currentVariables.continuous_variables(x);
+                currentVariables->continuous_variables(x);
               else if (inactive_derivs)
-                currentVariables.inactive_continuous_variables(x);
+                currentVariables->inactive_continuous_variables(x);
               else
-                currentVariables.all_continuous_variables(x);
+                currentVariables->all_continuous_variables(x);
               if (asynch_flag) {
                 derived_evaluate_nowait(new_set);
                 if (outputLevel > SILENT_OUTPUT)
@@ -2825,11 +2825,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
                 Cout << ">>>>> Dakota finite difference Hessian evaluation for "
                      << "x[" << j+1 << "] - h, x[" << k+1 << "] + h:\n";
               if (active_derivs)
-                currentVariables.continuous_variables(x);
+                currentVariables->continuous_variables(x);
               else if (inactive_derivs)
-                currentVariables.inactive_continuous_variables(x);
+                currentVariables->inactive_continuous_variables(x);
               else
-                currentVariables.all_continuous_variables(x);
+                currentVariables->all_continuous_variables(x);
               if (asynch_flag) {
                 derived_evaluate_nowait(new_set);
                 if (outputLevel > SILENT_OUTPUT)
@@ -2848,11 +2848,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
                 Cout << ">>>>> Dakota finite difference Hessian evaluation for "
                      << "x[" << j+1 << "] - h, x[" << k+1 << "] - h:\n";
               if (active_derivs)
-                currentVariables.continuous_variables(x);
+                currentVariables->continuous_variables(x);
               else if (inactive_derivs)
-                currentVariables.inactive_continuous_variables(x);
+                currentVariables->inactive_continuous_variables(x);
               else
-                currentVariables.all_continuous_variables(x);
+                currentVariables->all_continuous_variables(x);
               if (asynch_flag) {
                 derived_evaluate_nowait(new_set);
                 if (outputLevel > SILENT_OUTPUT)
@@ -2907,11 +2907,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
               Cout << ">>>>> Dakota finite difference Hessian evaluation for x["
                    << j+1 << "] + 2h:\n";
             if (active_derivs)
-              currentVariables.continuous_variables(x);
+              currentVariables->continuous_variables(x);
             else if (inactive_derivs)
-              currentVariables.inactive_continuous_variables(x);
+              currentVariables->inactive_continuous_variables(x);
             else
-              currentVariables.all_continuous_variables(x);
+              currentVariables->all_continuous_variables(x);
             if (asynch_flag) {
               derived_evaluate_nowait(new_set);
               if (outputLevel > SILENT_OUTPUT)
@@ -2930,11 +2930,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
               Cout << ">>>>> Dakota finite difference Hessian evaluation for x["
                    << j+1 << "] - 2h:\n";
             if (active_derivs)
-              currentVariables.continuous_variables(x);
+              currentVariables->continuous_variables(x);
             else if (inactive_derivs)
-              currentVariables.inactive_continuous_variables(x);
+              currentVariables->inactive_continuous_variables(x);
             else
-              currentVariables.all_continuous_variables(x);
+              currentVariables->all_continuous_variables(x);
             if (asynch_flag) {
               derived_evaluate_nowait(new_set);
               if (outputLevel > SILENT_OUTPUT)
@@ -2983,11 +2983,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
                 Cout << ">>>>> Dakota finite difference Hessian evaluation for "
                      << "x[" << j+1 << "] + h, x[" << k+1 << "] + h:\n";
               if (active_derivs)
-                currentVariables.continuous_variables(x);
+                currentVariables->continuous_variables(x);
               else if (inactive_derivs)
-                currentVariables.inactive_continuous_variables(x);
+                currentVariables->inactive_continuous_variables(x);
               else
-                currentVariables.all_continuous_variables(x);
+                currentVariables->all_continuous_variables(x);
               if (asynch_flag) {
                 derived_evaluate_nowait(new_set);
                 if (outputLevel > SILENT_OUTPUT)
@@ -3030,11 +3030,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
             Cout << ">>>>> Dakota finite difference Hessian evaluation for x["
                  << j+1 << "] + h:\n";
           if (active_derivs)
-            currentVariables.continuous_variables(x);
+            currentVariables->continuous_variables(x);
           else if (inactive_derivs)
-            currentVariables.inactive_continuous_variables(x);
+            currentVariables->inactive_continuous_variables(x);
           else
-            currentVariables.all_continuous_variables(x);
+            currentVariables->all_continuous_variables(x);
           if (asynch_flag) {
             derived_evaluate_nowait(new_set);
             if (outputLevel > SILENT_OUTPUT)
@@ -3065,11 +3065,11 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
 
     // Reset currentVariables to x0 (for graphics, etc.)
     if (active_derivs)
-      currentVariables.continuous_variables(x0);
+      currentVariables->continuous_variables(x0);
     else if (inactive_derivs)
-      currentVariables.inactive_continuous_variables(x0);
+      currentVariables->inactive_continuous_variables(x0);
     else
-      currentVariables.all_continuous_variables(x0);
+      currentVariables->all_continuous_variables(x0);
   }
 
   // If asynchronous, then synchronize_derivatives() will postprocess and
@@ -3088,7 +3088,7 @@ estimate_derivatives(const ShortArray& map_asv, const ShortArray& fd_grad_asv,
           ifg += num_deriv_vars;
         }
 
-    update_response(currentVariables, currentResponse, fd_grad_asv, fd_hess_asv,
+    update_response(*currentVariables, currentResponse, fd_grad_asv, fd_hess_asv,
                     quasi_hess_asv, original_set, initial_map_response,
                     new_fn_grads, new_fn_hessians);
   }
@@ -3181,17 +3181,17 @@ synchronize_derivatives(const Variables& vars,
   // Postprocess the finite difference responses
   if (fd_grad_flag || fd_hess_flag) {
     SizetMultiArray cv_ids;
-    if (orig_dvv == currentVariables.continuous_variable_ids()) {
-      cv_ids.resize(boost::extents[current_variables().cv()]);
-      cv_ids = currentVariables.continuous_variable_ids();
+    if (orig_dvv == currentVariables->continuous_variable_ids()) {
+      cv_ids.resize(boost::extents[current_variables()->cv()]);
+      cv_ids = currentVariables->continuous_variable_ids();
     }
-    else if (orig_dvv == currentVariables.inactive_continuous_variable_ids()) {
-      cv_ids.resize(boost::extents[current_variables().icv()]);
-      cv_ids = currentVariables.inactive_continuous_variable_ids();
+    else if (orig_dvv == currentVariables->inactive_continuous_variable_ids()) {
+      cv_ids.resize(boost::extents[current_variables()->icv()]);
+      cv_ids = currentVariables->inactive_continuous_variable_ids();
     }
     else { // general derivatives
-      cv_ids.resize(boost::extents[current_variables().acv()]);
-      cv_ids = currentVariables.all_continuous_variable_ids();
+      cv_ids.resize(boost::extents[current_variables()->acv()]);
+      cv_ids = currentVariables->all_continuous_variable_ids();
     }
     const RealVector& fn_vals_x0  = initial_map_response.function_values();
     const RealMatrix& fn_grads_x0 = initial_map_response.function_gradients();
@@ -3468,7 +3468,7 @@ update_response(const Variables& vars, Response& new_response,
   if ( supportsEstimDerivs &&
        surrogate_response_mode() != AUTO_CORRECTED_SURROGATE &&
        original_set.derivative_vector() ==
-       currentVariables.continuous_variable_ids() &&
+       currentVariables->continuous_variable_ids() &&
        ( hessianType == "quasi" ||
 	 ( hessianType == "mixed" && !hessIdQuasi.empty() ) ) )
     update_quasi_hessians(vars, new_response, original_set);
@@ -3731,8 +3731,8 @@ void Model::update_model_active_variables(Model& sub_model)
 {
   // Run-time update of model variables managing dissimilar view cases
 
-  Variables& sm_vars = sub_model.current_variables();
-  short active_view = currentVariables.view().first,
+  Variables& sm_vars = *sub_model.current_variables();
+  short active_view = currentVariables->view().first,
      sm_active_view = sm_vars.view().first;
   // Note 1: inactive vals/bnds/labels and linear/nonlinear constr coeffs/bnds
   //   updated in init_model()
@@ -3750,17 +3750,17 @@ void Model::update_model_active_variables(Model& sub_model)
   //   propagates multiple levels.
   if (active_view == sm_active_view)
     // update active sub_model vars/cons with active currentVariables data
-    sm_vars.active_variables(currentVariables);
+    sm_vars.active_variables(*currentVariables);
   else {
     bool active_all = (active_view == RELAXED_ALL || active_view == MIXED_ALL),
       sm_active_all = (sm_active_view == RELAXED_ALL ||
 		       sm_active_view == MIXED_ALL);
     if (!active_all && sm_active_all)
       // update active sub_model vars using "All" view of currentVariables
-      sm_vars.all_to_active_variables(currentVariables);
+      sm_vars.all_to_active_variables(*currentVariables);
     else if (!sm_active_all && active_all)
       // update "All" view of sub_model vars using active currentVariables
-      sm_vars.active_to_all_variables(currentVariables);
+      sm_vars.active_to_all_variables(*currentVariables);
     // TO DO: extend for aleatory/epistemic uncertain views
     else {
       Cerr << "Error: unsupported variable view differences in Model::"
@@ -3931,38 +3931,38 @@ bool Model::manage_data_recastings()
 }
 
 
-void Model::user_space_to_iterator_space(Variables& vars)
+void Model::user_space_to_iterator_space(std::shared_ptr<Variables> vars)
 {
   // apply recastings bottom up (e.g., for data import)
   // modelList assigned in manage_data_recastings() -> subordinate_models()
   // (don't want to incur this overhead for every import/export)
-  Variables prev_vars = vars; // shallow copy / shared rep
+  std::shared_ptr<Variables> prev_vars = vars; // shallow copy / shared rep
   size_t i{modelList.size()-1};
   for (auto ml_rit = modelList.rbegin();
       ml_rit!=modelList.rend(); ++ml_rit, --i) {
     if (recastFlags[i]) {
-      Variables recast_vars = (*ml_rit)->current_variables(); // shallow copy
+      std::shared_ptr<Variables> recast_vars = (*ml_rit)->current_variables(); // shallow copy
       // to propagate vars bottom up, inverse of std transform is reqd
       auto recast_model = std::static_pointer_cast<RecastModel>(*ml_rit);
       // mappings handle view differences:
-      recast_model->inverse_transform_variables(prev_vars, recast_vars);
+      recast_model->inverse_transform_variables(*prev_vars, *recast_vars);
       prev_vars = recast_vars; // reassign rep (original vars unmodified)
     }
   }
   // Allow update in view from user-space to iterator-space:
   //vars = prev_vars.copy(); // don't share rep with last recast_vars
   // Preserve original user-space view:
-  vars.map_variables_by_view(prev_vars);
+  vars->map_variables_by_view(*prev_vars);
 }
 
 
 void Model::
-user_space_to_iterator_space(const Variables& user_vars,
+user_space_to_iterator_space(std::shared_ptr<const Variables> user_vars,
 			     const Response&  user_resp,
-			     Variables& iter_vars, Response& iter_resp)
+			     std::shared_ptr<Variables> iter_vars, Response& iter_resp)
 {
 
-  Variables prev_vars = user_vars; // shallow copy / shared rep
+  std::shared_ptr<const Variables> prev_vars = user_vars; // shallow copy / shared rep
   Response  prev_resp = user_resp; // shallow copy / shared rep
 
   // apply recastings bottom up (e.g., for data import)
@@ -3972,48 +3972,48 @@ user_space_to_iterator_space(const Variables& user_vars,
         ml_rit!=modelList.rend(); ++ml_rit, --i) {
     if (recastFlags[i]) {
       // utilize RecastModel::current{Variables,Response} to xform data
-      Variables recast_vars = (*ml_rit)->current_variables(); // shallow copy
+      std::shared_ptr<Variables> recast_vars = (*ml_rit)->current_variables(); // shallow copy
       Response  recast_resp = (*ml_rit)->current_response();  // shallow copy
       ActiveSet recast_set  = recast_resp.active_set();    // copy
       // to propagate vars bottom up, inverse of std transform is reqd
       auto recast_model =
         std::static_pointer_cast<RecastModel>(*ml_rit);
-      recast_model->inverse_transform_variables(prev_vars, recast_vars);
-      recast_model->inverse_transform_set(prev_vars,
+      recast_model->inverse_transform_variables(*prev_vars, *recast_vars);
+      recast_model->inverse_transform_set(*prev_vars,
         prev_resp.active_set(), recast_set);
       // to propagate response bottom up, std transform is used
       recast_resp.active_set(recast_set);
-      recast_model->transform_response(recast_vars, prev_vars,
+      recast_model->transform_response(*recast_vars, *prev_vars,
             prev_resp, recast_resp);
       prev_vars = recast_vars; // reassign rep (original user_vars unmodified)
       prev_resp = recast_resp; // reassign rep (original user_resp unmodified)
     }
   }
   // don't share reps with last recast_{vars,resp}
-  if (iter_vars.is_null()) iter_vars = prev_vars.copy();
-  else                     iter_vars.map_variables_by_view(prev_vars);
+  if (!iter_vars)          iter_vars = prev_vars->copy();
+  else                     iter_vars->map_variables_by_view(*prev_vars);
   if (iter_resp.is_null()) iter_resp = prev_resp.copy();
   else                     iter_resp.update(prev_resp);
 }
 
 
 void Model::
-iterator_space_to_user_space(Variables& vars)
+iterator_space_to_user_space(std::shared_ptr<Variables> vars)
 {
   // apply recastings top down (e.g., for data export)
   // modelList assigned in manage_data_recastings() -> subordinate_models()
   // (don't want to incur this overhead for every import/export)
-  Variables prev_vars = vars; // shallow copy / shared rep
+  std::shared_ptr<Variables> prev_vars = vars; // shallow copy / shared rep
   size_t i{};
   for(auto& sm : modelList) {
   //for (ml_it=modelList.begin(), i=0; ml_it!=modelList.end(); ++ml_it, ++i) {
     if (recastFlags[i]) {
       // utilize RecastModel::current{Variables,Response} to xform data
-      Variables recast_vars = sm->current_variables(); // shallow copy
+      std::shared_ptr<Variables> recast_vars = sm->current_variables(); // shallow copy
       // to propagate vars top down, forward transform is reqd
       auto recast_model =
         std::static_pointer_cast<RecastModel>(sm);
-      recast_model->transform_variables(prev_vars, recast_vars);
+      recast_model->transform_variables(*prev_vars, *recast_vars);
       prev_vars = recast_vars; // reassign rep (original vars unmodified)
     }
     ++i;
@@ -4021,16 +4021,16 @@ iterator_space_to_user_space(Variables& vars)
   // Allow update in view from iterator-space to user-space:
   //vars = prev_vars.copy(); // don't share rep with last recast_vars
   // Preserve original iterator-space view:
-  vars.map_variables_by_view(prev_vars);
+  vars->map_variables_by_view(*prev_vars);
 }
 
 
 void Model::
-iterator_space_to_user_space(const Variables& iter_vars,
+iterator_space_to_user_space(std::shared_ptr<Variables> iter_vars,
 			     const Response&  iter_resp,
-			     Variables& user_vars, Response& user_resp)
+			     std::shared_ptr<Variables> user_vars, Response& user_resp)
 {
-  Variables prev_vars = iter_vars; // shallow copy / shared rep
+  std::shared_ptr<Variables> prev_vars = iter_vars; // shallow copy / shared rep
   Response  prev_resp = iter_resp; // shallow copy / shared rep
 
   // apply recastings top down (e.g., for data export)
@@ -4040,19 +4040,19 @@ iterator_space_to_user_space(const Variables& iter_vars,
   //for (ml_it=modelList.begin(), i=0; ml_it!=modelList.end(); ++ml_it, ++i) {
     if (recastFlags[i]) {
       // utilize RecastModel::current{Variables,Response} to xform data
-      Variables recast_vars = sm->current_variables(); // shallow copy
+      std::shared_ptr<Variables> recast_vars = sm->current_variables(); // shallow copy
       Response  recast_resp = sm->current_response();  // shallow copy
       ActiveSet recast_set  = recast_resp.active_set();   // copy
       // to propagate vars top down, forward transform is reqd
       auto recast_model =
         std::static_pointer_cast<RecastModel>(sm);
-      recast_model->transform_variables(prev_vars, recast_vars);
-      recast_model->transform_set(prev_vars, prev_resp.active_set(),
+      recast_model->transform_variables(*prev_vars, *recast_vars);
+      recast_model->transform_set(*prev_vars, prev_resp.active_set(),
                     recast_set);
       // to propagate response top down, inverse transform is used.  Note:
       // derivatives are not currently exported --> a no-op for Nataf.
       recast_resp.active_set(recast_set);
-      recast_model->inverse_transform_response(recast_vars, prev_vars,
+      recast_model->inverse_transform_response(*recast_vars, *prev_vars,
                     prev_resp, recast_resp);
       prev_vars = recast_vars; // reassign rep (original user_vars unmodified)
       prev_resp = recast_resp; // reassign rep (original user_resp unmodified)
@@ -4060,8 +4060,8 @@ iterator_space_to_user_space(const Variables& iter_vars,
     ++i;
   }
   // don't share reps with last recast_{vars,resp}
-  if (user_vars.is_null()) user_vars = prev_vars.copy();
-  else                     user_vars.map_variables_by_view(prev_vars);
+  if (!user_vars)          user_vars = prev_vars->copy();
+  else                     user_vars->map_variables_by_view(*prev_vars);
   if (user_resp.is_null()) user_resp = prev_resp.copy();
   else                     user_resp.update(prev_resp);
 
@@ -4114,7 +4114,7 @@ bool Model::derived_scheduler_overload() const
 
 void Model::create_2d_plots()
 {
-  parallelLib.output_manager().graphics().create_plots_2d(currentVariables,
+  parallelLib.output_manager().graphics().create_plots_2d(*currentVariables,
 							    currentResponse);
 }
 
@@ -4123,7 +4123,7 @@ void Model::create_tabular_datastream()
 {
   OutputManager& mgr = parallelLib.output_manager();
   mgr.open_tabular_datastream();
-  mgr.create_tabular_header(currentVariables, currentResponse);
+  mgr.create_tabular_header(*currentVariables, currentResponse);
 }
 
 
@@ -4584,7 +4584,7 @@ void Model::build_approximation()
 
 
 bool Model::
-build_approximation(const Variables& vars, const IntResponsePair& response_pr)
+build_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr)
 {
   Cerr << "Error: Letter lacking redefinition of virtual build_approximation"
        << "(Variables, IntResponsePair) function.\nThis model does not "
@@ -4628,7 +4628,7 @@ void Model::update_approximation(bool rebuild_flag)
 
 
 void Model::
-update_approximation(const Variables& vars, const IntResponsePair& response_pr,
+update_approximation(std::shared_ptr<Variables>, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 {
   Cerr << "Error: Letter lacking redefinition of virtual update_approximation"
@@ -4670,7 +4670,7 @@ void Model::append_approximation(bool rebuild_flag)
 
 
 void Model::
-append_approximation(const Variables& vars, const IntResponsePair& response_pr,
+append_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 {
   Cerr << "Error: Letter lacking redefinition of virtual append_approximation"
@@ -5011,7 +5011,7 @@ void Model::correction_mode(unsigned short corr_mode)
 }
 
 
-void Model::single_apply(const Variables& vars, Response& resp,
+void Model::single_apply(std::shared_ptr<Variables>, Response& resp,
 			 const Pecos::ActiveKey& paired_key)
 {
   Cerr << "Error: Letter lacking redefinition of virtual single_apply() "
@@ -5020,7 +5020,7 @@ void Model::single_apply(const Variables& vars, Response& resp,
 }
 
 
-void Model::recursive_apply(const Variables& vars, Response& resp)
+void Model::recursive_apply(std::shared_ptr<Variables>, Response& resp)
 {
   Cerr << "Error: Letter lacking redefinition of virtual recursive_apply() "
 	    << "function.\n." << std::endl;
@@ -5340,16 +5340,16 @@ void Model::estimate_message_lengths()
       // new Variables object and set the string variables to the
       // worst case before packing. Variables aren't aware of the set
       // elements, so set them here with helper functions.
-      Variables new_vars(currentVariables.copy());
-      assign_max_strings(mvDist, new_vars);
+      std::shared_ptr<Variables> new_vars = currentVariables->copy();
+      assign_max_strings(mvDist, *new_vars);
 
       buff << new_vars;
       messageLengths[0] = buff.size(); // length of message containing vars
 
       // The grad/Hessian arrays in currentResponse get dynamically resized as
       // needed.  Thesefore, the buffer estimation must assume the worst case.
-      size_t num_deriv_vars = std::max(currentVariables.cv(),
-                                       currentVariables.icv());
+      size_t num_deriv_vars = std::max(currentVariables->cv(),
+                                       currentVariables->icv());
       Response new_response;
       if (num_deriv_vars >
 	      currentResponse.active_set_derivative_vector().size()) {
@@ -5593,7 +5593,7 @@ ActiveSet Model::default_active_set()
   // ActiveSet returned is used to allocate evaluation storage in HDF5
 
   ActiveSet set;
-  set.derivative_vector(currentVariables.all_continuous_variable_ids());
+  set.derivative_vector(currentVariables->all_continuous_variable_ids());
   ShortArray asv(numFns, 1);
   if (!set.derivative_vector().empty()) {
     if ( gradientType != "none" &&
@@ -5614,11 +5614,11 @@ for(auto &a : asv)
 
 void Model::active_view(short view, bool recurse_flag)
 {
-  currentVariables.active_view(view);
+  currentVariables->active_view(view);
   userDefinedConstraints.active_view(view);
 
   // TO DO: review other resizing needs in derived Model data
-  numDerivVars = currentVariables.cv(); // update
+  numDerivVars = currentVariables->cv(); // update
   if (!quasiHessians.empty()) {
     size_t i, num_qh = quasiHessians.size();
     for (i=0; i<num_qh; ++i) {
@@ -5630,7 +5630,7 @@ void Model::active_view(short view, bool recurse_flag)
 
 void Model::inactive_view(short view, bool recurse_flag)
 {
-  currentVariables.inactive_view(view);
+  currentVariables->inactive_view(view);
   userDefinedConstraints.inactive_view(view);
 }
 
@@ -5721,7 +5721,7 @@ void Model::eval_tag_prefix(const String& eval_id_str)
 }
 
 
-bool Model::db_lookup(const Variables& search_vars, const ActiveSet& search_set,
+bool Model::db_lookup(std::shared_ptr<Variables> search_vars, const ActiveSet& search_set,
 		      Response& found_resp)
 {
   // dependence on interface_id() restricts successful find() operation to
@@ -5777,7 +5777,7 @@ void Model::active_variables(const RealVector& config_vars, Model& model)
 /** config_vars consists of [continuous, integer, string, real]. */
 void Model::inactive_variables(const RealVector& config_vars, Model& model)
 {
-  inactive_variables(config_vars, model, model.current_variables());
+  inactive_variables(config_vars, model, *model.current_variables());
 }
 
 
@@ -5804,7 +5804,7 @@ void Model::inactive_variables(const RealVector& config_vars, Model& model,
   RealVector dscv(Teuchos::View, config_vars.values() + offset, ModelUtils::idsv(model));
   // the admissible _inactive_ discrete string values
   const StringSetArray& discrete_str_vals =
-    ModelUtils::discrete_set_string_values(model, model.current_variables().view().second);
+    ModelUtils::discrete_set_string_values(model, model.current_variables()->view().second);
   for (size_t i=0; i<ModelUtils::idsv(model); ++i) {
     String str_value =
       set_index_to_value(boost::math::iround(dscv[i]), discrete_str_vals[i]);
@@ -5860,7 +5860,7 @@ void Model::evaluate(const VariablesArray& sample_vars,
   resp_matrix.shape(ModelUtils::response_size(model), num_evals);
 
   for (i=0; i<num_evals; ++i) {
-    ModelUtils::active_variables(model, sample_vars[i]);
+    ModelUtils::active_variables(model, *sample_vars[i]);
     if (model.asynch_flag())
       model.evaluate_nowait();
     else {

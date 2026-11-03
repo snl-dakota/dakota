@@ -69,7 +69,7 @@ NonDStochCollocation(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   // DFSModel: consume any QoI aggregation; support surrogate grad evals at most
   ShortArray sc_asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet  sc_set(sc_asv, recast_set.derivative_vector());
-  const ShortShortPair& sc_view = g_u_model->current_variables().view();
+  const ShortShortPair& sc_view = g_u_model->current_variables()->view();
   String empty_str; // build data import not supported for structured grids
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, sc_set, sc_view, approx_type, approx_order, corr_type,
@@ -104,7 +104,7 @@ NonDStochCollocation(std::shared_ptr<Model> model, short exp_coeffs_approach,
 		     short refine_control, short covar_control,
 		     short rule_nest, short rule_growth,
 		     bool piecewise_basis, bool use_derivs):
-  NonDExpansion(STOCH_COLLOCATION, model, model->current_variables().view(),
+  NonDExpansion(STOCH_COLLOCATION, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, 0, refine_type, refine_control,
 		covar_control, 0., rule_nest, rule_growth, piecewise_basis,
 		use_derivs)
@@ -147,7 +147,7 @@ NonDStochCollocation(std::shared_ptr<Model> model, short exp_coeffs_approach,
   // TO DO: support surrogate Hessians in helper mode.
   ShortArray sc_asv(g_u_model->qoi(), 3); // TO DO: consider passing in data_mode
   ActiveSet  sc_set(sc_asv, recast_set.derivative_vector());
-  const ShortShortPair& sc_view = g_u_model->current_variables().view();
+  const ShortShortPair& sc_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, sc_set, sc_view, approx_type, approx_order, corr_type,
     corr_order, data_order, outputLevel, pt_reuse);
@@ -177,7 +177,7 @@ NonDStochCollocation(unsigned short method_name, std::shared_ptr<Model> model,
 		     short covar_control, short ml_alloc_control,
 		     short ml_discrep, short rule_nest, short rule_growth,
 		     bool piecewise_basis, bool use_derivs):
-  NonDExpansion(method_name, model, model->current_variables().view(),
+  NonDExpansion(method_name, model, model->current_variables()->view(),
 		exp_coeffs_approach, dim_pref, 0, refine_type, refine_control,
 		covar_control, 0., rule_nest, rule_growth, piecewise_basis,
 		use_derivs)
@@ -195,7 +195,7 @@ NonDStochCollocation::~NonDStochCollocation()
 
 void NonDStochCollocation::
 config_integration(unsigned short quad_order, unsigned short ssg_level,
-		   const RealVector& dim_pref, short u_space_type, 
+		   const RealVector& dim_pref, short u_space_type,
 		   std::shared_ptr<Iterator>& u_space_sampler,
 		   std::shared_ptr<Model> g_u_model)
 {
@@ -287,7 +287,7 @@ config_integration(short exp_coeffs_approach, unsigned short num_int,
 void NonDStochCollocation::config_approximation_type(String& approx_type)
 {
   if (piecewiseBasis)
-    approx_type = (expansionBasisType == Pecos::HIERARCHICAL_INTERPOLANT) ? 
+    approx_type = (expansionBasisType == Pecos::HIERARCHICAL_INTERPOLANT) ?
       "piecewise_hierarchical_interpolation_polynomial" :
       "piecewise_nodal_interpolation_polynomial";
   else
@@ -317,7 +317,7 @@ resolve_inputs(short& u_space_type, short& data_order)
 
   // There are two derivative cases of interest: (1) derivatives used as
   // additional data for forming the approximation (derivatives w.r.t. the
-  // expansion variables), and (2) derivatives that will be approximated 
+  // expansion variables), and (2) derivatives that will be approximated
   // separately (derivatives w.r.t. auxilliary variables).  The data_order
   // passed through the DataFitSurrModel defines Approximation::buildDataOrder,
   // which is restricted to managing the former case.  If we need to manage the

@@ -43,7 +43,7 @@ public:
   EnsembleSurrModel(const IRStore& model_store,
                     std::shared_ptr<Model> truth_model,
                     std::vector<std::shared_ptr<Model>> approximation_models,
-                    const Variables& variables, const Response& response,
+                    std::shared_ptr<Variables> variables, const Response& response,
                     std::shared_ptr<StudyServices> services);
 
   //
@@ -420,11 +420,11 @@ private:
 
   /// helper function for applying a single response correction corresponding
   /// to deltaCorr[paired_key]
-  void single_apply(const Variables& vars, Response& resp,
+  void single_apply(std::shared_ptr<Variables> vars, Response& resp,
 		    const Pecos::ActiveKey& paired_key) override;
   /// helper function for applying a correction across a sequence of
   /// model forms or discretization levels
-  void recursive_apply(const Variables& vars, Response& resp) override;
+  void recursive_apply(std::shared_ptr<Variables> vars, Response& resp) override;
 
   //
   //- Heading: Data
@@ -1141,7 +1141,7 @@ inline void EnsembleSurrModel::derived_init_serial()
 
 inline void EnsembleSurrModel::inactive_view(short view, bool recurse_flag)
 {
-  currentVariables.inactive_view(view);
+  currentVariables->inactive_view(view);
   userDefinedConstraints.inactive_view(view);
   if (recurse_flag) {
     size_t i, num_approx = approxModels.size();

@@ -20,11 +20,11 @@ WeightingModel::WeightingModel(std::shared_ptr<Model> sub_model
 			       // TODO: weight_transformer = sqrt
 			       ):
   // BMA TODO: should the BitArrays be empty or same as submodel?
-  RecastModel(sub_model, 
+  RecastModel(sub_model,
 	      SizetArray(), // no change in vars size
 	      BitArray(),   // default discrete int relaxation
 	      BitArray(),   // default discrete real relaxation
-	      sub_model->current_variables().view(),
+	      sub_model->current_variables()->view(),
 	      sub_model->num_primary_fns(), sub_model->num_secondary_fns(),
 	      ModelUtils::num_nonlinear_ineq_constraints(*sub_model),
 	      response_order(*sub_model) )
@@ -53,13 +53,13 @@ WeightingModel::WeightingModel(std::shared_ptr<Model> sub_model
   for (size_t i=0; i<num_sec_fns; ++i)
     secondary_resp_map_indices[i][0] = num_pri_fns + i;
 
-  BoolDequeArray nonlinear_resp_mapping(num_pri_fns + num_sec_fns, 
+  BoolDequeArray nonlinear_resp_mapping(num_pri_fns + num_sec_fns,
 					BoolDeque(1, false));
 
   init_maps(vars_map_indices, nonlinear_vars_mapping,
 	    NULL,  // no vars mapping
 	    NULL,  // no set mapping
-	    primary_resp_map_indices, secondary_resp_map_indices, 
+	    primary_resp_map_indices, secondary_resp_map_indices,
 	    nonlinear_resp_mapping, primary_resp_weighter,
 	    NULL // no secondary mapping
 	    );
@@ -93,7 +93,7 @@ primary_resp_weighter(const Variables& sub_model_vars,
   if (weightModelInstance->outputLevel > NORMAL_OUTPUT) {
     Cout << "\n--------------------------------------------------------";
     Cout << "\nPost-processing Function Evaluation: Weighting Residuals";
-    Cout << "\n--------------------------------------------------------" 
+    Cout << "\n--------------------------------------------------------"
 	 << std::endl;
   }
 
@@ -139,7 +139,7 @@ primary_resp_weighter(const Variables& sub_model_vars,
   weighted_response.metadata(sub_model_response.metadata());
 
   if (weightModelInstance->outputLevel > NORMAL_OUTPUT)
-    Cout << "Least squares weight-transformed response:\n" << weighted_response 
+    Cout << "Least squares weight-transformed response:\n" << weighted_response
 	 << std::endl;
 }
 

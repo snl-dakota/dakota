@@ -15,34 +15,34 @@
 namespace Dakota {
 
 ExperimentData::ExperimentData():
-  calibrationDataFlag(false), numExperiments(0), numConfigVars(0), 
+  calibrationDataFlag(false), numExperiments(0), numConfigVars(0),
   covarianceDeterminant(1.0), logCovarianceDeterminant(0.0),
   scalarDataFormat(TABULAR_EXPER_ANNOT), scalarSigmaPerRow(0),
   readSimFieldCoords(false), interpolateFlag(false), outputLevel(NORMAL_OUTPUT)
-{  /* empty ctor */  }                                
+{  /* empty ctor */  }
 
 
 ExperimentData::
-ExperimentData(const ProblemDescDB& pddb, 
+ExperimentData(const ProblemDescDB& pddb,
                const SharedResponseData& srd, short output_level):
   calibrationDataFlag(pddb.get<bool>("responses.calibration_data")),
-  numExperiments(pddb.get<size_t>("responses.num_experiments")), 
+  numExperiments(pddb.get<size_t>("responses.num_experiments")),
   numConfigVars(pddb.get<size_t>("responses.num_config_vars")),
   covarianceDeterminant(1.0), logCovarianceDeterminant(0.0),
   dataPathPrefix(pddb.get<const String>("responses.data_directory")),
   scalarDataFilename(pddb.get<const String>("responses.scalar_data_filename")),
   scalarDataFormat(pddb.get<unsigned short>("responses.scalar_data_format")),
-  scalarSigmaPerRow(0), 
-  readSimFieldCoords(pddb.get<bool>("responses.read_field_coordinates")), 
+  scalarSigmaPerRow(0),
+  readSimFieldCoords(pddb.get<bool>("responses.read_field_coordinates")),
   interpolateFlag(pddb.get<bool>("responses.interpolate")),
   outputLevel(output_level)
-{ 
+{
   initialize(pddb.get<const StringArray>("responses.variance_type"), srd);
-}                                
+}
 
 
 ExperimentData::
-ExperimentData(size_t num_experiments, size_t num_config_vars, 
+ExperimentData(size_t num_experiments, size_t num_config_vars,
                const std::filesystem::path& data_prefix,
                const SharedResponseData& srd,
                const StringArray& variance_types,
@@ -62,13 +62,13 @@ ExperimentData(size_t num_experiments, size_t num_config_vars,
 /** Used in Hi2Lo Bayesian experimental design; passed config vars are
     active, but stored here as inactive. */
 ExperimentData::
-ExperimentData(size_t num_experiments, 
+ExperimentData(size_t num_experiments,
 	       const SharedVariablesData& svd,
 	       const SharedResponseData& srd,
                const VariablesArray& config_vars,
                const IntResponseMap& all_responses, short output_level):
   calibrationDataFlag(false), numExperiments(num_experiments),
-  numConfigVars(config_vars[0].total_active()),
+  numConfigVars(config_vars[0]->total_active()),
   covarianceDeterminant(1.0), logCovarianceDeterminant(0.0),
   scalarDataFormat(TABULAR_EXPER_ANNOT), scalarSigmaPerRow(0),
   readSimFieldCoords(false), interpolateFlag(false), outputLevel(output_level)
@@ -80,10 +80,10 @@ ExperimentData(size_t num_experiments,
   size_and_fill(svd_copy, numExperiments, allConfigVars);
 
   for (size_t i=0; i<numExperiments; ++i) {
-    allConfigVars[i].active_to_inactive_variables(config_vars[i]);
+    allConfigVars[i]->active_to_inactive_variables(*config_vars[i]);
     if (outputLevel >= DEBUG_OUTPUT) {
       Cout << "allConfigVars[" << i << "] = \n";
-      allConfigVars[i].write(Cout, INACTIVE_VARS);
+      allConfigVars[i]->write(Cout, INACTIVE_VARS);
     }
   }
   if (outputLevel >= DEBUG_OUTPUT)
@@ -101,7 +101,7 @@ ExperimentData(size_t num_experiments,
 }
 
 
-void ExperimentData::initialize(const StringArray& variance_types, 
+void ExperimentData::initialize(const StringArray& variance_types,
 				const SharedResponseData& srd)
 {
   // only initialize data if needed; TODO: consider always initializing
@@ -125,7 +125,7 @@ void ExperimentData::initialize(const StringArray& variance_types,
     }
 
     if (outputLevel > NORMAL_OUTPUT) {
-      Cout << "Constructing ExperimentData with " << numExperiments 
+      Cout << "Constructing ExperimentData with " << numExperiments
 	   << " experiment(s).";
       if (!scalarDataFilename.empty())
 	Cout << "\n  Scalar data file name: '" << scalarDataFilename << "'";
@@ -135,12 +135,12 @@ void ExperimentData::initialize(const StringArray& variance_types,
     if (interpolateFlag) {
       // can't interpolate if there are no simulation coordinates
       if (!readSimFieldCoords) {
-	Cerr << "\nError: calibration data 'interpolate' option not available " 
-	     << "if simulation coordinates are not read in also. " 
+	Cerr << "\nError: calibration data 'interpolate' option not available "
+	     << "if simulation coordinates are not read in also. "
              << "Please specify simulation coordinates with read_field_coordinates.\n";
 	abort_handler(-1);
       }
-         
+
       // can't use normInf as the vector is a 1 x num_fields matrix
       bool multiple_coords = false;
       const IntVector coords_per_field = srd.num_coords_per_field();
@@ -150,7 +150,7 @@ void ExperimentData::initialize(const StringArray& variance_types,
 	  break;
 	}
       if (multiple_coords) {
-	Cerr << "\nError: calibration data 'interpolate' option not available " 
+	Cerr << "\nError: calibration data 'interpolate' option not available "
 	     << "for fields with\n       more than 1 independent coordinate.\n";
 	abort_handler(-1);
       }
@@ -196,18 +196,18 @@ void ExperimentData::parse_sigma_types(const StringArray& sigma_types)
     if (sigma_map.find(sigma_types[0]) != sigma_map.end())
       varianceTypes.assign(num_pri_resp_groups, sigma_map[sigma_types[0]]);
     else {
-      Cerr << "\nError: invalid sigma_type '" << sigma_types[0] 
+      Cerr << "\nError: invalid sigma_type '" << sigma_types[0]
 	   << "' specified." << std::endl;
       abort_handler(PARSE_ERROR);
     }
   }
   else if (sigma_types.size() == num_pri_resp_groups) {
-    // initialize one sigma type per 
+    // initialize one sigma type per
     for (size_t resp_ind = 0; resp_ind < num_pri_resp_groups; ++resp_ind) {
       if (sigma_map.find(sigma_types[resp_ind]) != sigma_map.end())
 	varianceTypes[resp_ind] = sigma_map[sigma_types[resp_ind]];
       else {
-	Cerr << "\nError: invalid sigma_type '" << sigma_types[resp_ind] 
+	Cerr << "\nError: invalid sigma_type '" << sigma_types[resp_ind]
 	     << "' specified." << std::endl;
 	abort_handler(PARSE_ERROR);
       }
@@ -222,11 +222,11 @@ void ExperimentData::parse_sigma_types(const StringArray& sigma_types)
   // when using simple scalar data format, must validate that all
   // scalar are the same and valid (when using separate files, can
   // differ)
-  
+
   // scalar sigma must be 0 or scalar
-  bool scalar_data_file = !scalarDataFilename.empty(); 
+  bool scalar_data_file = !scalarDataFilename.empty();
   for (size_t scalar_ind = 0; scalar_ind < num_scalar; ++scalar_ind) {
-    if (varianceTypes[scalar_ind] != NO_SIGMA && 
+    if (varianceTypes[scalar_ind] != NO_SIGMA &&
 	varianceTypes[scalar_ind] != SCALAR_SIGMA) {
       Cerr << "\nError: sigma_type must be 'none' or 'scalar' for scalar "
 	   << "responses." << std::endl;
@@ -235,14 +235,14 @@ void ExperimentData::parse_sigma_types(const StringArray& sigma_types)
     if (scalar_data_file) {
       if (varianceTypes[scalar_ind] != varianceTypes[0]) {
 	Cerr << "\nError: sigma_type must be the same for all scalar responses "
-	     << "when using scalar data file." 
+	     << "when using scalar data file."
 	     << std::endl;
 	abort_handler(PARSE_ERROR);
       }
     }
   }
   // number of sigma to read from simple data file(0 or num_scalar)
-  if (scalar_data_file && varianceTypes.size() > 0 && 
+  if (scalar_data_file && varianceTypes.size() > 0 &&
       varianceTypes[0] == SCALAR_SIGMA)
     scalarSigmaPerRow = num_scalar;
 
@@ -287,8 +287,8 @@ add_data(const SharedVariablesData& svd, const Variables& one_configvars,
   auto svd_copy = svd.copy();
   svd_copy.inactive_view(MIXED_STATE);
 
-  allConfigVars.push_back(Variables(svd_copy));
-  allConfigVars.back().active_to_inactive_variables(one_configvars);
+  allConfigVars.push_back(Variables::temp_create(svd_copy));
+  allConfigVars.back()->active_to_inactive_variables(one_configvars);
 
   SharedResponseData exp_srd = one_response.shared_data().copy();
   exp_srd.response_type(EXPERIMENT_RESPONSE);
@@ -306,7 +306,7 @@ void ExperimentData::load_data(const std::string& context_message,
 {
   // TODO: complete scalar and field cases
 
-  bool scalar_data_file = !scalarDataFilename.empty(); 
+  bool scalar_data_file = !scalarDataFilename.empty();
   if (!calibrationDataFlag && !scalar_data_file) {
     Cerr << "\nError: load_data attempted for empty experiment spec."
 	 << std::endl;
@@ -323,7 +323,7 @@ void ExperimentData::load_data(const std::string& context_message,
   exp_srd.response_type(EXPERIMENT_RESPONSE);
   Response exp_resp(exp_srd);
   if (outputLevel >= DEBUG_OUTPUT) {
-    Cout << "Constructing experiment response; initial response is:" 
+    Cout << "Constructing experiment response; initial response is:"
 	 << std::endl;
     exp_resp.write(Cout);
   }
@@ -337,7 +337,7 @@ void ExperimentData::load_data(const std::string& context_message,
     size_and_fill(svd, numExperiments, allConfigVars); // only shaped
     // initialize variable values that won't be imported
     for (size_t i=0; i<numExperiments; ++i)
-      allConfigVars[i].active_variables(vars_with_state_as_config);
+      allConfigVars[i]->active_variables(vars_with_state_as_config);
   }
 
   size_t num_scalars = simulationSRD.num_scalar_primary();
@@ -347,19 +347,19 @@ void ExperimentData::load_data(const std::string& context_message,
   // to a diagonal the length of the actual data
 
   // only fields can have matrix or diagonal
-  size_t num_field_sigma_matrices = 
+  size_t num_field_sigma_matrices =
     std::count(varianceTypes.begin(), varianceTypes.end(), MATRIX_SIGMA);
-  size_t num_field_sigma_diagonals = 
+  size_t num_field_sigma_diagonals =
     std::count(varianceTypes.begin(), varianceTypes.end(), DIAGONAL_SIGMA);
   // this counts how many fields have scalar or no sigma, as given by user
   // varianceTypes is either empty or number response groups
   size_t num_field_sigma_scalars = 0;
   size_t num_field_sigma_none = 0;
   if( !varianceTypes.empty() ) {
-    num_field_sigma_scalars = 
-      std::count(varianceTypes.begin()+num_scalars, varianceTypes.end(), 
+    num_field_sigma_scalars =
+      std::count(varianceTypes.begin()+num_scalars, varianceTypes.end(),
 		 SCALAR_SIGMA);
-    num_field_sigma_none = 
+    num_field_sigma_none =
       std::count(varianceTypes.begin()+num_scalars, varianceTypes.end(),
 		 NO_SIGMA);
   }
@@ -371,24 +371,24 @@ void ExperimentData::load_data(const std::string& context_message,
   std::ifstream scalar_data_stream;
   if (scalar_data_file) {
     if (outputLevel >= NORMAL_OUTPUT) {
-      Cout << "\nReading scalar experimental data from file " 
+      Cout << "\nReading scalar experimental data from file "
 	   << scalarDataFilename << ":";
       Cout << "\n  " << numExperiments << " experiment(s) for";
       Cout << "\n  " << num_scalars << " scalar responses" << std::endl;
     }
-    TabularIO::open_file(scalar_data_stream, scalarDataFilename, 
+    TabularIO::open_file(scalar_data_stream, scalarDataFilename,
 			 context_message);
     TabularIO::read_header_tabular(scalar_data_stream, scalarDataFormat);
   }
 
-  if (!scalar_data_file && numConfigVars > 0) { 
+  if (!scalar_data_file && numConfigVars > 0) {
     // read all experiment config vars from new field data format files at once
     // TODO: have the user give a name for this file, since should be
-    // the same for all responses.  Read from foo.<exp_num>.config. 
+    // the same for all responses.  Read from foo.<exp_num>.config.
     //    String config_vars_basename("experiment");
     std::filesystem::path config_vars_basepath = dataPathPrefix / "experiment";
     try {
-      read_config_vars_multifile(config_vars_basepath.string(), numExperiments, 
+      read_config_vars_multifile(config_vars_basepath.string(), numExperiments,
           numConfigVars, allConfigVars);
     }
     catch(const std::runtime_error& e) {
@@ -422,7 +422,7 @@ void ExperimentData::load_data(const std::string& context_message,
 	abort_handler(IO_ERROR);
       }
       try {
-	allConfigVars[exp_index].read_tabular(scalar_data_stream, INACTIVE_VARS);
+	allConfigVars[exp_index]->read_tabular(scalar_data_stream, INACTIVE_VARS);
       }
       catch (const std::exception& e) {
 	// could catch TabularDataTruncated, but message would be the same
@@ -437,22 +437,22 @@ void ExperimentData::load_data(const std::string& context_message,
 
     // read one file per field response, resize, and populate the
     // experiment (values, sigma, coords)
-    load_experiment(exp_index, scalar_data_stream, num_field_sigma_matrices, 
-		    num_field_sigma_diagonals, num_field_sigma_scalars, 
+    load_experiment(exp_index, scalar_data_stream, num_field_sigma_matrices,
+		    num_field_sigma_diagonals, num_field_sigma_scalars,
 		    num_field_sigma_none, exp_resp);
 
     if (simulationSRD.field_lengths() != exp_resp.field_lengths() &&
 	!interpolateFlag) {
-      Cerr << "\nError: field lengths of experiment " << exp_index+1 
+      Cerr << "\nError: field lengths of experiment " << exp_index+1
 	   << " data:\n       " << exp_resp.field_lengths()
-	   << "\n       differ from simulation field lengths:"  
+	   << "\n       differ from simulation field lengths:"
 	   << simulationSRD.field_lengths() << "and 'interpolate' not enabled."
 	   << std::endl;
 	found_error = true;
     }
 
     if (outputLevel >= DEBUG_OUTPUT)
-      Cout << "Values for experiment " << exp_index + 1 << ": \n" 
+      Cout << "Values for experiment " << exp_index + 1 << ": \n"
 	   << exp_resp.function_values() << std::endl;
 
     allExperiments.push_back(exp_resp.copy());
@@ -467,7 +467,7 @@ void ExperimentData::load_data(const std::string& context_message,
     for (size_t i=0; i<numExperiments; ++i) {
       if (numConfigVars > 0) {
 	Cout << "  Experiment " << i+1 << " configuration variables:"<< "\n";
-	allConfigVars[i].write(Cout, INACTIVE_VARS);
+	allConfigVars[i]->write(Cout, INACTIVE_VARS);
       }
       Cout << "  Experiment " << i+1 << " data values:"<< "\n"
 	   << allExperiments[i].function_values() << '\n';
@@ -490,10 +490,10 @@ void ExperimentData::load_data(const std::string& context_message,
 /** Load an experiment from a mixture of legacy format data and field
     data format files */
 void ExperimentData::
-load_experiment(size_t exp_index, std::ifstream& scalar_data_stream, 
-		size_t num_field_sigma_matrices, 
+load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
+		size_t num_field_sigma_matrices,
 		size_t num_field_sigma_diagonals,
-		size_t num_field_sigma_scalars, 
+		size_t num_field_sigma_scalars,
 		size_t num_field_sigma_none, Response& exp_resp)
 {
   bool scalar_data_file = !scalarDataFilename.empty();
@@ -508,11 +508,11 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 
   // Since the field lengths aren't known until all reads are
   // complete, use temporary storage to read them all, then resize the
-  // Response object.  
+  // Response object.
   //
   // TODO: May want to have field lengths managed in Response instead
   // of SharedResponse and generate labels on the fly when needed.
-  
+
   // scalar or field values; the RealVectors for scalars will have
   // length 1; the length of RealVectors for fields will be determined
   // by the file read
@@ -545,7 +545,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
       scalar_data_stream >> std::ws;
       if ( scalar_data_stream.eof() ) {
         Cerr << "\nError: End of file '" << scalarDataFilename
-          << "' reached before reading " 
+          << "' reached before reading "
           << numExperiments << " sets of values."
           << std::endl;
         abort_handler(-1);
@@ -600,13 +600,13 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 
   std::vector<RealMatrix> sigma_matrices(num_field_sigma_matrices);
   // for fields we make diagonal covariance for these three types
-  std::vector<RealVector> sigma_diagonals(num_field_sigma_diagonals + 
-					  num_field_sigma_scalars + 
+  std::vector<RealVector> sigma_diagonals(num_field_sigma_diagonals +
+					  num_field_sigma_scalars +
 					  num_field_sigma_none);
   // indices for the entries in the above data structures
-  IntVector matrix_map_indices(num_field_sigma_matrices), 
-            diagonal_map_indices(num_field_sigma_diagonals + 
-				 num_field_sigma_scalars + 
+  IntVector matrix_map_indices(num_field_sigma_matrices),
+            diagonal_map_indices(num_field_sigma_diagonals +
+				 num_field_sigma_scalars +
 				 num_field_sigma_none);
 
 
@@ -636,7 +636,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
         throw std::runtime_error("Inconsistent lengths of field data and coordinates.");
       exp_resp.field_coords(exp_coords, field_index);
     }
-        
+
     if (!varianceTypes.empty()) {
        // read sigma 1, N (field_lengths[field_index]), or N^2 values
       RealMatrix working_cov_values;
@@ -648,7 +648,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 	  sigma_diagonals[count_sigma_diagonals].sizeUninitialized(field_lengths[field_index]);
 	  for( int i=0; i<field_lengths[field_index]; ++i )
 	    sigma_diagonals[count_sigma_diagonals](i) = 1.0;
-	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH 
+	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH
 	  count_no_sigmas++;
 	  break;
 
@@ -660,7 +660,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 	  sigma_diagonals[count_sigma_diagonals].sizeUninitialized(field_lengths[field_index]);
 	  for( int i=0; i<field_lengths[field_index]; ++i )
 	    sigma_diagonals[count_sigma_diagonals](i) = working_cov_values(0,0);
-	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH 
+	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH
 	  count_sigma_scalars++;
 	  break;
 
@@ -673,7 +673,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 	  sigma_diagonals[count_sigma_diagonals].sizeUninitialized(field_lengths[field_index]);
 	  for( int i=0; i<field_lengths[field_index]; ++i )
 	    sigma_diagonals[count_sigma_diagonals](i) = working_cov_values[0][i];
-	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH 
+	  diagonal_map_indices[count_sigma_diagonals++] = fn_index; // or should it be field_index? - RWH
 	  //sigma_diagonals[count_sigma_diagonals-1].print(Cout);
 	  break;
 
@@ -686,7 +686,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
           if( !is_matrix_symmetric(working_cov_values) )
             throw std::runtime_error("Covariance matrix from \""+field_base.string()+"\" is not symmetric.");
 	  sigma_matrices[count_sigma_matrices] = working_cov_values;
-	  matrix_map_indices[count_sigma_matrices++] = fn_index; // or should it be field_index? - RWH 
+	  matrix_map_indices[count_sigma_matrices++] = fn_index; // or should it be field_index? - RWH
 	  //sigma_matrices[count_sigma_matrices-1].print(Cout);
 	  break;
 	}
@@ -697,7 +697,7 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
     throw std::runtime_error("Mismatch between specified and actual fields with no sigma provided.");
   if( count_sigma_scalars != num_field_sigma_scalars )
     throw std::runtime_error("Mismatch between specified and actual sigma scalars.");
-  if( count_sigma_diagonals != (num_field_sigma_diagonals + 
+  if( count_sigma_diagonals != (num_field_sigma_diagonals +
 				num_field_sigma_scalars + num_field_sigma_none) )
     throw std::runtime_error("Mismatch between specified and actual sigma diagonals.");
   if( count_sigma_matrices != num_field_sigma_matrices )
@@ -716,12 +716,12 @@ load_experiment(size_t exp_index, std::ifstream& scalar_data_stream,
 
   for (size_t field_ind = 0; field_ind < num_fields; ++field_ind)
     exp_resp.field_values(exp_values[num_scalars + field_ind], field_ind);
- 
+
   //Cout << "Sigma scalars " << sigma_scalars << "\n";
   //Cout << "Scalar map indices" << scalar_map_indices << "\n";
 
   exp_resp.set_full_covariance(sigma_matrices, sigma_diagonals, sigma_scalars,
-        		       matrix_map_indices, diagonal_map_indices, 
+        		       matrix_map_indices, diagonal_map_indices,
         		       scalar_map_indices);
 
 }
@@ -747,16 +747,16 @@ std::vector<RealVector> ExperimentData::config_vars_as_real() const
 {
   std::vector<RealVector> all_config_vars_real;
   for (const auto& config_vars : allConfigVars) {
-    size_t cv = config_vars.icv(), div = config_vars.idiv(),
-      drv = config_vars.idrv(), total_config_vars = cv + div + drv;
+    size_t cv = config_vars->icv(), div = config_vars->idiv(),
+      drv = config_vars->idrv(), total_config_vars = cv + div + drv;
 
     RealVector real_config_vars(total_config_vars);
 
-    copy_data_partial(config_vars.inactive_continuous_variables(),
+    copy_data_partial(config_vars->inactive_continuous_variables(),
 		      real_config_vars, 0);
-    merge_data_partial(config_vars.inactive_discrete_int_variables(),
+    merge_data_partial(config_vars->inactive_discrete_int_variables(),
 		       real_config_vars, cv);
-    copy_data_partial(config_vars.inactive_discrete_real_variables(),
+    copy_data_partial(config_vars->inactive_discrete_real_variables(),
 		      real_config_vars, cv + div);
 
     all_config_vars_real.push_back(real_config_vars);
@@ -801,28 +801,28 @@ fill_primary_function_labels(StringArray& expanded_labels) const
 
 
 RealVector ExperimentData::
-residuals_view(const RealVector& residuals, size_t experiment) const 
+residuals_view(const RealVector& residuals, size_t experiment) const
 {
   int exp_offset = expOffsets[experiment];
   RealVector exp_resid(Teuchos::View, residuals.values()+exp_offset,
 		       experimentLengths[experiment]);
   return exp_resid;
 }
-  
+
 /// Return a view (to allowing updaing in place) of the gradients associated
 /// with a given experiment, from a matrix contaning gradients from
 /// all experiments
 RealMatrix ExperimentData::
-gradients_view(const RealMatrix &gradients, size_t experiment) const 
+gradients_view(const RealMatrix &gradients, size_t experiment) const
 {
   int exp_offset = expOffsets[experiment];
   RealMatrix exp_grads(Teuchos::View, gradients, gradients.numRows(),
 		       experimentLengths[experiment], 0, exp_offset );
   return exp_grads;
 }
-  
+
 /// Return a view (to allowing updaing in place) of the hessians associated
-/// with a given experiment, from an array contaning the hessians from 
+/// with a given experiment, from an array contaning the hessians from
 /// all experiments
 RealSymMatrixArray ExperimentData::
 hessians_view(const RealSymMatrixArray &hessians, size_t experiment) const {
@@ -844,7 +844,7 @@ apply_covariance(const RealVector& residuals, size_t experiment) const
   RealVector exp_resid = residuals_view( residuals, experiment );
   if ( variance_active() )
     return(allExperiments[experiment].apply_covariance(exp_resid));
-  else 
+  else
     return exp_resid.dot( exp_resid );
 }
 
@@ -852,12 +852,12 @@ apply_covariance(const RealVector& residuals, size_t experiment) const
 // inactive, but if they did, could undesireably resize the outbound
 // object.
 void ExperimentData::
-apply_covariance_inv_sqrt(const RealVector& residuals, size_t experiment, 
+apply_covariance_inv_sqrt(const RealVector& residuals, size_t experiment,
 			  RealVector& weighted_residuals) const
 {
   RealVector exp_resid = residuals_view( residuals, experiment );
-  if ( variance_active() ) 
-    allExperiments[experiment].apply_covariance_inv_sqrt(exp_resid, 
+  if ( variance_active() )
+    allExperiments[experiment].apply_covariance_inv_sqrt(exp_resid,
 							 weighted_residuals);
   else{
     // Return a deep copy
@@ -870,12 +870,12 @@ apply_covariance_inv_sqrt(const RealVector& residuals, size_t experiment,
 // inactive, but if they did, could undesireably resize the outbound
 // object.
 void ExperimentData::
-apply_covariance_inv_sqrt(const RealMatrix& gradients, size_t experiment, 
+apply_covariance_inv_sqrt(const RealMatrix& gradients, size_t experiment,
 			  RealMatrix& weighted_gradients) const
 {
   RealMatrix exp_grads = gradients_view( gradients, experiment );
-  if ( variance_active() ) 
-    allExperiments[experiment].apply_covariance_inv_sqrt(exp_grads, 
+  if ( variance_active() )
+    allExperiments[experiment].apply_covariance_inv_sqrt(exp_grads,
 							 weighted_gradients);
   else{
     // Return a deep copy
@@ -893,8 +893,8 @@ apply_covariance_inv_sqrt(const RealSymMatrixArray& hessians, size_t experiment,
 			  RealSymMatrixArray& weighted_hessians) const
 {
   RealSymMatrixArray exp_hessians = hessians_view( hessians, experiment );
-  if ( variance_active() ) 
-    allExperiments[experiment].apply_covariance_inv_sqrt(exp_hessians, 
+  if ( variance_active() )
+    allExperiments[experiment].apply_covariance_inv_sqrt(exp_hessians,
 							 weighted_hessians);
   else{
     // Return a deep copy
@@ -903,12 +903,12 @@ apply_covariance_inv_sqrt(const RealSymMatrixArray& hessians, size_t experiment,
     if ( !exp_hessians.empty() ){
       for (size_t i=0; i<num_hess; ++i)
 	if (exp_hessians[i].numRows()) // else leave exp_hessians[i] empty
-	  weighted_hessians[i] = RealSymMatrix(Teuchos::Copy, 
+	  weighted_hessians[i] = RealSymMatrix(Teuchos::Copy,
 					       exp_hessians[i],
 					       exp_hessians[i].numRows());
     }
   }
-  
+
 }
 
 void ExperimentData::apply_simulation_error(const RealVector& simulation_error,
@@ -944,7 +944,7 @@ void ExperimentData::cov_as_correlation(RealSymMatrixArray& corr_matrices) const
 {
   corr_matrices.resize(numExperiments);
   for (size_t exp_ind=0; exp_ind<numExperiments; ++exp_ind) {
-    const ExperimentCovariance& exp_cov = 
+    const ExperimentCovariance& exp_cov =
       allExperiments[exp_ind].experiment_covariance();
     exp_cov.as_correlation(corr_matrices[exp_ind]);
   }
@@ -952,7 +952,7 @@ void ExperimentData::cov_as_correlation(RealSymMatrixArray& corr_matrices) const
 
 void ExperimentData::covariance(int exp_ind, RealSymMatrix& cov_mat) const
 {
-  const ExperimentCovariance& exp_cov = 
+  const ExperimentCovariance& exp_cov =
     allExperiments[exp_ind].experiment_covariance();
   exp_cov.dense_covariance(cov_mat);
 }
@@ -1002,8 +1002,8 @@ form_residuals(const Response& sim_resp, const size_t curr_exp,
 /** This assumes the souce gradient/Hessian are size less or equal to
     the destination response, and that the leading part is to be populated. */
 void ExperimentData::
-form_residuals(const Response& sim_resp, size_t exp_ind, 
-	       const ShortArray &total_asv, size_t exp_offset, 
+form_residuals(const Response& sim_resp, size_t exp_ind,
+	       const ShortArray &total_asv, size_t exp_offset,
 	       Response &residual_resp ) const
 {
   // size of the residuals for this one experiment
@@ -1050,7 +1050,7 @@ form_residuals(const Response& sim_resp, size_t exp_ind,
       }
     }
 
-  } else {   
+  } else {
 
     for (size_t i=0; i<num_scalar_primary(); i++) {
       exp_residuals[i] = sim_fns[i] - allExperiments[exp_ind].function_value(i);
@@ -1058,7 +1058,7 @@ form_residuals(const Response& sim_resp, size_t exp_ind,
       // populated, so added:
       if (asv & 2) {
 	size_t num_sm_cv = sim_grads.numRows();
-	RealVector resid_grad = 
+	RealVector resid_grad =
 	  residual_resp.function_gradient_view(exp_offset+i);
 	resid_grad = 0.0;
 	for (size_t j=0; j<num_sm_cv; ++j)
@@ -1066,7 +1066,7 @@ form_residuals(const Response& sim_resp, size_t exp_ind,
       }
       if (asv & 4) {
 	size_t num_sm_cv = sim_hessians[i].numRows();
-	RealSymMatrix resid_hess = 
+	RealSymMatrix resid_hess =
 	  residual_resp.function_hessian_view(exp_offset+i);
 	resid_hess = 0.0;
 	for (size_t j=0; j<num_sm_cv; ++j)
@@ -1079,15 +1079,15 @@ form_residuals(const Response& sim_resp, size_t exp_ind,
     // interpolate the simulation data onto the coordinates of the experiment
     // data, populating functions, gradients, Hessians
 
-    // I think residuals are stored in continguous order, 
+    // I think residuals are stored in continguous order,
     // [exp1(scalars,fields),...,exp_n(scalars,fields)
     // if so need to pass exp_offset to interpolate function above
-    // and inside that function set offset =  exp_offset and 
+    // and inside that function set offset =  exp_offset and
     // then increment in usual way
     interpolate_simulation_data(sim_resp, exp_ind, total_asv, exp_offset,
 				residual_resp);
 
-    if (outputLevel >= DEBUG_OUTPUT) 
+    if (outputLevel >= DEBUG_OUTPUT)
       Cout << "interp values" << exp_residuals << '\n';
 
     if (asv & 1) {
@@ -1099,7 +1099,7 @@ form_residuals(const Response& sim_resp, size_t exp_ind,
 	for (size_t j=0; j<num_field_fns; j++, cntr++)
 	  exp_residuals[cntr] -= field_data_view(i,exp_ind)[j];
       }
-      if (outputLevel >= DEBUG_OUTPUT) 
+      if (outputLevel >= DEBUG_OUTPUT)
 	Cout << "residuals in exp space" << exp_residuals << '\n';
     }
   }
@@ -1112,25 +1112,25 @@ interpolate_simulation_data(const Response &sim_resp, size_t exp_ind,
 {
   size_t offset = exp_offset + num_scalar_primary();
   IntVector field_lens = field_lengths(exp_ind);
-  for (size_t field_num=0; field_num<num_fields(); field_num++){ 
+  for (size_t field_num=0; field_num<num_fields(); field_num++){
     RealMatrix exp_coords = field_coords_view(field_num,exp_ind);
-    interpolate_simulation_field_data( sim_resp, exp_coords, field_num, 
+    interpolate_simulation_field_data( sim_resp, exp_coords, field_num,
 				       total_asv[exp_ind],
 				       offset, interp_resp );
-    offset += field_lens[field_num]; 
+    offset += field_lens[field_num];
   }
 }
 
 
 // BMA TODO: Make this call robust to zero and single experiment cases
 ShortArray ExperimentData::
-determine_active_request(const Response& resid_resp) const 
+determine_active_request(const Response& resid_resp) const
 {
   ShortArray total_asv( numExperiments );
 
   // can't apply matrix-valued errors due to possibly incomplete
   // dataset when active set vector is in use (missing residuals)
-  bool interogate_field_data = 
+  bool interogate_field_data =
     variance_type_active(MATRIX_SIGMA) || interpolate_flag();
 
   IntVector experiment_lengths;
@@ -1140,8 +1140,8 @@ determine_active_request(const Response& resid_resp) const
   size_t calib_term_ind = 0; // index into the total set of calibration terms
   for (size_t exp_ind = 0; exp_ind < numExperiments; ++exp_ind){
     // total length this exper
-    size_t num_fns_exp = experiment_lengths[exp_ind]; 
-     
+    size_t num_fns_exp = experiment_lengths[exp_ind];
+
     // Within a field group, cannot have matrix (off-diagonal)
     // covariance and non-uniform ASV
     //
@@ -1169,12 +1169,12 @@ determine_active_request(const Response& resid_resp) const
 	  if (asv[field_start + fn_ind] & 2) ++asv_2;
 	  if (asv[field_start + fn_ind] & 4) ++asv_4;
 	}
-	  
+
 	// with matrix covariance, each of fn, grad, Hess must have all
 	// same asv (either none or all) (within a field response group)
 	if ( (asv_1 != 0 && asv_1 != num_fns_field) ||
 	     (asv_2 != 0 && asv_2 != num_fns_field) ||
-	     (asv_4 != 0 && asv_4 != num_fns_field)) {  
+	     (asv_4 != 0 && asv_4 != num_fns_field)) {
 	  Cerr << "\nError: matrix form of data error covariance cannot be "
 	       << "used with non-uniform\n       active set vector; consider "
 	       << "disabling active set vector or specifying no\n      , "
@@ -1198,20 +1198,20 @@ determine_active_request(const Response& resid_resp) const
 }
 
 void ExperimentData::
-scale_residuals(const Response& residual_response, 
+scale_residuals(const Response& residual_response,
 		RealVector& weighted_resid) const {
 
   ShortArray total_asv = determine_active_request(residual_response);
 
   for (size_t exp_ind = 0; exp_ind < numExperiments; ++exp_ind) {
 
-    // apply noise covariance to the residuals for this experiment 
+    // apply noise covariance to the residuals for this experiment
     // and store in correct place in weighted_residual
     if (outputLevel >= DEBUG_OUTPUT && total_asv[exp_ind] > 0)
-      Cout << "Calibration: weighting residuals for experiment " 
-	   << exp_ind + 1 << " with inverse of specified\nerror covariance." 
+      Cout << "Calibration: weighting residuals for experiment "
+	   << exp_ind + 1 << " with inverse of specified\nerror covariance."
 	   << std::endl;
-       
+
     // apply cov_inv_sqrt to the residual vector
     if (total_asv[exp_ind] & 1) {
       // BMA: not sure why View didn't work (was disconnected):
@@ -1228,7 +1228,7 @@ scale_residuals(const Response& residual_response,
 }
 
 
-void ExperimentData::scale_residuals(Response& residual_response) const 
+void ExperimentData::scale_residuals(Response& residual_response) const
 {
   ShortArray total_asv = determine_active_request(residual_response);
 
@@ -1238,22 +1238,22 @@ void ExperimentData::scale_residuals(Response& residual_response) const
   size_t calib_term_ind = 0; // index into the total set of calibration terms
   for (size_t exp_ind = 0; exp_ind < numExperiments; ++exp_ind){
     // total residuals in this exper
-    size_t num_fns_exp = experiment_lengths[exp_ind]; 
-    
-    // apply noise covariance to the residuals for this experiment 
+    size_t num_fns_exp = experiment_lengths[exp_ind];
+
+    // apply noise covariance to the residuals for this experiment
     // and store in correct place in residual_response
     if (outputLevel >= DEBUG_OUTPUT && total_asv[exp_ind] > 0)
-      Cout << "Calibration: weighting residuals for experiment " 
-	   << exp_ind + 1 << " with inverse of\n specified error covariance." 
+      Cout << "Calibration: weighting residuals for experiment "
+	   << exp_ind + 1 << " with inverse of\n specified error covariance."
 	   << std::endl;
-       
+
     // apply cov_inv_sqrt to the residual vector
     RealVector weighted_resid;
     if (total_asv[exp_ind] & 1)
       apply_covariance_inv_sqrt(residual_response.function_values(),
 				exp_ind, weighted_resid);
     else
-      weighted_resid = 
+      weighted_resid =
 	residuals_view(residual_response.function_values(), exp_ind);
 
     // apply cov_inv_sqrt to each row of gradient matrix
@@ -1263,19 +1263,19 @@ void ExperimentData::scale_residuals(Response& residual_response) const
 				exp_ind, weighted_grad);
     }
     else
-      weighted_grad = 
+      weighted_grad =
 	gradients_view(residual_response.function_gradients(), exp_ind);
 
     // apply cov_inv_sqrt to non-contiguous Hessian matrices
     RealSymMatrixArray weighted_hess;
     if (total_asv[exp_ind] & 4)
-      apply_covariance_inv_sqrt(residual_response.function_hessians(), 
+      apply_covariance_inv_sqrt(residual_response.function_hessians(),
 				exp_ind, weighted_hess);
     else
-      weighted_hess = hessians_view(residual_response.function_hessians(), 
+      weighted_hess = hessians_view(residual_response.function_hessians(),
 				    exp_ind);
 
-    copy_field_data(weighted_resid, weighted_grad, weighted_hess, 
+    copy_field_data(weighted_resid, weighted_grad, weighted_hess,
 		    calib_term_ind, num_fns_exp, residual_response);
 
     calib_term_ind += num_fns_exp;
@@ -1303,7 +1303,7 @@ recover_model(size_t num_pri_fns, RealVector& best_fns) const
 }
 
 void ExperimentData::
-build_gradient_of_sum_square_residuals( const Response& resp, 
+build_gradient_of_sum_square_residuals( const Response& resp,
 					const ShortArray& asrv,
 					RealVector &ssr_gradient )
 {
@@ -1314,24 +1314,24 @@ build_gradient_of_sum_square_residuals( const Response& resp,
   //size_t residual_resp_offset = 0;
   for (exp_ind = 0; exp_ind < numExperiments; ++exp_ind)
     // adds to ssr_gradient for each experiment
-    build_gradient_of_sum_square_residuals_from_response( resp, asrv, exp_ind, 
+    build_gradient_of_sum_square_residuals_from_response( resp, asrv, exp_ind,
 							  ssr_gradient );
 }
 
 void ExperimentData::
-build_gradient_of_sum_square_residuals_from_response( const Response& resp, 
+build_gradient_of_sum_square_residuals_from_response( const Response& resp,
 						      const ShortArray& asrv,
 						      int exp_ind,
 						      RealVector &ssr_gradient)
 {
   RealVector scaled_residuals = residuals_view(resp.function_values(), exp_ind);
-  RealMatrix scaled_gradients = 
+  RealMatrix scaled_gradients =
     gradients_view(resp.function_gradients(), exp_ind);
 
   /*scaled_residuals.print(std::cout);
   scaled_gradients.print(std::cout);*/
 
-  build_gradient_of_sum_square_residuals_from_function_data( scaled_gradients, 
+  build_gradient_of_sum_square_residuals_from_function_data( scaled_gradients,
 							     scaled_residuals,
 							     ssr_gradient,
 							     asrv);
@@ -1360,7 +1360,7 @@ build_gradient_of_sum_square_residuals_from_function_data(
 }
 
 void ExperimentData::
-build_hessian_of_sum_square_residuals( const Response& resp, 
+build_hessian_of_sum_square_residuals( const Response& resp,
 				       const ShortArray& asrv,
 				       RealSymMatrix &ssr_hessian )
 {
@@ -1371,20 +1371,20 @@ build_hessian_of_sum_square_residuals( const Response& resp,
   //size_t residual_resp_offset = 0;
   for (exp_ind = 0; exp_ind < numExperiments; ++exp_ind)
     // adds to ssr_hessian for each experiment
-    build_hessian_of_sum_square_residuals_from_response( resp, asrv, exp_ind, 
+    build_hessian_of_sum_square_residuals_from_response( resp, asrv, exp_ind,
 							 ssr_hessian );
 }
 
 void ExperimentData::
-build_hessian_of_sum_square_residuals_from_response( const Response& resp, 
+build_hessian_of_sum_square_residuals_from_response( const Response& resp,
 						     const ShortArray& asrv,
 						     int exp_ind,
 						     RealSymMatrix &ssr_hessian)
 {
   RealVector scaled_residuals = residuals_view(resp.function_values(), exp_ind );
-  RealMatrix scaled_gradients = 
+  RealMatrix scaled_gradients =
     gradients_view(resp.function_gradients(), exp_ind );
-  RealSymMatrixArray scaled_hessians = 
+  RealSymMatrixArray scaled_hessians =
     hessians_view(resp.function_hessians(), exp_ind );
 
   /*scaled_residuals.print(std::cout);
@@ -1393,8 +1393,8 @@ build_hessian_of_sum_square_residuals_from_response( const Response& resp,
   for (size_t j=0;j<scaled_hessians.size();j++)
   scaled_hessians[j].print(std::cout);*/
 
-  build_hessian_of_sum_square_residuals_from_function_data( scaled_hessians, 
-							    scaled_gradients, 
+  build_hessian_of_sum_square_residuals_from_function_data( scaled_hessians,
+							    scaled_gradients,
 							    scaled_residuals,
 							    ssr_hessian,
 							    asrv);
@@ -1402,7 +1402,7 @@ build_hessian_of_sum_square_residuals_from_response( const Response& resp,
 
 void ExperimentData::
 build_hessian_of_sum_square_residuals_from_function_data(
-		 const RealSymMatrixArray &func_hessians, 
+		 const RealSymMatrixArray &func_hessians,
 		 const RealMatrix &func_gradients,
                  const RealVector &residuals,
 		 RealSymMatrix &ssr_hessian,
@@ -1421,7 +1421,7 @@ build_hessian_of_sum_square_residuals_from_function_data(
 	if ( (asrv_i & 5) == 5 ) hess_jk += residuals[i]*func_hessians[i](j,k);
       }
       // we adopt convention and compute hessian of sum square residuals
-      // multiplied by 1/2 e.g. r'r/2. Thus we do not need following 
+      // multiplied by 1/2 e.g. r'r/2. Thus we do not need following
       // multiplication
       //hess_jk *= 2.;
     }
@@ -1453,7 +1453,7 @@ scale_residuals(const RealVector& multipliers, unsigned short multiplier_mode,
     Real fn_scale = 1.0/sqrt(multipliers[0]);
     Real grad_scale = -0.5/multipliers[0];
     Real hess_scale = 0.75*std::pow(multipliers[0], -2.0);
- 
+
     for (size_t i=0; i<total_resid; ++i) {
 
       if (asv[i] & 1) {
@@ -1513,7 +1513,7 @@ scale_residuals(const RealVector& multipliers, unsigned short multiplier_mode,
 	// only 1 multiplier can affect a given residual
 	fn_grad[num_calib_params + mult_ind] = grad_scale * fn_value;
       }
-      
+
       if (asv[i] & 4) {
 	const Real& fn_value = residual_response.function_value(i);
 	const RealVector fn_grad = residual_response.function_gradient_view(i);
@@ -1525,7 +1525,7 @@ scale_residuals(const RealVector& multipliers, unsigned short multiplier_mode,
 	  fn_hess(j, num_calib_params + mult_ind) = grad_scale * fn_grad[j];
 	  fn_hess(num_calib_params + mult_ind, j) = grad_scale * fn_grad[j];
 	}
-	fn_hess(num_calib_params + mult_ind, num_calib_params + mult_ind) = 
+	fn_hess(num_calib_params + mult_ind, num_calib_params + mult_ind) =
 	  hess_scale * fn_value;
       }
     }
@@ -1544,15 +1544,15 @@ scale_residuals(const RealVector& multipliers, unsigned short multiplier_mode,
 /** Determinant of the total covariance used in inference, which has
     blocks mult_i * I * Cov_i. */
 Real ExperimentData::
-cov_determinant(const RealVector& multipliers, 
+cov_determinant(const RealVector& multipliers,
                 unsigned short multiplier_mode) const
 {
   // initialize with product of experiment covariance determinants
-  Real det = covarianceDeterminant; 
+  Real det = covarianceDeterminant;
   size_t total_resid = num_total_exppoints();
 
   switch (multiplier_mode) {
-    
+
   case CALIBRATE_NONE:
     // no-op: multiplier is 1.0
     break;
@@ -1561,12 +1561,12 @@ cov_determinant(const RealVector& multipliers,
     assert(multipliers.length() == 1);
     det *= std::pow(multipliers[0], (double)total_resid);
     break;
-    
+
   case CALIBRATE_PER_EXPER: case CALIBRATE_PER_RESP: case CALIBRATE_BOTH: {
     RealVector expand_mults;
     generate_multipliers(multipliers, multiplier_mode, expand_mults);
-    // for each experiment, add contribution from mult: det(mult_i*I*Cov_i) 
-    // Don't need to exponentiate to block size as we're multiplying det by 
+    // for each experiment, add contribution from mult: det(mult_i*I*Cov_i)
+    // Don't need to exponentiate to block size as we're multiplying det by
     // each multiplier individiually
     for (size_t resid_ind = 0; resid_ind < total_resid; ++resid_ind)
       det *= expand_mults[resid_ind];
@@ -1587,15 +1587,15 @@ cov_determinant(const RealVector& multipliers,
 /** Determinant of half the log of total covariance used in inference,
     which has blocks mult_i * I * Cov_i. */
 Real ExperimentData::
-half_log_cov_determinant(const RealVector& multipliers, 
+half_log_cov_determinant(const RealVector& multipliers,
 			 unsigned short multiplier_mode) const
 {
   // initialize with sum of experiment covariance log determinants
-  Real log_det = logCovarianceDeterminant; 
+  Real log_det = logCovarianceDeterminant;
   size_t total_resid = num_total_exppoints();
 
   switch (multiplier_mode) {
-    
+
   case CALIBRATE_NONE:
     // no-op: multiplier is 1.0
     break;
@@ -1604,7 +1604,7 @@ half_log_cov_determinant(const RealVector& multipliers,
     assert(multipliers.length() == 1);
     log_det += std::log(multipliers[0]) * (double)total_resid;
     break;
-    
+
   case CALIBRATE_PER_EXPER: case CALIBRATE_PER_RESP: case CALIBRATE_BOTH: {
     RealVector expand_mults;
     generate_multipliers(multipliers, multiplier_mode, expand_mults);
@@ -1631,7 +1631,7 @@ half_log_cov_determinant(const RealVector& multipliers,
     w.r.t. mults.  Since this is the only use case, we include the 0.5
     factor and perform an update in-place. */
 void ExperimentData::
-half_log_cov_det_gradient(const RealVector& multipliers, 
+half_log_cov_det_gradient(const RealVector& multipliers,
 			  unsigned short multiplier_mode, size_t hyper_offset,
 			  RealVector& gradient) const
 {
@@ -1645,8 +1645,8 @@ half_log_cov_det_gradient(const RealVector& multipliers,
     // This multiplier affects all functions
     assert(multipliers.length() == 1);
     Real total_resid = (Real) num_total_exppoints();
-    gradient[hyper_offset] += 
-      total_resid / multipliers[0] / 2.0;   
+    gradient[hyper_offset] +=
+      total_resid / multipliers[0] / 2.0;
     break;
   }
 
@@ -1654,11 +1654,11 @@ half_log_cov_det_gradient(const RealVector& multipliers,
     SizetArray resid_per_mult = residuals_per_multiplier(multiplier_mode);
     assert(multipliers.length() == resid_per_mult.size());
     for (size_t i=0; i<multipliers.length(); ++i)
-      gradient[hyper_offset + i] += 
-	((Real) resid_per_mult[i]) / multipliers[i] / 2.0; 
+      gradient[hyper_offset + i] +=
+	((Real) resid_per_mult[i]) / multipliers[i] / 2.0;
     break;
   }
- 
+
   }
 
 }
@@ -1666,9 +1666,9 @@ half_log_cov_det_gradient(const RealVector& multipliers,
 // BMA Reviewed
 /** Compute the gradient of scalar f(m) log(det(mult*Cov)) w.r.t. mults */
 void ExperimentData::
-half_log_cov_det_hessian(const RealVector& multipliers, 
+half_log_cov_det_hessian(const RealVector& multipliers,
 			 unsigned short multiplier_mode, size_t hyper_offset,
-			 RealSymMatrix& hessian) const 
+			 RealSymMatrix& hessian) const
 {
   switch (multiplier_mode) {
 
@@ -1680,8 +1680,8 @@ half_log_cov_det_hessian(const RealVector& multipliers,
     // This multiplier affects all functions
     assert(multipliers.length() == 1);
     Real total_resid = (Real) num_total_exppoints();
-    hessian(hyper_offset, hyper_offset) += 
-      -total_resid / multipliers[0] / multipliers[0] / 2.0;   
+    hessian(hyper_offset, hyper_offset) +=
+      -total_resid / multipliers[0] / multipliers[0] / 2.0;
     break;
   }
 
@@ -1689,11 +1689,11 @@ half_log_cov_det_hessian(const RealVector& multipliers,
     SizetArray resid_per_mult = residuals_per_multiplier(multiplier_mode);
     assert(multipliers.length() == resid_per_mult.size());
     for (size_t i =0; i<multipliers.length(); ++i)
-      hessian(hyper_offset, hyper_offset) += 
-	-((Real) resid_per_mult[i]) / multipliers[i] / multipliers[i] / 2.0;   
+      hessian(hyper_offset, hyper_offset) +=
+	-((Real) resid_per_mult[i]) / multipliers[i] / multipliers[i] / 2.0;
     break;
   }
- 
+
   }
 }
 
@@ -1705,7 +1705,7 @@ residuals_per_multiplier(unsigned short multiplier_mode) const
 {
   SizetArray resid_per_mult;
   switch (multiplier_mode) {
-    
+
   case CALIBRATE_PER_EXPER: {
     resid_per_mult.resize(numExperiments, 0);
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
@@ -1722,7 +1722,7 @@ residuals_per_multiplier(unsigned short multiplier_mode) const
     // iterate scalar responses, then fields
     for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
       resid_per_mult[s_ind] += numExperiments;
-    
+
     // each experiment can have different field lengths
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
       const IntVector& field_lens = allExperiments[exp_ind].field_lengths();
@@ -1738,17 +1738,17 @@ residuals_per_multiplier(unsigned short multiplier_mode) const
     size_t multiplier_offset = 0;
     resid_per_mult.resize(numExperiments*simulationSRD.num_response_groups(), 0);
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
-    
+
       // iterate scalar responses, then fields
       for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
         resid_per_mult[multiplier_offset++] = 1;
-      
+
       // each experiment can have different field lengths
       const IntVector& field_lens = allExperiments[exp_ind].field_lengths();
       for (size_t f_ind  = 0; f_ind < num_fields; ++f_ind) {
 	resid_per_mult[multiplier_offset++] = field_lens[f_ind];
       }
-    }	       
+    }
     break;
   }
 
@@ -1765,9 +1765,9 @@ void ExperimentData::generate_multipliers(const RealVector& multipliers,
 {
   // in most cases, we won't call this function for NONE or ONE cases
   expanded_multipliers.resize(num_total_exppoints());
-  
+
   switch (multiplier_mode) {
-    
+
   case CALIBRATE_NONE:
     expanded_multipliers = 1.0;
     break;
@@ -1794,11 +1794,11 @@ void ExperimentData::generate_multipliers(const RealVector& multipliers,
     size_t num_fields = simulationSRD.num_field_response_groups();
     size_t resid_offset = 0;
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
-      
+
       // each response has a different multiplier, but they don't
       // differ across experiments
       size_t multiplier_offset = 0;
-      
+
       // iterate scalar responses, then fields
       for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
         expanded_multipliers[resid_offset++] = multipliers[multiplier_offset++];
@@ -1816,19 +1816,19 @@ void ExperimentData::generate_multipliers(const RealVector& multipliers,
   }
 
   case CALIBRATE_BOTH: {
-    assert(multipliers.length() == 
+    assert(multipliers.length() ==
            numExperiments*simulationSRD.num_response_groups());
     size_t num_scalar = simulationSRD.num_scalar_primary();
     size_t num_fields = simulationSRD.num_field_response_groups();
     size_t resid_offset = 0, multiplier_offset = 0;
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
-    
+
       // don't reset the multiplier_offset; each exp, each resp has its own
 
       // iterate scalar responses, then fields
       for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
         expanded_multipliers[resid_offset++] = multipliers[multiplier_offset++];
-      
+
       // each experiment can have different field lengths
       const IntVector& field_lens = allExperiments[exp_ind].field_lengths();
       for (size_t f_ind  = 0; f_ind < num_fields; ++f_ind) {
@@ -1837,16 +1837,16 @@ void ExperimentData::generate_multipliers(const RealVector& multipliers,
         // only increment per-top-level response (each field has different mult)
         ++multiplier_offset;
       }
-    }	       
+    }
     break;
   }
-    
+
   default:
     // unknown mode
     Cerr << "\nError: unknown multiplier mode in generate_multipliers().\n";
     abort_handler(-1);
     break;
-      
+
   } // switch
 
 }
@@ -1858,9 +1858,9 @@ void ExperimentData::resid2mult_map(unsigned short multiplier_mode,
 {
   // in most cases, we won't call this function for NONE or ONE cases
   resid2mult_indices.resize(num_total_exppoints());
-  
+
   switch (multiplier_mode) {
-    
+
   case CALIBRATE_NONE:
     Cerr << "\nError: cannot generate map for zero multipliers.\n";
     abort_handler(-1);
@@ -1885,11 +1885,11 @@ void ExperimentData::resid2mult_map(unsigned short multiplier_mode,
     size_t num_fields = simulationSRD.num_field_response_groups();
     size_t resid_offset = 0;
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
-      
+
       // each response has a different multiplier, but they don't
       // differ across experiments
       size_t multiplier_offset = 0;
-      
+
       // iterate scalar responses, then fields
       for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
         resid2mult_indices[resid_offset++] = multiplier_offset++;
@@ -1911,13 +1911,13 @@ void ExperimentData::resid2mult_map(unsigned short multiplier_mode,
     size_t num_fields = simulationSRD.num_field_response_groups();
     size_t resid_offset = 0, multiplier_offset = 0;
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) {
-    
+
       // don't reset the multiplier_offset; each exp, each resp has its own
 
       // iterate scalar responses, then fields
       for (size_t s_ind  = 0; s_ind < num_scalar; ++s_ind)
         resid2mult_indices[resid_offset++] = multiplier_offset++;
-      
+
       // each experiment can have different field lengths
       const IntVector& field_lens = allExperiments[exp_ind].field_lengths();
       for (size_t f_ind  = 0; f_ind < num_fields; ++f_ind) {
@@ -1926,16 +1926,16 @@ void ExperimentData::resid2mult_map(unsigned short multiplier_mode,
         // only increment per-top-level response (each field has different mult)
         ++multiplier_offset;
       }
-    }	       
+    }
     break;
   }
-    
+
   default:
     // unknown mode
     Cerr << "\nError: unknown multiplier mode in generate_multipliers().\n";
     abort_handler(-1);
     break;
-      
+
   } // switch
 
 }
@@ -1951,20 +1951,20 @@ hyperparam_labels(unsigned short multiplier_mode) const
 
   case CALIBRATE_NONE:
     break;
-    
+
   case CALIBRATE_ONE:
     hp_labels.push_back(cm_prefix);
     break;
 
   case CALIBRATE_PER_EXPER:
-    for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind) 
+    for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind)
       hp_labels.
 	push_back(cm_prefix + "Exp" + std::to_string(exp_ind+1));
     break;
-	
+
     // BMA TODO: Could use response labels here...
   case CALIBRATE_PER_RESP: {
-    size_t num_resp = simulationSRD.num_scalar_primary() + 
+    size_t num_resp = simulationSRD.num_scalar_primary() +
       simulationSRD.num_field_response_groups();
     for (size_t resp_ind=0; resp_ind < num_resp; ++resp_ind)
       hp_labels.
@@ -1973,7 +1973,7 @@ hyperparam_labels(unsigned short multiplier_mode) const
   }
 
   case CALIBRATE_BOTH: {
-    size_t num_resp = simulationSRD.num_scalar_primary() + 
+    size_t num_resp = simulationSRD.num_scalar_primary() +
       simulationSRD.num_field_response_groups();
     for (size_t exp_ind=0; exp_ind < numExperiments; ++exp_ind)
       for (size_t resp_ind=0; resp_ind < num_resp; ++resp_ind)
@@ -1987,7 +1987,7 @@ hyperparam_labels(unsigned short multiplier_mode) const
     Cerr << "\nError: unkown multiplier mode in hyperparam_labels().\n";
     abort_handler(-1);
 
-  }  
+  }
 
   return hp_labels;
 

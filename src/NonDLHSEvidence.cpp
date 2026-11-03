@@ -31,10 +31,10 @@ void NonDLHSEvidence::initialize()
 
 void NonDLHSEvidence::post_process_samples()
 {
-  // Construct a surrogate based on a set of LHS samples, and evaluate that 
-  // sample a large number of times (default: 1 million) to sufficiently 
+  // Construct a surrogate based on a set of LHS samples, and evaluate that
+  // sample a large number of times (default: 1 million) to sufficiently
   // populate the belief intervals
-  // Use the sample set generated above to determine the maximum and minimum 
+  // Use the sample set generated above to determine the maximum and minimum
   // of each function within each input interval combination
 
   const RealMatrix&     all_samples   = lhsSampler->all_samples();
@@ -47,7 +47,7 @@ void NonDLHSEvidence::post_process_samples()
     RealVector& cell_fn_u_bnds = cellFnUpperBounds[respFnCntr];
     for (size_t i=0; i <numCells; i++) {
       cell_fn_l_bnds[i] =  DBL_MAX;
-      cell_fn_u_bnds[i] = -DBL_MAX; 
+      cell_fn_u_bnds[i] = -DBL_MAX;
     }
     Cout << ">>>>> Identifying minimum and maximum samples for response "
 	 << "function " << respFnCntr+1 << " within cells 1 through "
@@ -56,12 +56,12 @@ void NonDLHSEvidence::post_process_samples()
     for (i=0, it=all_responses.begin(); i<numSamples; i++, ++it) {
 
       const Real& fn_val = it->second.function_value(respFnCntr);
-      Variables vars = iteratedModel->current_variables().copy();
+      auto vars = iteratedModel->current_variables()->copy();
       sample_to_variables(all_samples[i], vars);
 
-      const RealVector&  c_vars = vars.continuous_variables();
-      const IntVector&  di_vars = vars.discrete_int_variables();
-      const RealVector& dr_vars = vars.discrete_real_variables();
+      const RealVector&  c_vars = vars->continuous_variables();
+      const IntVector&  di_vars = vars->discrete_int_variables();
+      const RealVector& dr_vars = vars->discrete_real_variables();
 
       for (cellCntr=0; cellCntr<numCells; ++cellCntr) {
         bool in_bounds = true;
@@ -84,7 +84,7 @@ void NonDLHSEvidence::post_process_samples()
               { in_bounds = false; break; }
 
 	if (in_bounds) {
-	  if (fn_val < cell_fn_l_bnds[cellCntr]) 
+	  if (fn_val < cell_fn_l_bnds[cellCntr])
 	    cell_fn_l_bnds[cellCntr] = fn_val;
 	  if (fn_val > cell_fn_u_bnds[cellCntr])
 	    cell_fn_u_bnds[cellCntr] = fn_val;

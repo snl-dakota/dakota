@@ -46,7 +46,7 @@ NonDLocalReliability* NonDLocalReliability::nondLocRelInstance(NULL);
 
 NonDLocalReliability::
 NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
-  NonDReliability(problem_db, parallel_lib, model), 
+  NonDReliability(problem_db, parallel_lib, model),
   initialPtUserSpec(
     probDescDB.get<bool>("variables.uncertain.initial_point_flag")),
   npsolFlag(false), warmStartFlag(true), nipModeOverrideFlag(true),
@@ -89,7 +89,7 @@ NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
     err_flag = true;
   }
 
-  const Variables& curr_vars = iteratedModel->current_variables();
+  const Variables& curr_vars = *iteratedModel->current_variables();
   const SizetArray& ac_totals
     = curr_vars.shared_data().active_components_totals();
   // For now, restrict active variables to continuous aleatory uncertain.
@@ -165,10 +165,10 @@ NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   // since an SQP-based optimizer will not enforce the constraint immediately
   // and min +/-g has been observed to have significant excursions early on
   // prior to the u'u = beta^2 constraint enforcement bringing it back.  A
-  // large excursion can cause overflow; a medium excursion can cause poor 
+  // large excursion can cause overflow; a medium excursion can cause poor
   // performance since far-field info is introduced into the BFGS Hessian.
   short recast_resp_order = 3; // grad-based quasi-Newton opt on mppModel
-  const ShortShortPair& orig_view = iteratedModel->current_variables().view();
+  const ShortShortPair& orig_view = iteratedModel->current_variables()->view();
   switch (mppSearchType) {
   case SUBMETHOD_AMV_X:  case SUBMETHOD_AMV_PLUS_X:
   case SUBMETHOD_TANA_X: case SUBMETHOD_QMEA_X: {
@@ -323,7 +323,7 @@ NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
 
     // For NonDLocal, integration refinement is applied to the original model
     int refine_samples = 1000; // context-specific default
-    const IntVector& db_refine_samples = 
+    const IntVector& db_refine_samples =
       probDescDB.get<const IntVector>("method.nond.refinement_samples");
     if (db_refine_samples.length() == 1)
       refine_samples = db_refine_samples[0];
@@ -333,7 +333,7 @@ NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
       abort_handler(PARSE_ERROR);
     }
     int refine_seed    = probDescDB.get<int>("method.random_seed");
-   
+
     unsigned short sample_type = SUBMETHOD_DEFAULT;
     String rng; // empty string: use default
 
@@ -384,7 +384,7 @@ NonDLocalReliability(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   // direct correspondence).
   computedRelLevels.resize(numFunctions); // others sized in NonDReliability
   for (size_t i=0; i<numFunctions; i++) {
-    size_t num_levels = requestedRespLevels[i].length() + 
+    size_t num_levels = requestedRespLevels[i].length() +
       requestedProbLevels[i].length() + requestedRelLevels[i].length() +
       requestedGenRelLevels[i].length();
     computedRespLevels[i].resize(num_levels);
@@ -488,7 +488,7 @@ void NonDLocalReliability::check_sub_iterator_conflict()
   std::shared_ptr<Iterator> sub_iterator;
   if (mppSearchType == SUBMETHOD_NO_APPROX && npsolFlag) {
     sub_iterator = iteratedModel->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
     ( sub_iterator->method_name() ==  NPSOL_SQP ||
       sub_iterator->method_name() == NLSSOL_SQP ||
       sub_iterator->uses_method() == SUBMETHOD_NPSOL ||
@@ -497,7 +497,7 @@ void NonDLocalReliability::check_sub_iterator_conflict()
       ModelList& sub_models = iteratedModel->subordinate_models();
       for(auto& sm : sub_models) {
         sub_iterator = sm->subordinate_iterator();
-        if (sub_iterator && 
+        if (sub_iterator &&
           ( sub_iterator->method_name() ==  NPSOL_SQP ||
             sub_iterator->method_name() == NLSSOL_SQP ||
             sub_iterator->uses_method() == SUBMETHOD_NPSOL ||
@@ -588,7 +588,7 @@ void NonDLocalReliability::core_run()
 void NonDLocalReliability::mean_value()
 {
   // For MV, compute approximate mean, standard deviation, and requested
-  // CDF/CCDF data points for each response function and store in 
+  // CDF/CCDF data points for each response function and store in
   // finalStatistics.  Additionally, if uncorrelated variables, compute
   // importance factors.
 
@@ -828,7 +828,7 @@ void NonDLocalReliability::mpp_search()
   initialize_class_data();
 
   // Loop over each response function in the responses specification.  It is
-  // important to note that the MPP iteration is different for each response 
+  // important to note that the MPP iteration is different for each response
   // function, and it is not possible to combine the model evaluations for
   // multiple response functions.
   size_t i;
@@ -896,7 +896,7 @@ void NonDLocalReliability::mpp_search()
 	Cout << "\n>>>>> Reliability Index Approach (RIA) for response level "
 	     << levelCount+1 << " = " << requestedTargetLevel << '\n';
       }
-      else if (levelCount < rl_len + pl_len) { 
+      else if (levelCount < rl_len + pl_len) {
 	index  = levelCount - rl_len;
 	Real p = requestedProbLevels[respFnCount][index];
 	Cout << "\n>>>>> Performance Measure Approach (PMA) for probability "
@@ -977,7 +977,7 @@ void NonDLocalReliability::mpp_search()
 	  // If 2nd-order PMA with p-level or generalized beta-level, use
 	  // PMA2_set_mapping() & PMA2_constraint_eval().  For approx-based
 	  // 2nd-order PMA, we utilize curvature of the surrogate (if any)
-	  // to update beta* 
+	  // to update beta*
 	  if (pma2_flag)
 	    mpp_model_rep->init_maps(vars_map, false, NULL, PMA2_set_mapping,
 	      primary_resp_map, secondary_resp_map, nonlinear_resp_map,
@@ -985,7 +985,7 @@ void NonDLocalReliability::mpp_search()
 	  else
 	    mpp_model_rep->init_maps(vars_map, false, NULL, NULL,
 	      primary_resp_map, secondary_resp_map, nonlinear_resp_map,
-	      PMA_objective_eval, PMA_constraint_eval);	    
+	      PMA_objective_eval, PMA_constraint_eval);
 	}
 	ModelUtils::continuous_variables(*mppModel, initialPtU);
 
@@ -994,7 +994,7 @@ void NonDLocalReliability::mpp_search()
 	ParLevLIter pl_iter
 	  = methodPCIter->mi_parallel_level_iterator(miPLIndex);
 	mppOptimizer->run(pl_iter);
-        const Variables& vars_star = mppOptimizer->variables_results();
+        const Variables& vars_star = *mppOptimizer->variables_results();
         const Response&  resp_star = mppOptimizer->response_results();
 	const RealVector& fns_star = resp_star.function_values();
         Cout << "\nResults of MPP optimization:\nInitial point (u-space) =\n"
@@ -1147,7 +1147,7 @@ void NonDLocalReliability::initial_taylor_series()
 	  Real fn_grad_ji = fnGradsMeanX(j,i);
 	  if (correlation_flag)
 	    for (k=0; k<numContinuousVars; ++k) {
-	      Real cov_jk = ranVarStdDevsX[j] * ranVarStdDevsX[k] 
+	      Real cov_jk = ranVarStdDevsX[j] * ranVarStdDevsX[k]
 		          * x_corr_mat(j,k);//covariance(j,k);
 	      // TO DO: model.current_variables().cv_index_to_corr_index() for general use cases
 	      if (t2nq) v1 += cov_jk * fnHessiansMeanX[i](j,k);
@@ -1366,7 +1366,7 @@ void NonDLocalReliability::initialize_level_data()
 	       g_est1 = fnValsMeanX[respFnCount] + alpha1*norm_grad_u_sq;
 	  // Select the correct root based on sign convention involving beta
 	  // and relationship of projected G to G(0):
-	  if (requestedCDFRelLevel >= 0.) 
+	  if (requestedCDFRelLevel >= 0.)
 	    // if beta_cdf >= 0, then projected G should be <= G(0)
 	    alpha = (g_est1 <= medianFnVals[respFnCount]) ? alpha1 : alpha2;
 	  else
@@ -1429,7 +1429,7 @@ void NonDLocalReliability::initialize_mpp_search_data()
       // (u + lamba*grad_g = 0 or grad_g + lambda*u = 0).
       Real norm_grad_u_sq = fnGradU.dot(fnGradU);
       if ( norm_grad_u_sq > 1.e-10 ) { // also handles NPSOL numerical case
-	Real alpha = (requestedTargetLevel - 
+	Real alpha = (requestedTargetLevel -
           requestedRespLevels[respFnCount][levelCount-1])/norm_grad_u_sq;
 	for (size_t i=0; i<numContinuousVars; i++)
 	  initialPtU[i] = mostProbPointU[i] + alpha * fnGradU[i];
@@ -1618,8 +1618,8 @@ update_mpp_search_data(const Variables& vars_star, const Response& resp_star)
     // retrieve previously evaluated gradient information, if possible
     if (mode & 2) { // avail in all RIA/PMA cases (exception: numerical grads)
       // query data_pairs to retrieve the fn gradient at the MPP
-      Variables search_vars = iteratedModel->current_variables().copy();
-      search_vars.continuous_variables(mostProbPointX);
+      auto search_vars = iteratedModel->current_variables()->copy();
+      search_vars->continuous_variables(mostProbPointX);
       ActiveSet search_set = resp_star.active_set();
       ShortArray search_asv(numFunctions, 0);  search_asv[respFnCount] = 2;
       search_set.request_vector(search_asv);
@@ -1638,8 +1638,8 @@ update_mpp_search_data(const Variables& vars_star, const Response& resp_star)
 	 ( levelCount <  rl_len + pl_len ||
 	   levelCount >= rl_len + pl_len + bl_len ) ) {
       // query data_pairs to retrieve the fn Hessian at the MPP
-      Variables search_vars = iteratedModel->current_variables().copy();
-      search_vars.continuous_variables(mostProbPointX);
+      auto search_vars = iteratedModel->current_variables()->copy();
+      search_vars->continuous_variables(mostProbPointX);
       ActiveSet search_set = resp_star.active_set();
       ShortArray search_asv(numFunctions, 0);  search_asv[respFnCount] = 4;
       search_set.request_vector(search_asv);
@@ -1785,9 +1785,9 @@ void NonDLocalReliability::update_limit_state_surrogate()
 		  mppSearchType == SUBMETHOD_QMEA_X);
 
   // construct local Variables object
-  Variables mpp_vars(iteratedModel->current_variables().shared_data());
-  if (x_space) mpp_vars.continuous_variables(mostProbPointX);
-  else         mpp_vars.continuous_variables(mostProbPointU);
+  auto mpp_vars = Variables::temp_create(iteratedModel->current_variables()->shared_data());
+  if (x_space) mpp_vars->continuous_variables(mostProbPointX);
+  else         mpp_vars->continuous_variables(mostProbPointU);
 
   // construct Response object
   ShortArray asv(numFunctions, 0);
@@ -2119,7 +2119,7 @@ PMA2_constraint_eval(const Variables& sub_model_vars,
   if (asv_val & 1) { // calculate the equality constraint: beta* - bar-beta*
     Real c = comp_gen_rel - nondLocRelInstance->requestedTargetLevel;
 #ifdef DEBUG
-    Cout << "In PMA2_constraint_eval, beta* = " << comp_gen_rel 
+    Cout << "In PMA2_constraint_eval, beta* = " << comp_gen_rel
 	 << " bar-beta* = " << nondLocRelInstance->requestedTargetLevel
 	 << " eq constr = " << c << std::endl;
 #endif
@@ -2272,8 +2272,8 @@ signed_norm(Real norm_mpp_u, const RealVector& mpp_u,
 
 /** Converts beta into a probability using either first-order (FORM) or
     second-order (SORM) integration.  The SORM calculation first calculates
-    the principal curvatures at the MPP (using the approach in Ch. 8 of 
-    Haldar & Mahadevan), and then applies correction formulations from the 
+    the principal curvatures at the MPP (using the approach in Ch. 8 of
+    Haldar & Mahadevan), and then applies correction formulations from the
     literature (Breitung, Hohenbichler-Rackwitz, or Hong). */
 Real NonDLocalReliability::
 probability(Real beta, bool cdf_flag, const RealVector& mpp_u,
@@ -2320,7 +2320,7 @@ probability(Real beta, bool cdf_flag, const RealVector& mpp_u,
     for (i=0; i<num_kappa; i++) {
       //Cout << "1 + kterm*kappa = " << 1. + kterm * kappa[i] << std::endl;
       // Numerical exception happens for 1+ktk <= 0., but inaccuracy can happen
-      // earlier.  Empirical evidence to date suggests a threshold of 0.5 
+      // earlier.  Empirical evidence to date suggests a threshold of 0.5
       // (1/std::sqrt(0.5) = 1.414 multiplier = 41.4% increase in p.
       if (1. + kterm * kappa[i] <= curvatureThresh)
 	apply_correction = false;

@@ -31,7 +31,7 @@ int SerialDirectApplicInterface::derived_map_ac(const Dakota::String& ac_name)
 
   int fail_code = 0;
   if (ac_name == "plugin_rosenbrock") {
-    Dakota::RealVector fn_grad; 
+    Dakota::RealVector fn_grad;
     Dakota::RealSymMatrix fn_hess;
     if (directFnASV[0] & 2)
       fn_grad = Teuchos::getCol(Teuchos::View, fnGrads, 0);
@@ -70,7 +70,7 @@ wait_local_evaluations(Dakota::PRPQueue& prp_queue)
        prp_iter != prp_queue.end(); prp_iter++) {
     // For each job in the processing queue, evaluate the response
     int fn_eval_id = prp_iter->eval_id();
-    const Dakota::Variables& vars = prp_iter->variables();
+    const Dakota::Variables& vars = *prp_iter->variables();
     const Dakota::ActiveSet& set  = prp_iter->active_set();
     Dakota::Response         resp = prp_iter->response(); // shared rep
     if (outputLevel > Dakota::SILENT_OUTPUT)
@@ -97,7 +97,7 @@ wait_local_evaluations(Dakota::PRPQueue& prp_queue)
 
 
 int SerialDirectApplicInterface::
-rosenbrock(const Dakota::RealVector& c_vars, short asv, Dakota::Real& fn_val, 
+rosenbrock(const Dakota::RealVector& c_vars, short asv, Dakota::Real& fn_val,
 	   Dakota::RealVector& fn_grad, Dakota::RealSymMatrix& fn_hess)
 {
   if (c_vars.length() != 2) {
@@ -117,7 +117,7 @@ rosenbrock(const Dakota::RealVector& c_vars, short asv, Dakota::Real& fn_val,
     fn_grad[0] = -400.*f0*x1 - 2.*f1;
     fn_grad[1] =  200.*f0;
   }
-    
+
   // **** d^2f/dx^2:
   if (asv & 4) {
     Dakota::Real fx = x2 - 3.*x1*x1;

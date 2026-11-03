@@ -28,9 +28,9 @@ class MPIUnpackBuffer;
 
 /// Utility used in derived read_core to read in generic format
 class GeneralReader {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::istream& s, size_t start_index, size_t num_items, 
+public:
+  template<typename ArrayType>
+  void operator()(std::istream& s, size_t start_index, size_t num_items,
                   ArrayType& array_data, StringMultiArrayView label_array) {
     read_data_partial(s, start_index, num_items, array_data, label_array);
   }
@@ -38,9 +38,9 @@ public:
 
 /// Utility used in derived read_core to read values in tabular format
 class TabularReader {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::istream& s, size_t start_index, size_t num_items, 
+public:
+  template<typename ArrayType>
+  void operator()(std::istream& s, size_t start_index, size_t num_items,
                   ArrayType& array_data, StringMultiArrayView label_array) {
     /// The tabular reader doesn't forward the label arrays
     read_data_partial_tabular(s, start_index, num_items, array_data);
@@ -49,10 +49,10 @@ public:
 
 /// Utility used in derived write_core to write in generic format
 class GeneralWriter {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::ostream& s, size_t start_index, size_t num_items, 
-                  const ArrayType& array_data, 
+public:
+  template<typename ArrayType>
+  void operator()(std::ostream& s, size_t start_index, size_t num_items,
+                  const ArrayType& array_data,
                   StringMultiArrayConstView label_array) {
     write_data_partial(s, start_index, num_items, array_data, label_array);
   }
@@ -60,24 +60,24 @@ public:
 
 /// Utility used in derived write_core to write in aprepro format
 class ApreproWriter {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::ostream& s, size_t start_index, size_t num_items, 
-                  const ArrayType& array_data, 
+public:
+  template<typename ArrayType>
+  void operator()(std::ostream& s, size_t start_index, size_t num_items,
+                  const ArrayType& array_data,
                   StringMultiArrayConstView label_array) {
-    write_data_partial_aprepro(s, start_index, num_items, array_data, 
+    write_data_partial_aprepro(s, start_index, num_items, array_data,
                                label_array);
   }
 };
 
 //TEMP EMILIANO #1
 class JSONWriter {
-public: 
-  template<typename ArrayType> 
-  void operator()(json& s, size_t start_index, size_t num_items, 
-                  const ArrayType& array_data, 
+public:
+  template<typename ArrayType>
+  void operator()(json& s, size_t start_index, size_t num_items,
+                  const ArrayType& array_data,
                   StringMultiArrayConstView label_array) {
-    write_data_partial_json(s, start_index, num_items, array_data, 
+    write_data_partial_json(s, start_index, num_items, array_data,
                                label_array);
   }
 };
@@ -85,10 +85,10 @@ public:
 
 /// Utility used in derived write_core to write values in tabular format
 class TabularWriter {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::ostream& s, size_t start_index, size_t num_items, 
-                  const ArrayType& array_data, 
+public:
+  template<typename ArrayType>
+  void operator()(std::ostream& s, size_t start_index, size_t num_items,
+                  const ArrayType& array_data,
                   StringMultiArrayConstView label_array) {
     /// The tabular writer doesn't forward the label arrays
     write_data_partial_tabular(s, start_index, num_items, array_data);
@@ -97,10 +97,10 @@ public:
 
 /// Utility used in derived write_core to write labels in tabular format
 class LabelsWriter {
-public: 
-  template<typename ArrayType> 
-  void operator()(std::ostream& s, size_t start_index, size_t num_items, 
-                  const ArrayType& array_data, 
+public:
+  template<typename ArrayType>
+  void operator()(std::ostream& s, size_t start_index, size_t num_items,
+                  const ArrayType& array_data,
                   StringMultiArrayConstView label_array) {
     /// The tabular labels writer only forwards the label arrays
     write_data_partial_tabular(s, start_index, num_items, label_array);
@@ -124,24 +124,25 @@ public:
 class Variables
 {
 
+  struct temp_private{ explicit temp_private() = default; };
 public:
   // Functions and data for instantiating and caching Variabless
 
   /// @brief retrieve an existing Variables, if it exists, or instantiate a new one
   /// @return pointer to existing or newly created Variables
-  static const Variables& get_variables(ProblemDescDB& problem_db);
+  static std::shared_ptr<Variables> get_variables(ProblemDescDB& problem_db);
 
   /// @brief return the variables cache for the study
-  /// @param problem_db 
+  /// @param problem_db
   /// @return variables cache
-  static std::list<Variables>& variables_cache(ProblemDescDB& problem_db);
+  static std::list<std::shared_ptr<Variables>>& variables_cache(ProblemDescDB& problem_db);
 
   /// @brief remove a cached Variables for the study
   static void remove_cached_variables(const ProblemDescDB& problem_db);
 
 private:
   /// @brief Cache of Variabless created for each study
-  static std::map<const ProblemDescDB*, std::list<Variables>> variablesCache;
+  static std::map<const ProblemDescDB*, std::list<std::shared_ptr<Variables>>> variablesCache;
 
   //
   //- Heading: Friends
@@ -176,6 +177,15 @@ public:
   //- Heading: Constructors, destructor, assignment operator
   //
 
+  static std::shared_ptr<Variables> temp_create() { return std::make_shared< Variables >(temp_private{}); }
+  static std::shared_ptr<Variables> temp_create(const ProblemDescDB& problem_db) { return std::make_shared< Variables >(temp_private{}, problem_db); }
+  static std::shared_ptr<Variables> temp_create(const SharedVariablesData& svd) { return std::make_shared< Variables >(temp_private{}, svd); }
+  static std::shared_ptr<Variables> temp_create(const IRStore& variables_store) { return std::make_shared< Variables >(temp_private{}, variables_store); }
+  explicit Variables(temp_private);
+  explicit Variables(temp_private, const ProblemDescDB& problem_db);
+  explicit Variables(temp_private, const SharedVariablesData& svd);
+  explicit Variables(temp_private, const IRStore& variables_store);
+  #if 0
   /// default constructor
   Variables();
   /// standard constructor (explicit disallows its use for implicit
@@ -188,12 +198,13 @@ public:
   explicit Variables(const SharedVariablesData& svd);
   /// copy constructor
   Variables(const Variables& vars);
+  #endif
 
   /// destructor
   virtual ~Variables();
 
   /// assignment operator
-  Variables operator=(const Variables& vars);
+  //Variables operator=(const Variables& vars);
 
   //
   //- Heading: Virtual functions
@@ -594,9 +605,9 @@ public:
 
   /// a deep variables copy for use in history mechanisms
   /// (SharedVariablesData uses a shallow copy by default)
-  Variables copy(bool deep_svd = false) const;
+  std::shared_ptr< Variables > copy(bool deep_svd = false) const;
   /// a deep variables copy that shares an incoming SharedVariablesData
-  Variables copy(const SharedVariablesData& svd) const;
+  std::shared_ptr< Variables > copy(const SharedVariablesData& svd) const;
   /// copy attributes from source to target representation (shared code
   /// among copy() implementations)
   void copy_rep(std::shared_ptr<Variables> source_vars_rep);
@@ -719,15 +730,15 @@ private:
   void check_view_compatibility();
 
   /// read a Variables object from an archive
-  template<class Archive> 
+  template<class Archive>
   void load(Archive& ar, const unsigned int version);
 
   /// write a Variables object to an archive
-  template<class Archive> 
+  template<class Archive>
   void save(Archive& ar, const unsigned int version) const;
- 
+
   BOOST_SERIALIZATION_SPLIT_MEMBER()
- 
+
 
   //
   //- Heading: Data
@@ -988,7 +999,7 @@ inline void Variables::discrete_real_variables(const RealVector& dr_vars)
 }
 
 
-inline void Variables::active_variables(const Variables& vars) 
+inline void Variables::active_variables(const Variables& vars)
 {
   // Set active variables only, leaving remainder of data unchanged (e.g.,
   // so that inactive vars can vary between iterators/models w/i a strategy).
@@ -1009,7 +1020,7 @@ inline void Variables::active_variables(const Variables& vars)
 }
 
 
-inline void Variables::all_variables(const Variables& vars) 
+inline void Variables::all_variables(const Variables& vars)
 {
   // Set all variables
   if (variablesRep)
@@ -1252,7 +1263,7 @@ discrete_real_variable_label(const String& drv_label, size_t index)
 }
 
 
-inline void Variables::active_labels(const Variables& vars) 
+inline void Variables::active_labels(const Variables& vars)
 {
   // Set active variables only, leaving remainder of data unchanged (e.g.,
   // so that inactive vars can vary between iterators/models w/i a strategy).
@@ -1273,7 +1284,7 @@ inline void Variables::active_labels(const Variables& vars)
 }
 
 
-inline void Variables::all_labels(const Variables& vars) 
+inline void Variables::all_labels(const Variables& vars)
 {
   // Set all variables
   if (variablesRep)
@@ -1891,7 +1902,7 @@ inline bool variables_id_compare(const Variables& vars, const void* id)
 { return ( *(const String*)id == vars.variables_id() ); }
 
 
-// Having overloaded operators call read/write means that the operators need 
+// Having overloaded operators call read/write means that the operators need
 // not be a friend to private data because read/write functions are public.
 
 /// std::istream extraction operator for Variables.
@@ -2084,7 +2095,7 @@ inline void size_and_fill(const SharedVariablesData& svd, size_t array_size,
   vars_array.clear();
   vars_array.reserve(array_size);
   for(size_t i=0; i<array_size; ++i)
-    vars_array.push_back(Variables(svd)); // shaped but uninitialized
+    vars_array.push_back(Variables::temp_create()); // shaped but uninitialized
 }
 
 
@@ -2092,7 +2103,7 @@ inline void size_and_fill(const SharedVariablesData& svd, size_t array_size,
 
 
 // Since we may serialize this class through a temporary, disallow tracking
-BOOST_CLASS_TRACKING(Dakota::Variables, 
+BOOST_CLASS_TRACKING(Dakota::Variables,
 		     boost::serialization::track_never)
 
 #endif

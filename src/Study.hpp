@@ -66,7 +66,7 @@ public:
   std::shared_ptr<OutputManager> output_manager() const;
   std::shared_ptr<RunOptions> run_options() const;
 
-  Variables variables(const nlohmann::json& variables_json) const;
+  std::shared_ptr<Variables> variables(const nlohmann::json& variables_json) const;
   Response responses(const nlohmann::json& responses_json,
                      const Variables& variables) const;
 
@@ -173,42 +173,42 @@ public:
   explicit ModelFactory(const Study& study);
 
   std::shared_ptr<SimulationModel>
-  single(const IRStore& model_store, const Variables& variables,
+  single(const IRStore& model_store, std::shared_ptr<Variables> variables,
          std::shared_ptr<Interface> interface,
          const Response& response) const;
   std::shared_ptr<SimulationModel>
-  single(const nlohmann::json& model_json, const Variables& variables,
+  single(const nlohmann::json& model_json, std::shared_ptr<Variables> variables,
          std::shared_ptr<Interface> interface,
          const Response& response) const;
 
   std::shared_ptr<NestedModel>
   nested(const IRStore& model_store, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response) const;
+         std::shared_ptr<Variables> variables, const Response& response) const;
   std::shared_ptr<NestedModel>
   nested(const nlohmann::json& model_json, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response) const;
+         std::shared_ptr<Variables> variables, const Response& response) const;
 
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const IRStore& model_store,
                      std::shared_ptr<Model> truth_model,
                      std::vector<std::shared_ptr<Model>> approximation_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const nlohmann::json& model_json,
                      std::shared_ptr<Model> truth_model,
                      std::vector<std::shared_ptr<Model>> approximation_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
 
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const IRStore& model_store,
                      std::vector<std::shared_ptr<Model>> ordered_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const nlohmann::json& model_json,
                      std::vector<std::shared_ptr<Model>> ordered_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
 
 private:
   const Study& study;

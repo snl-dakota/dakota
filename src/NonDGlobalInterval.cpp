@@ -105,7 +105,7 @@ NonDGlobalInterval::NonDGlobalInterval(ProblemDescDB& problem_db, ParallelLibrar
       = probDescDB.get<const String>("method.import_build_points_file");
     if (!import_pts_file.empty())
       { numSamples = 0; sample_reuse = "all"; }
- 
+
     // instantiate the Gaussian Process Model/Iterator recursions
 
     // The following uses on the fly derived ctor:
@@ -127,7 +127,7 @@ NonDGlobalInterval::NonDGlobalInterval(ProblemDescDB& problem_db, ParallelLibrar
     //const Variables& curr_vars = iteratedModel.current_variables();
     ActiveSet gp_set = iteratedModel->current_response().active_set(); // copy
     gp_set.request_values(1);// no surr deriv evals, but GP may be grad-enhanced
-    const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+    const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
     fHatModel = std::make_shared<DataFitSurrModel>(daceIterator,
       iteratedModel, gp_set, gp_view, approx_type, approx_order, corr_type,
       corr_order, dataOrder, outputLevel, sample_reuse, import_pts_file,
@@ -175,7 +175,7 @@ NonDGlobalInterval::NonDGlobalInterval(ProblemDescDB& problem_db, ParallelLibrar
   SizetArray recast_vars_comps_total;  // default: empty; no change in size
   BitArray all_relax_di, all_relax_dr; // default: empty; no discrete relaxation
   short recast_resp_order = 1; // nongradient-based optimizers
-  const ShortShortPair& recast_view = iteratedModel->current_variables().view();
+  const ShortShortPair& recast_view = iteratedModel->current_variables()->view();
   intervalOptModel = std::make_shared<RecastModel>
     (fHatModel, recast_vars_comps_total, all_relax_di, all_relax_dr,
      recast_view, 1, 0, 0, recast_resp_order);
@@ -198,7 +198,7 @@ NonDGlobalInterval::NonDGlobalInterval(ProblemDescDB& problem_db, ParallelLibrar
 				 (intervalOptModel, max_direct_iter,
 				  max_direct_eval, min_box_size, vol_box_size);
 #else
-    Cerr << "NCSU DIRECT Optimizer is not available to use to find the" 
+    Cerr << "NCSU DIRECT Optimizer is not available to use to find the"
 	 << " interval bounds from the GP model." << std::endl;
     abort_handler(-1);
 #endif // HAVE_NCSU
@@ -321,7 +321,7 @@ NonDGlobalInterval::NonDGlobalInterval(const IRStore& method_store,
     short corr_order = -1, corr_type = NO_CORRECTION;
     ActiveSet gp_set = iteratedModel->current_response().active_set();
     gp_set.request_values(1);
-    const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+    const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
     fHatModel = std::make_shared<DataFitSurrModel>(daceIterator,
       iteratedModel, gp_set, gp_view, approx_type, approx_order, corr_type,
       corr_order, dataOrder, outputLevel, sample_reuse, import_pts_file,
@@ -353,7 +353,7 @@ NonDGlobalInterval::NonDGlobalInterval(const IRStore& method_store,
   SizetArray recast_vars_comps_total;
   BitArray all_relax_di, all_relax_dr;
   short recast_resp_order = 1;
-  const ShortShortPair& recast_view = iteratedModel->current_variables().view();
+  const ShortShortPair& recast_view = iteratedModel->current_variables()->view();
   intervalOptModel = std::make_shared<RecastModel>
     (fHatModel, recast_vars_comps_total, all_relax_di, all_relax_dr,
      recast_view, 1, 0, 0, recast_resp_order);
@@ -478,7 +478,7 @@ void NonDGlobalInterval::core_run()
     nonlinear_resp_map[0][respFnCntr] = true;
     if (!eifFlag)
       int_opt_model->init_maps(vars_map, false, NULL, NULL,
-	primary_resp_map, secondary_resp_map, nonlinear_resp_map, 
+	primary_resp_map, secondary_resp_map, nonlinear_resp_map,
 	extract_objective, NULL);
 
     for (cellCntr=0; cellCntr<numCells; ++cellCntr) {
@@ -497,7 +497,7 @@ void NonDGlobalInterval::core_run()
 
       // Iterate until EGO converges
       distanceConvergeCntr = improvementConvergeCntr = globalIterCntr = 0;
-      prevCVStar.size(0); prevDIVStar.size(0); prevDRVStar.size(0);	
+      prevCVStar.size(0); prevDIVStar.size(0); prevDRVStar.size(0);
       boundConverged = false;
       while (!boundConverged) {
 	++globalIterCntr;
@@ -531,7 +531,7 @@ void NonDGlobalInterval::core_run()
 
       // Iterate until EGO converges
       distanceConvergeCntr = improvementConvergeCntr = globalIterCntr = 0;
-      prevCVStar.size(0); prevDIVStar.size(0); prevDRVStar.size(0);	
+      prevCVStar.size(0); prevDIVStar.size(0); prevDRVStar.size(0);
       boundConverged = false;
       while (!boundConverged) {
 	++globalIterCntr;
@@ -577,7 +577,7 @@ void NonDGlobalInterval::set_cell_bounds()
 
 void NonDGlobalInterval::post_process_run_results(bool maximize)
 {
-  const Variables&     vars_star = intervalOptimizer->variables_results();
+  const Variables&     vars_star = *intervalOptimizer->variables_results();
   const RealVector&  c_vars_star = vars_star.continuous_variables();
   const IntVector&  di_vars_star = vars_star.discrete_int_variables();
   const RealVector& dr_vars_star = vars_star.discrete_real_variables();
@@ -664,8 +664,8 @@ void NonDGlobalInterval::post_process_run_results(bool maximize)
 void NonDGlobalInterval::evaluate_response_star_truth()
 {
   //fHatModel->component_parallel_mode(TRUTH_MODEL_MODE);
-  const Variables& vars_star = intervalOptimizer->variables_results();
-  ModelUtils::active_variables(*iteratedModel, vars_star);
+  auto vars_star = intervalOptimizer->variables_results();
+  ModelUtils::active_variables(*iteratedModel, *vars_star);
   ActiveSet set = iteratedModel->current_response().active_set();
   // GT: Get all responses per function evaluation
   // changing this might break some of the logic needed to determine
@@ -738,14 +738,14 @@ EIF_objective_min(const Variables& sub_model_vars, const Variables& recast_vars,
     }
     else{
       snv /= stdv; // now snv is the standard normal variate
-      Phi_snv = Pecos::NormalRandomVariable::std_cdf(snv); 
+      Phi_snv = Pecos::NormalRandomVariable::std_cdf(snv);
       phi_snv = Pecos::NormalRandomVariable::std_pdf(snv);
     }
     Real ei = (approx_fn_star - mean)*Phi_snv + stdv*phi_snv;
     // both bounds maximize EIF -> minimize -EIF
     recast_response.function_value(-ei, 0);
 #ifdef DEBUG
-    Cout << "(Evaluation,ApproxFnStar,Phi,phi,vars): (" << mean << "," 
+    Cout << "(Evaluation,ApproxFnStar,Phi,phi,vars): (" << mean << ","
 	 << approx_fn_star << "," << Phi_snv << "," << phi_snv;
     const RealVector& eval_vars = recast_vars.continuous_variables();
     for (size_t i=0; i < eval_vars.length(); i++)
@@ -778,7 +778,7 @@ EIF_objective_max(const Variables& sub_model_vars, const Variables& recast_vars,
       Phi_snv = (snv > 0.) ? 1. : 0.;
     }
     else{
-      snv /= stdv; // now snv is the standard normal variate   
+      snv /= stdv; // now snv is the standard normal variate
       Phi_snv = Pecos::NormalRandomVariable::std_cdf(snv);
       phi_snv = Pecos::NormalRandomVariable::std_pdf(snv);
     }
@@ -786,13 +786,13 @@ EIF_objective_max(const Variables& sub_model_vars, const Variables& recast_vars,
     // both bounds maximize EIF -> minimize -EIF
     recast_response.function_value(-ei, 0);
 #ifdef DEBUG
-    Cout << "(Evaluation,ApproxFnStar,Phi,phi,vars): (" << mean << "," 
+    Cout << "(Evaluation,ApproxFnStar,Phi,phi,vars): (" << mean << ","
 	 << approx_fn_star << "," << Phi_snv << "," << phi_snv;
     const RealVector& eval_vars = recast_vars.continuous_variables();
     for (size_t i=0; i < eval_vars.length(); i++)
       Cout << ", " << eval_vars[i];
-    Cout << ")\n";	
-#endif	
+    Cout << ")\n";
+#endif
   }
 }
 

@@ -30,7 +30,7 @@ namespace serialization {
 // http://www.boost.org/doc/libs/1_54_0/libs/serialization/doc/wrappers.html#arrays
 /// Load a Teuchos::SerialDenseVector from an archive
 template <class Archive, typename OrdinalType, typename ScalarType>
-void load(Archive& ar, Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v, 
+void load(Archive& ar, Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v,
      const unsigned int version)
 {
   OrdinalType i, len;
@@ -43,8 +43,8 @@ void load(Archive& ar, Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v,
 
 /// Save a Teuchos::SerialDenseVector  an archive
 template <class Archive, typename OrdinalType, typename ScalarType>
-void save(Archive& ar, 
-	  const Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v, 
+void save(Archive& ar,
+	  const Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v,
 	  const unsigned int version)
 {
   OrdinalType i, len = v.length();
@@ -74,7 +74,7 @@ void save(Archive& ar, const boost::multi_array<T, 1>& ma_1d,
 {
   typename boost::multi_array<T, 1>::size_type size0 = ma_1d.shape()[0];
   ar << size0;
-  ar << boost::serialization::make_array(ma_1d.data(), ma_1d.num_elements()); 
+  ar << boost::serialization::make_array(ma_1d.data(), ma_1d.num_elements());
 }
 
 /// serialization load for 1-D boost::multi_array
@@ -85,13 +85,13 @@ void load(Archive& ar, boost::multi_array<T,1>& ma_1d,
   typename boost::multi_array<T, 1>::size_type size0;
   ar >> size0;
   ma_1d.resize(boost::extents[size0]);
-  ar >> boost::serialization::make_array(ma_1d.data(), ma_1d.num_elements()); 
+  ar >> boost::serialization::make_array(ma_1d.data(), ma_1d.num_elements());
 }
 
 
 /// save a boost dynamic bitset, size, then contents
 template <class Archive, typename Block, typename Allocator>
-inline void save(Archive &ar, 
+inline void save(Archive &ar,
 		 const boost::dynamic_bitset<Block, Allocator>& bs,
 		 const unsigned int version)
 {
@@ -196,7 +196,7 @@ std::ostream& operator<<(std::ostream& s,
 			 const Teuchos::SerialSymDenseMatrix<OrdinalType, ScalarType>& data);
 
 
-/// simple utility to convert intrinsics to strings 
+/// simple utility to convert intrinsics to strings
 template <typename T>
   inline std::string convert_to_string(const T &value) {
     std::ostringstream out;
@@ -227,7 +227,7 @@ void read_unsized_data(std::istream& s,
 void read_config_vars_multifile(const std::string& basename,
                                 int num_expts,
                                 int ncv,
-				std::vector<Variables>& config_vars);
+				std::vector<std::shared_ptr<Variables>>& config_vars);
 
 /// file reader for configuration data supplied via a single file
 void read_config_vars_singlefile(const std::string& basename,
@@ -477,7 +477,7 @@ void read_data_tabular(std::istream& s,
       s >> std::ws;
     }
     else {
-      std::string err = 
+      std::string err =
 	"At EOF: insufficient tabular data for SerialDenseVector[" +
 	std::to_string(i) + "]";
       throw TabularDataTruncated(err);
@@ -506,7 +506,7 @@ void read_data_partial_tabular(std::istream& s,
     }
     else {
       std::string err =
-	"At EOF: insufficient tabular data for SerialDenseVector[" + 
+	"At EOF: insufficient tabular data for SerialDenseVector[" +
 	std::to_string(i) + "]";
       throw TabularDataTruncated(err);
     }
@@ -529,8 +529,8 @@ void read_data_partial_tabular(std::istream& s, OrdinalType start_index,
     if (s)
       s >> v[i];
     else {
-      std::string err = 
-	"At EOF: insufficient tabular data for StringMultiArray[" + 
+      std::string err =
+	"At EOF: insufficient tabular data for StringMultiArray[" +
 	std::to_string(i) + "]";
       throw TabularDataTruncated(err);
     }
@@ -787,7 +787,7 @@ void write_data_partial(std::ostream& s, OrdinalType start_index,
 			OrdinalType num_items, const std::vector<ScalarType>& v)
 {
   OrdinalType i, end = start_index + num_items;
-  if (end > v.size()) { 
+  if (end > v.size()) {
     Cerr << "Error: indexing in write_data_partial(std::ostream) exceeds "
 	 << "length of std::vector." << std::endl;
     abort_handler(-1);
@@ -805,7 +805,7 @@ void write_data_partial(std::ostream& s,
   const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v)
 {
   OrdinalType2 end = start_index + num_items;
-  if (end > v.length()) { 
+  if (end > v.length()) {
     Cerr << "Error: indexing in write_data_partial(std::ostream) exceeds "
 	 << "length of SerialDenseVector." << std::endl;
     abort_handler(-1);
@@ -822,7 +822,7 @@ template <typename OrdinalType1, typename OrdinalType2, typename ScalarType,
 	  typename LabelArrayType>
 void write_data_partial(std::ostream& s,
   OrdinalType2 start_index, OrdinalType2 num_items,
-  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v, 
+  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v,
   const LabelArrayType& label_array)
 {
   OrdinalType2 i, end = start_index + num_items;
@@ -911,7 +911,7 @@ void write_data_partial(std::ostream& s, OrdinalType start_index,
 template <typename OrdinalType1, typename OrdinalType2, typename ScalarType>
 void write_data_partial_aprepro(std::ostream& s, OrdinalType2 start_index,
   OrdinalType2 num_items,
-  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v, 
+  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v,
   const StringMultiArray& label_array)
 {
   OrdinalType2 i, end = start_index + num_items;
@@ -988,12 +988,12 @@ void write_data_partial_json(json& s, OrdinalType start_index,
       s.push_back(tempVarObject);
   }
 
-}	
+}
 
 template <typename OrdinalType1, typename OrdinalType2, typename ScalarType>
 void write_data_partial_json(json& s, OrdinalType2 start_index,
   OrdinalType2 num_items,
-  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v, 
+  const Teuchos::SerialDenseVector<OrdinalType1, ScalarType>& v,
   const StringMultiArray& label_array)
 {
   OrdinalType2 i, end = start_index + num_items;
@@ -1060,7 +1060,7 @@ void write_data_tabular(std::ostream& s,
   const Teuchos::SerialDenseVector<OrdinalType, ScalarType>& v)
 {
   OrdinalType i, len = v.length();
-  s << std::setprecision(write_precision) 
+  s << std::setprecision(write_precision)
     << std::resetiosflags(std::ios::floatfield);
   for (i=0; i<len; ++i)
     s << std::setw(write_precision+4) << v[i] << ' ';
@@ -1072,7 +1072,7 @@ template <typename OrdinalType, typename ScalarType>
 void write_data_tabular(std::ostream& s, const ScalarType* ptr,
 			OrdinalType num_items)
 {
-  s << std::setprecision(write_precision) 
+  s << std::setprecision(write_precision)
     << std::resetiosflags(std::ios::floatfield);
   for (OrdinalType i=0; i<num_items; ++i)
     s << std::setw(write_precision+4) << ptr[i] << ' ';
@@ -1091,7 +1091,7 @@ void write_data_partial_tabular(std::ostream& s,
 	 << "exceeds length of SerialDenseVector." << std::endl;
     abort_handler(-1);
   }
-  s << std::setprecision(write_precision) 
+  s << std::setprecision(write_precision)
     << std::resetiosflags(std::ios::floatfield);
   for (OrdinalType2 i=start_index; i<end; ++i)
     s << std::setw(write_precision+4) << v[i] << ' ';
@@ -1109,7 +1109,7 @@ void write_data_partial_tabular(std::ostream& s,
 	 << "exceeds length of StringMultiArray." << std::endl;
     abort_handler(-1);
   }
-  //s << std::setprecision(write_precision) 
+  //s << std::setprecision(write_precision)
   //  << std::resetiosflags(std::ios::floatfield);
   for (OrdinalType i=start_index; i<end; ++i)
     s << std::setw(write_precision+4) << v[i] << ' ';
@@ -1131,7 +1131,7 @@ void write_data_partial_tabular(std::ostream& s,
 	 << "exceeds length of StringMultiArray." << std::endl;
     abort_handler(-1);
   }
-  //s << std::setprecision(write_precision) 
+  //s << std::setprecision(write_precision)
   //  << std::resetiosflags(std::ios::floatfield);
   for (OrdinalType i=start_index; i<end; ++i)
     s << std::setw(write_precision+4) << v[i] << ' ';
@@ -1141,7 +1141,7 @@ void write_data_partial_tabular(std::ostream& s,
 /// tabular ostream insertion operator for vector of strings
 inline void write_data_tabular(std::ostream& s, const StringArray& sa)
 {
-  s << std::setprecision(write_precision) 
+  s << std::setprecision(write_precision)
     << std::resetiosflags(std::ios::floatfield);
   size_t size_sa = sa.size();
   for (size_t i=0; i<size_sa; ++i)
@@ -1152,7 +1152,7 @@ inline void write_data_tabular(std::ostream& s, const StringArray& sa)
 /// tabular ostream insertion operator for view of StringMultiArray
 inline void write_data_tabular(std::ostream& s, StringMultiArrayConstView ma)
 {
-  s << std::setprecision(write_precision) 
+  s << std::setprecision(write_precision)
     << std::resetiosflags(std::ios::floatfield);
   size_t size_ma = ma.size();
   for (size_t i=0; i<size_ma; ++i)
@@ -1262,7 +1262,7 @@ void write_lower_triangle(OStreamType& s,
 /// ostream insertion operator for a column vector from a SerialDenseMatrix
 template <typename OrdinalType, typename ScalarType>
 void write_col_vector_trans(std::ostream& s, OrdinalType col,
-  OrdinalType num_items, 
+  OrdinalType num_items,
   const Teuchos::SerialDenseMatrix<OrdinalType,ScalarType>& sdm,
   bool brackets = true, bool break_line = true, bool final_rtn = true)
 {
@@ -1464,9 +1464,9 @@ MPIPackBuffer& operator<<(MPIPackBuffer& s, const ContainerT& c) // one version
 
 /// stream insertion for BitArray
 template <typename Block, typename Allocator>
-inline MPIPackBuffer& 
+inline MPIPackBuffer&
 operator<<(MPIPackBuffer& s, const boost::dynamic_bitset<Block, Allocator>& bs)
-{ 
+{
   size_t size = bs.size();
   s << size;
 
@@ -1475,15 +1475,15 @@ operator<<(MPIPackBuffer& s, const boost::dynamic_bitset<Block, Allocator>& bs)
   to_block_range(bs, vec_block.begin());
   s << vec_block;
 
-  return s; 
+  return s;
 }
 
 
 /// stream extraction for BitArray
 template <typename Block, typename Allocator>
-inline MPIUnpackBuffer& 
+inline MPIUnpackBuffer&
 operator>>(MPIUnpackBuffer& s, boost::dynamic_bitset<Block, Allocator>& bs)
-{ 
+{
   size_t size;
   s >> size;
 
@@ -1555,7 +1555,7 @@ MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s, std::map<KeyT, ValueT>& data)
   size_t i, len; KeyT key; ValueT val;
   s >> len;
   for (i=0; i<len; ++i){
-    s >> key >> val; 
+    s >> key >> val;
     data[key] = val;
   }
   return s;
@@ -1576,7 +1576,7 @@ MPIPackBuffer& operator<<(MPIPackBuffer& s, const std::map<KeyT, ValueT>& data)
 
 
 /// global MPIPackBuffer insertion operator for Teuchos::SerialDenseVector
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIPackBuffer& operator<<(MPIPackBuffer& s,
   const Teuchos::SerialDenseVector<OrdinalType, ScalarType>& data)
 {
@@ -1589,7 +1589,7 @@ MPIPackBuffer& operator<<(MPIPackBuffer& s,
 
 
 /// global MPIPackBuffer insertion operator for Teuchos::SerialDenseMatrix
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIPackBuffer& operator<<(MPIPackBuffer& s,
   const Teuchos::SerialDenseMatrix<OrdinalType, ScalarType>& data)
 {
@@ -1603,7 +1603,7 @@ MPIPackBuffer& operator<<(MPIPackBuffer& s,
 
 
 /// global MPIPackBuffer insertion operator for Teuchos::SerialSymDenseMatrix
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIPackBuffer& operator<<(MPIPackBuffer& s,
   const Teuchos::SerialSymDenseMatrix<OrdinalType, ScalarType>& data)
 {
@@ -1617,7 +1617,7 @@ MPIPackBuffer& operator<<(MPIPackBuffer& s,
 
 
 /// global MPIUnpackBuffer extraction operator for Teuchos::SerialDenseVector
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s,
   Teuchos::SerialDenseVector<OrdinalType, ScalarType>& data)
 {
@@ -1631,7 +1631,7 @@ MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s,
 
 
 /// global MPIUnpackBuffer extraction operator for Teuchos::SerialDenseMatrix
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s,
   Teuchos::SerialDenseMatrix<OrdinalType, ScalarType>& data)
 {
@@ -1646,7 +1646,7 @@ MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s,
 
 
 /// global MPIUnpackBuffer extraction operator for Teuchos::SerialSymDenseMatrix
-template <typename OrdinalType, typename ScalarType> 
+template <typename OrdinalType, typename ScalarType>
 MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s,
   Teuchos::SerialSymDenseMatrix<OrdinalType, ScalarType>& data)
 {
@@ -1786,7 +1786,7 @@ template <typename U, typename V>
 std::ostream& operator<<(std::ostream& s, const std::pair<U,V>& data)
 {
   size_t width = write_precision+7;
-  s << "                     " << std::setw(width) 
+  s << "                     " << std::setw(width)
     << data.first << ' ' << data.second << '\n';
   return s;
 }

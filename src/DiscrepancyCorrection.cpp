@@ -104,7 +104,7 @@ void DiscrepancyCorrection::initialize_corrections()
       multCorrections[*it] = Approximation(sharedData);
   }
   if(surrModel)
-    correctionPrevCenterPt = surrModel->current_variables().copy();
+    correctionPrevCenterPt = surrModel->current_variables()->copy();
 }
 
 
@@ -117,7 +117,7 @@ void DiscrepancyCorrection::initialize_corrections()
     scalar values, linear scaling functions, and quadratic scaling
     functions, respectively, for each response function. */
 void DiscrepancyCorrection::
-compute(const Variables& vars, const Response& truth_response, 
+compute(const Variables& vars, const Response& truth_response,
 	const Response& approx_response, bool quiet_flag)
 {
   // The incoming approx_response is assumed to be uncorrected (i.e.,
@@ -139,11 +139,11 @@ compute(const Variables& vars, const Response& truth_response,
       = (computeAdditive || badScalingFlag) ?
       addCorrections[*it].surrogate_data().anchor_variables() :
       multCorrections[*it].surrogate_data().anchor_variables();
-    correctionPrevCenterPt.continuous_variables(
+    correctionPrevCenterPt->continuous_variables(
       anchor_sdv.continuous_variables());
-    correctionPrevCenterPt.discrete_int_variables(
+    correctionPrevCenterPt->discrete_int_variables(
       anchor_sdv.discrete_int_variables());
-    correctionPrevCenterPt.discrete_real_variables(
+    correctionPrevCenterPt->discrete_real_variables(
       anchor_sdv.discrete_real_variables());
   }
   // update current center data arrays
@@ -244,8 +244,8 @@ compute(const Variables& vars, const Response& truth_response,
       !badScalingFlag) {
     RealVector alpha_corr_fns(approxFnsPrevCenter),
                 beta_corr_fns(approxFnsPrevCenter);
-    apply_additive(correctionPrevCenterPt, alpha_corr_fns);
-    apply_multiplicative(correctionPrevCenterPt, beta_corr_fns);
+    apply_additive(*correctionPrevCenterPt, alpha_corr_fns);
+    apply_multiplicative(*correctionPrevCenterPt, beta_corr_fns);
     for (it=surrogateFnIndices.begin(); it!=surrogateFnIndices.end(); ++it) {
       index = *it;
       Real numer = truthFnsPrevCenter[index] - beta_corr_fns[index];
@@ -407,8 +407,8 @@ compute(//const Variables& vars,
 
 
 void DiscrepancyCorrection::
-compute(const VariablesArray& vars_array, const ResponseArray& 
-        truth_response_array, const ResponseArray& approx_response_array, 
+compute(const VariablesArray& vars_array, const ResponseArray&
+        truth_response_array, const ResponseArray& approx_response_array,
 	bool quiet_flag)
 {
   // The incoming approx_response is assumed to be uncorrected (i.e.,
@@ -417,9 +417,9 @@ compute(const VariablesArray& vars_array, const ResponseArray&
   // computation of the new correction is straightforward.
 
   size_t i, index; StSIter it;
-  
+
   for (i=0; i<vars_array.size(); i++)
-    compute(vars_array[i], truth_response_array[i], approx_response_array[i], 
+    compute(*vars_array[i], truth_response_array[i], approx_response_array[i],
 	    quiet_flag);
 
   for (it=surrogateFnIndices.begin(); it!=surrogateFnIndices.end(); ++it) {
@@ -613,7 +613,7 @@ check_multiplicative(const RealVector& truth_fns, const RealVector& approx_fns)
 
 
 void DiscrepancyCorrection::
-apply(const Variables& vars, Response& approx_response, bool quiet_flag)
+apply(std::shared_ptr<Variables> vars, Response& approx_response, bool quiet_flag)
 {
   if (!correctionType || !correctionComputed)
     return;
@@ -668,7 +668,7 @@ apply(const Variables& vars, Response& approx_response, bool quiet_flag)
 
 
 void DiscrepancyCorrection::
-apply_additive(const Variables& vars, Response& approx_response)
+apply_additive(std::shared_ptr<Variables> vars, Response& approx_response)
 {
   size_t index; StSIter it;
   const ShortArray& asv = approx_response.active_set_request_vector();
@@ -677,23 +677,23 @@ apply_additive(const Variables& vars, Response& approx_response)
     Approximation& add_corr = addCorrections[index];
     if (asv[index] & 1)
       approx_response.function_value(approx_response.function_value(index) +
-				     add_corr.value(vars), index);
+				     add_corr.value(*vars), index);
     if (correctionOrder >= 1 && asv[index] & 2) {
       // update view (no reassignment):
       RealVector approx_grad = approx_response.function_gradient_view(index);
-      approx_grad += add_corr.gradient(vars);
+      approx_grad += add_corr.gradient(*vars);
     }
     if (correctionOrder == 2 && asv[index] & 4) {
       // update view (no reassignment):
       RealSymMatrix approx_hess = approx_response.function_hessian_view(index);
-      approx_hess += add_corr.hessian(vars);
+      approx_hess += add_corr.hessian(*vars);
     }
   }
 }
 
 
 void DiscrepancyCorrection::
-apply_multiplicative(const Variables& vars, Response& approx_response)
+apply_multiplicative(std::shared_ptr<Variables> vars, Response& approx_response)
 {
   // Determine needs for retrieving uncorrected data due to cases where
   // the data required to apply the correction is different from the
@@ -763,9 +763,9 @@ apply_multiplicative(const Variables& vars, Response& approx_response)
   for (it=surrogateFnIndices.begin(); it!=surrogateFnIndices.end(); ++it) {
     index = *it;
     Approximation&    mult_corr = multCorrections[index];
-    Real                fn_corr = mult_corr.value(vars);
+    Real                fn_corr = mult_corr.value(*vars);
     const RealVector& grad_corr = (correctionOrder >= 1 && (asv[index] & 6)) ?
-      mult_corr.gradient(vars) : empty_rv;
+      mult_corr.gradient(*vars) : empty_rv;
     // apply corrections in descending derivative order to avoid
     // disturbing original approx fn/grad values
     if (asv[index] & 4) {
@@ -775,7 +775,7 @@ apply_multiplicative(const Variables& vars, Response& approx_response)
 	approx_response.function_gradient(index);
       switch (correctionOrder) {
       case 2: {
-	const RealSymMatrix& hess_corr = mult_corr.hessian(vars);
+	const RealSymMatrix& hess_corr = mult_corr.hessian(*vars);
 	const Real& approx_fn = (fn_db_search) ? uncorr_fns[index] :
 	  approx_response.function_value(index);
 	for (j=0; j<numVars; ++j)
@@ -824,19 +824,19 @@ compute_variance(const VariablesArray& vars_array, RealMatrix& approx_variance,
     index = *it;
     for (int i=0; i < vars_array.size(); i++) {
       //std::cout << "vars array = " << vars_array[i] << std::endl;
-      pred_var[i] = addCorrections[index].prediction_variance(vars_array[i]);
+      pred_var[i] = addCorrections[index].prediction_variance(*vars_array[i]);
     }
     Teuchos::setCol(pred_var, index, approx_variance);
   }
 
-  // KAM: turn this back on? 
+  // KAM: turn this back on?
   //if (!quiet_flag)
     //Cout << "\nCorrection variances computed:\n" << approx_variance;
 }
 
 
 const Response& DiscrepancyCorrection::
-search_db(const Variables& search_vars, const ShortArray& search_asv)
+search_db(std::shared_ptr<Variables> search_vars, const ShortArray& search_asv)
 {
   // Retrieve missing uncorrected approximate data for use in derivative
   // multiplicative corrections.  The correct approach is to retrieve the
@@ -857,7 +857,7 @@ search_db(const Variables& search_vars, const ShortArray& search_asv)
 
   if (cache_it == data_pairs.get<hashed>().end()) {
     // perform approx fn eval to retrieve missing data
-    ModelUtils::active_variables(*surrModel, search_vars);
+    ModelUtils::active_variables(*surrModel, *search_vars);
     surrModel->evaluate(search_set);
     return surrModel->current_response();
   }

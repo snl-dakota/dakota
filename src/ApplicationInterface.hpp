@@ -68,7 +68,7 @@ protected:
   //- Heading: Virtual function redefinitions
   //
 
-  void init_communicators(const IntArray& message_lengths, 
+  void init_communicators(const IntArray& message_lengths,
 			  int max_eval_concurrency) override;
   void set_communicators(const IntArray& message_lengths,
 			 int max_eval_concurrency) override;
@@ -110,7 +110,7 @@ protected:
 
   /// Provides a "mapping" of variables to responses using a simulation.
   /// Protected due to Interface letter-envelope idiom.
-  void map(const Variables& vars, const ActiveSet& set, Response& response,
+  void map(std::shared_ptr<Variables>, const ActiveSet& set, Response& response,
 	   bool asynch_flag = false) override;
 
   /// manages a simulation failure using abort/retry/recover/continuation
@@ -246,7 +246,7 @@ protected:
   bool asynchFlag;
 
   /// maintain a count of the batches
-  int batchIdCntr; 
+  int batchIdCntr;
 
   /// flag for suppressing output on server processors
   bool suppressOutput;
@@ -309,7 +309,7 @@ private:
 
   /// checks data_pairs and beforeSynchCorePRPQueue to see if the current
   /// evaluation request has already been performed or queued
-  bool duplication_detect(const Variables& vars, Response& response,
+  bool duplication_detect(std::shared_ptr<Variables> vars, Response& response,
 			  bool asynch_flag);
 
   // Scheduling routines employed by synchronize():
@@ -357,7 +357,7 @@ private:
   void receive_evaluation(PRPQueueIter& prp_it, size_t buff_index,
 			  int server_id, bool peer_flag);
 
-  /// launch an asynchronous local evaluation from a queue iterator 
+  /// launch an asynchronous local evaluation from a queue iterator
   void launch_asynch_local(PRPQueueIter& prp_it);
   /// launch an asynchronous local evaluation from a receive buffer
   void launch_asynch_local(MPIUnpackBuffer& recv_buffer, int fn_eval_id);
@@ -513,7 +513,7 @@ private:
   /// tolerance value for tolerance-based duplication detection
   Real nearbyTolerance;
 
-  /// used to manage a user request to deactivate the restart file (i.e., 
+  /// used to manage a user request to deactivate the restart file (i.e.,
   /// insertions into write_restart).
   bool restartFileFlag;
 

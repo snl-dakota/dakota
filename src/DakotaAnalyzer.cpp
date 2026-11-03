@@ -54,8 +54,8 @@ Analyzer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_p
     Cerr << "\nError: Unknown primary function type in Analyzer." << std::endl;
     abort_handler(METHOD_ERROR);
   }
-  
-  if (vbdFlag) 
+
+  if (vbdFlag)
     vbdDropTol = probDescDB.get<const Real>("method.vbd_drop_tolerance");
 
   if (!numFinalSolutions)  // default is zero
@@ -117,7 +117,7 @@ Analyzer(unsigned short method_name, std::shared_ptr<Model> model,
   numObjFns(0), numLSqTerms(0), // default: no best data tracking
   writePrecision(0)
 {
-  if (view_override != iteratedModel->current_variables().view())
+  if (view_override != iteratedModel->current_variables()->view())
     recast_model_view(view_override);
   update_from_model(*iteratedModel); // variable/response counts & checks
 }
@@ -157,7 +157,7 @@ void Analyzer::update_from_model(const Model& model)
   numContinuousVars     = ModelUtils::cv(model);  numDiscreteIntVars  = ModelUtils::div(model);
   numDiscreteStringVars = ModelUtils::dsv(model); numDiscreteRealVars = ModelUtils::drv(model);
   numFunctions          = ModelUtils::response_size(model);
-  
+
   bool err_flag = false;
   // Check for correct bit associated within methodName
   if ( !(methodName & ANALYZER_BIT) ) {
@@ -171,7 +171,7 @@ void Analyzer::update_from_model(const Model& model)
       methodName == MULTIDIM_PARAMETER_STUDY ||
       methodName == VECTOR_PARAMETER_STUDY   || methodName == RANDOM_SAMPLING ||
       methodName == GLOBAL_INTERVAL_EST      || methodName == GLOBAL_EVIDENCE ||
-      methodName == ADAPTIVE_SAMPLING        || 
+      methodName == ADAPTIVE_SAMPLING        ||
       methodName == IMPORT_POINTS ) {
     if (!numContinuousVars && !numDiscreteIntVars && !numDiscreteStringVars &&
 	!numDiscreteRealVars) {
@@ -287,7 +287,7 @@ evaluate_parameter_sets(Model& model, bool log_resp_flag, bool log_best_flag)
     if (header_flag) Cout << allHeaders[i];
 
     if (compactMode) update_model_from_sample(model,    allSamples[i]);
-    else             update_model_from_variables(model, allVariables[i]);
+    else             update_model_from_variables(model, *allVariables[i]);
 
     // compute the response
     if (asynch_flag)
@@ -359,7 +359,7 @@ evaluate_batch(Model& model, int batch_id, bool log_best_flag)
     if (header_flag) Cout << allHeaders[i];
 
     if (compactMode) update_model_from_sample(model,    allSamples[i]);
-    else             update_model_from_variables(model, allVariables[i]);
+    else             update_model_from_variables(model, *allVariables[i]);
     archive_model_variables(model, i);
 
     if (asynch_flag)
@@ -432,7 +432,7 @@ synchronize_batches(Model& model, bool log_best_flag)
       last_id = (--vars_map.end())->first;
       last_it = ++full_resp_map.find(last_id);
       batch_resp_map.insert(first_it, last_it); // inserts [first,last)
-      log_response_map(vars_map, batch_resp_map, log_best_flag);      
+      log_response_map(vars_map, batch_resp_map, log_best_flag);
       //first_it = last_it;  initial = false;
     }
   }
@@ -465,23 +465,23 @@ void Analyzer::update_model_from_sample(Model& model, const Real* sample_vars)
 
 /** Default mapping that maps into continuous part of Variables only */
 void Analyzer::
-sample_to_variables(const Real* sample_c_vars, Variables& vars)
+sample_to_variables(const Real* sample_c_vars, std::shared_ptr<Variables>& vars)
 {
   // pack sample_matrix into vars_array
-  const Variables& model_vars = iteratedModel->current_variables();
-  if (vars.is_null()) // use minimal data ctor
-    vars = Variables(model_vars.shared_data());
+  const Variables& model_vars = *iteratedModel->current_variables();
+  if (vars->is_null()) // use minimal data ctor
+    vars = Variables::temp_create(model_vars.shared_data());
   for (size_t i=0; i<numContinuousVars; ++i)
-    vars.continuous_variable(sample_c_vars[i], i); // ith row
+    vars->continuous_variable(sample_c_vars[i], i); // ith row
   // BMA: this may be needed if vars wasn't initialized off the model
-  vars.inactive_continuous_variables(
+  vars->inactive_continuous_variables(
     model_vars.inactive_continuous_variables());
   // preserve any active discrete vars (unsupported by sample_matrix)
   size_t num_adiv = model_vars.adiv(), num_adrv = model_vars.adrv();
   if (num_adiv)
-    vars.all_discrete_int_variables(model_vars.all_discrete_int_variables());
+    vars->all_discrete_int_variables(model_vars.all_discrete_int_variables());
   if (num_adrv)
-    vars.all_discrete_real_variables(model_vars.all_discrete_real_variables());
+    vars->all_discrete_real_variables(model_vars.all_discrete_real_variables());
 }
 
 
@@ -519,7 +519,7 @@ variables_array_to_samples(const VariablesArray& vars_array,
     sample_matrix.reshape(numContinuousVars, num_samples); // #vars by #samples
   // populate each colum of the sample matrix (one col per sample)
   for (i=0; i<num_samples; ++i)
-    variables_to_sample(vars_array[i], sample_matrix[i]);
+    variables_to_sample(*vars_array[i], sample_matrix[i]);
 }
 
 
@@ -535,7 +535,7 @@ void Analyzer::get_vbd_parameter_sets(std::shared_ptr<Model> model, size_t num_s
 
   // BMA TODO: This may not be right for all LHS active/inactive
   // sampling modes, but is equivalent to previous code.
-  size_t num_vars = numContinuousVars + numDiscreteIntVars + 
+  size_t num_vars = numContinuousVars + numDiscreteIntVars +
     numDiscreteStringVars + numDiscreteRealVars;
   size_t num_replicates = num_vars + 2;
 
@@ -553,9 +553,9 @@ void Analyzer::get_vbd_parameter_sets(std::shared_ptr<Model> model, size_t num_s
 	 << sample_1.numCols() << std::endl;
     abort_handler(METHOD_ERROR);
   }
-  
+
   // populate the second num_samples cols of allSamples
-  RealMatrix sample_2(Teuchos::View, allSamples, num_vars, num_samples, 0, 
+  RealMatrix sample_2(Teuchos::View, allSamples, num_vars, num_samples, 0,
 		     num_samples);
   get_parameter_sets(model, num_samples, sample_2);
   if (sample_2.numCols() != num_samples) {
@@ -568,7 +568,7 @@ void Analyzer::get_vbd_parameter_sets(std::shared_ptr<Model> model, size_t num_s
   // one additional replicate per variable
   for (int i=0; i<num_vars; ++i) {
     int replicate_index = i+2;
-    RealMatrix sample_r(Teuchos::View, allSamples, num_vars, num_samples, 0, 
+    RealMatrix sample_r(Teuchos::View, allSamples, num_vars, num_samples, 0,
 			replicate_index * num_samples);
     // initialize the replicate to the second sample
     sample_r.assign(sample_2);
@@ -619,20 +619,20 @@ void Analyzer::pre_output()
   // When in compactMode, get the inactive variables off the Model and
   // use sample_to_variables to set the discrete variables not treated
   // by allSamples.
-  unsigned short tabular_format = 
+  unsigned short tabular_format =
     runOptions.preRunOutputFormat;
   TabularIO::write_header_tabular(tabular_file,
-				  iteratedModel->current_variables(), 
+				  *iteratedModel->current_variables(),
 				  iteratedModel->current_response(),
 				  "eval_id", "interface", tabular_format);
 
-  tabular_file << std::setprecision(write_precision) 
+  tabular_file << std::setprecision(write_precision)
 	       << std::resetiosflags(std::ios::floatfield);
 
-  Variables vars = iteratedModel->current_variables().copy();
+  std::shared_ptr<Variables> vars = iteratedModel->current_variables()->copy();
   for (size_t eval_index = 0; eval_index < num_evals; eval_index++) {
 
-    TabularIO::write_leading_columns(tabular_file, eval_index+1, 
+    TabularIO::write_leading_columns(tabular_file, eval_index+1,
 				     iteratedModel->interface_id(),
 				     tabular_format);
     if (compactMode) {
@@ -640,10 +640,10 @@ void Analyzer::pre_output()
       // populate the active discrete variables that aren't in sample_matrix
       size_t num_vars = allSamples.numRows();
       sample_to_variables(allSamples[eval_index], vars);
-      vars.write_tabular(tabular_file);
+      vars->write_tabular(tabular_file);
     }
     else
-      allVariables[eval_index].write_tabular(tabular_file);
+      allVariables[eval_index]->write_tabular(tabular_file);
     // no response data, so terminate the record
     tabular_file << '\n';
   }
@@ -669,20 +669,20 @@ void Analyzer::read_variables_responses(int num_evals, size_t num_vars)
   const String& filename = runOptions.postRunInput;
   if (filename.empty()) {
     if (outputLevel > QUIET_OUTPUT)
-      Cout << "\nPost-run phase initialized: no input requested.\n" 
+      Cout << "\nPost-run phase initialized: no input requested.\n"
 	   << std::endl;
     return;
   }
 
   if (num_evals == 0) {
     if (outputLevel > QUIET_OUTPUT)
-      Cout << "\nPost-run phase initialized: zero samples specified.\n" 
+      Cout << "\nPost-run phase initialized: zero samples specified.\n"
 	   << std::endl;
     return;
   }
 
   // pre/post only supports annotated; could detect
-  unsigned short tabular_format = 
+  unsigned short tabular_format =
     runOptions.postRunInputFormat;
 
   // Define modelList and recastFlags to support any recastings within
@@ -693,14 +693,14 @@ void Analyzer::read_variables_responses(int num_evals, size_t num_vars)
   // from a local sampling mode (see NonDSampling) that differs from active;
   // support for active discrete also varies across the post-run Iterators.
   bool active_only = true; // consistent with PStudyDACE use cases
-  Variables vars(iteratedModel->current_variables().copy());
+  std::shared_ptr<Variables> vars(iteratedModel->current_variables()->copy());
   Response  resp(iteratedModel->current_response().copy());
 
   PRPList import_prp_list;
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   // This reader will either get the eval ID from the file, or number
   // the IDs starting from 1
-  TabularIO::read_data_tabular(filename, "post-run input", vars, resp,
+  TabularIO::read_data_tabular(filename, "post-run input", *vars, resp,
 			       import_prp_list, tabular_format, verbose,
 			       active_only);
   size_t num_imported = import_prp_list.size();
@@ -722,7 +722,7 @@ void Analyzer::read_variables_responses(int num_evals, size_t num_vars)
   size_t i; PRPLIter prp_it;
   bool cache = iteratedModel->evaluation_cache(), // recurse_flag = true
      restart = iteratedModel->restart_file();     // recurse_flag = true
-  Variables iter_vars; Response iter_resp;
+  std::shared_ptr<Variables> iter_vars; Response iter_resp;
   for (i=0, prp_it=import_prp_list.begin(); i<num_evals; ++i, ++prp_it) {
 
     ParamResponsePair& pr = *prp_it;
@@ -741,7 +741,7 @@ void Analyzer::read_variables_responses(int num_evals, size_t num_vars)
       { iter_vars = pr.variables(); iter_resp = pr.response(); }
 
     // update allVariables,allSamples
-    if (compactMode) variables_to_sample(iter_vars, allSamples[i]);
+    if (compactMode) variables_to_sample(*iter_vars, allSamples[i]);
     else             allVariables[i] = iter_vars;
     // update allResponses (requires unique eval IDs)
     allResponses[pr.eval_id()] = iter_resp;
@@ -816,7 +816,7 @@ void Analyzer::compute_best_metrics(const Response& response,
 void Analyzer::
 update_best(const Real* sample_c_vars, int eval_id, const Response& response)
 {
-  RealRealPair metrics; 
+  RealRealPair metrics;
   compute_best_metrics(response, metrics);
 #ifdef DEBUG
   Cout << "Best metrics: " << metrics.first << ' ' << metrics.second
@@ -825,7 +825,7 @@ update_best(const Real* sample_c_vars, int eval_id, const Response& response)
 
   size_t num_best_map = bestVarsRespMap.size();
   if (num_best_map < numFinalSolutions) { // initialization of best map
-    Variables vars = iteratedModel->current_variables().copy();
+    std::shared_ptr<Variables> vars = iteratedModel->current_variables()->copy();
     sample_to_variables(sample_c_vars, vars); // copy sample only when needed
     Response copy_resp = response.copy();
     ParamResponsePair prp(vars, iteratedModel->interface_id(), copy_resp,
@@ -840,7 +840,7 @@ update_best(const Real* sample_c_vars, int eval_id, const Response& response)
     //                      must be < stored objective
     if (metrics < it->first) { // new best
       bestVarsRespMap.erase(it);
-      Variables vars = iteratedModel->current_variables().copy();
+      std::shared_ptr<Variables> vars = iteratedModel->current_variables()->copy();
       sample_to_variables(sample_c_vars, vars); // copy sample only when needed
       Response copy_resp = response.copy();
       ParamResponsePair prp(vars, iteratedModel->interface_id(), copy_resp,
@@ -853,9 +853,9 @@ update_best(const Real* sample_c_vars, int eval_id, const Response& response)
 
 
 void Analyzer::
-update_best(const Variables& vars, int eval_id, const Response& response)
+update_best(std::shared_ptr<Variables> vars, int eval_id, const Response& response)
 {
-  RealRealPair metrics; 
+  RealRealPair metrics;
   compute_best_metrics(response, metrics);
 #ifdef DEBUG
   Cout << "Best metrics: " << metrics.first << ' ' << metrics.second
@@ -899,7 +899,7 @@ void Analyzer::print_results(std::ostream& s, short results_state)
   size_t i, offset, num_fns, num_best_map = bestVarsRespMap.size();
   for (i=1; it!=bestVarsRespMap.end(); ++i, ++it) {
     const ParamResponsePair& best_pr = it->second;
-    const Variables&  best_vars = best_pr.variables();
+    const Variables&  best_vars = *best_pr.variables();
     const RealVector& best_fns  = best_pr.response().function_values();
     s << "<<<<< Best parameters          ";
     if (num_best_map > 1) s << "(set " << i << ") ";
@@ -945,7 +945,7 @@ void Analyzer::get_parameter_sets(std::shared_ptr<Model> model)
   abort_handler(METHOD_ERROR);
 }
 
-void Analyzer::get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples, 
+void Analyzer::get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
 				  RealMatrix& design_matrix)
 {
   Cerr << "Error: Analyzer lacking redefinition of virtual get_parameter_sets"

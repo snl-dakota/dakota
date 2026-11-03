@@ -19,7 +19,7 @@
 namespace Dakota
 {
     class ProblemDescDB;
-    
+
     /// Derived approximation class for VPS implementation
 
     /** The VPSApproximation class provides a set of piecewise surrogate approximations
@@ -41,36 +41,36 @@ namespace Dakota
         VPSApproximation(const ProblemDescDB& problem_db,
                          const SharedApproxData& shared_data,
                          const String& approx_label);
-    
+
         /// Alternate constructor (to call VPS from another method like POF-darts)
         VPSApproximation(const SharedApproxData& shared_data);
-  
+
         /// destructor
         ~VPSApproximation() override;
 
 
-    
+
         //////////////////////////////////////////////////////////////
         // VPS METHODS
         //////////////////////////////////////////////////////////////
-    
+
         bool VPS_execute();
-        
+
         void VPS_create_containers();
-        
+
         void VPS_retrieve_neighbors(size_t ipoint, bool update_point_neighbors);
-        
+
         void VPS_adjust_extend_neighbors_of_all_points();
-        
+
         void VPS_extend_neighbors(size_t ipoint);
-        
+
         void VPS_build_local_surrogate(size_t cell_index);
-        
+
         double VPS_evaluate_surrogate(double* x);
-        
+
 
         void VPS_destroy_global_containers();
-        
+
 
         //////////////////////////////////////////////////////////////
         // Least Square Sub Surrogate METHODS
@@ -79,9 +79,9 @@ namespace Dakota
                                    bool force_sum_constraint, size_t sum_constraint);
 
         void build_radial_basis_function(size_t icell);
-        
+
         void VPS_LS_retrieve_weights(size_t cell_index);
-        
+
         double evaluate_basis_function(double* x, size_t icell, size_t ibasis);
 
         int constrained_LeastSquare(size_t n, size_t m, double** H, double* w, double* f);
@@ -91,46 +91,46 @@ namespace Dakota
         void Cholesky_solver(int n, double** LD, double* b, double* x);
         void GMRES(size_t n, double** A, double* b, double* x, double eps);
         void printMatrix(size_t m, size_t n, double** M);
-        
-        
-                
-    
+
+
+
+
         //////////////////////////////////////////////////////////////
         // General METHODS
         //////////////////////////////////////////////////////////////
-        
+
         void initiate_random_number_generator(unsigned long x);
         double generate_a_random_number();
-        
+
         size_t retrieve_closest_cell(double* x);
-        
+
         // spoke darts
         bool trim_line_using_Hyperplane(size_t num_dim,                               // number of dimensions
                                         double* st, double *end,                      // line segmenet end points
                                         double* qH, double* nH);                      // a point on the hyperplane and it normal
 
-        
+
         //////////////////////////////////////////////////////////////
         // Debugging METHODS
         //////////////////////////////////////////////////////////////
-        
+
         double f_test(double* x);                       // some test functions for debugging
-        
+
         double* grad_f_test(double* x);
-        
+
         double** hessian_f_test(double* x);
-        
+
         void generate_poisson_disk_sample(double r);
-        
+
         void generate_MC_sample();
-    
+
         void isocontouring(std::string file_name, bool plot_test_function, bool plot_surrogate, std::vector<double> contours);
-    
+
         void isocontouring_solid(std::string file_name, bool plot_test_function, bool plot_surrogate, std::vector<double> contours);
-    
+
         void plot_neighbors();
 
-        
+
         //////////////////////////////////////////////////////////////////////////////////////////
         ////// Inherited method from parent class
         //////////////////////////////////////////////////////////////////////////////////////////
@@ -160,7 +160,7 @@ namespace Dakota
         /// retrieve the variance of the predicted value for a given parameter set
         Real prediction_variance(const Variables& vars) override;
 
-private: 
+private:
 
   //
   //- Heading: Member functions
@@ -195,16 +195,16 @@ private:
         size_t numObs;
         /// The order of the polynomial in each Voronoi cell
         int surrogateOrder;
-    
-    
+
+
         enum subsurrogate{LS, GP};
         enum subsurrogate_basis{polynomial, radial};
         enum testfunction{SmoothHerbie, Herbie, Cone, Cross, UnitSphere, Linear34};
-        
+
         subsurrogate       _vps_subsurrogate;
         subsurrogate_basis _vps_subsurrogate_basis;
         testfunction       _vps_test_function;
-        
+
         // variables for Random number generator
         double Q[1220];
         int indx;
@@ -214,49 +214,49 @@ private:
         double zx;	/* SWB seed1 */
         double zy;	/* SWB seed2 */
         size_t qlen;/* length of Q array */
-    
+
         size_t _n_dim; // dimension of the problem
         double* _xmin; // lower left corner of the domain
         double* _xmax; // Upper right corner of the domain
         double  _diag; // diagonal of the domain
-    
+
         // variables for VPS
         size_t _num_inserted_points;
         double** _sample_points; // points coordinates
         double* _fval;           // a single function evaluation at each point
         double** _fgrad;         // gradient vectors at each point
         double*** _fhess;        // hessian matrix at each point
-        
+
         size_t** _sample_neighbors;  // cell direct neighbors
         size_t** _vps_ext_neighbors; // cell extended neighbors
-    
-    
+
+
         size_t _vps_order, _num_GMRES;
         size_t* _num_cell_basis_functions; // number of basis functions for each cell
         double* _sample_vsize;  // furthest distance between seed and one of its Voronoi corners
         double* _vps_dfar;       // furthest distance between a seed and its extended neighbors
         double*** _sample_basis;  // centers of rbs for a given cell
-        
+
         double _max_vsize;     // size of biggest Voronoi cell
         double _disc_min_jump; // minimum jump for discontinuity detection
         double _disc_min_grad; // minimum gradient for discontinuity detection
-        
+
         double _f_min, _f_max; //minimum and maximum function values;
-        
+
 
         ////////////////////////////////////////////////////////////////////////////////
         // Sub surrogate variables
         ///////////////////////////////////////////////////////////////////////////////
         // LS
-        
+
         size_t***  _vps_t; // LS_polynomials powers of the polynomial expansion
         double**   _vps_w; // LS weights per point and basis function
 
         // GP
         SharedApproxData sharedData;
         std::vector<Approximation> gpApproximations; // One approximation for each cell
-        Variables gpEvalVars;
-        
+        std::shared_ptr<Variables> gpEvalVars;
+
 
         // Debugging variables
         bool _use_derivatives;

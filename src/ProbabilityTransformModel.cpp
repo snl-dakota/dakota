@@ -46,7 +46,7 @@ ProbabilityTransformModel(std::shared_ptr<Model> x_model, short u_space_type,
   if (!x_resp.function_gradients().empty()) recast_resp_order |= 2;
   if (!x_resp.function_hessians().empty())  recast_resp_order |= 4;
   bool copy_values;
-  init_sizes(x_model->current_variables().view(),//recast_vars_view,
+  init_sizes(x_model->current_variables()->view(),//recast_vars_view,
 	     recast_vars_comps_total, all_relax_di, all_relax_dr, numFns, 0, 0,
 	     recast_resp_order, copy_values);
 
@@ -83,7 +83,7 @@ ProbabilityTransformModel(std::shared_ptr<Model> x_model, short u_space_type,
   // transformation is sufficient for this purpose.
   inverse_mappings(vars_x_to_u_mapping, NULL, NULL, NULL);
   // initialize currentVariables based on subModel initial state
-  inverse_transform_variables(subModel->current_variables(), currentVariables);
+  inverse_transform_variables(*subModel->current_variables(), *currentVariables);
 }
 
 
@@ -97,7 +97,7 @@ void ProbabilityTransformModel::initialize_dakota_variable_types()
   // correlations}().  Defining the transformation is deferred until
   // Model::initialize_mapping() to allow for problem resizing.
 
-  const SharedVariablesData& u_svd = currentVariables.shared_data();
+  const SharedVariablesData& u_svd = currentVariables->shared_data();
   bool cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv;
   u_svd.active_subsets(cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv);
   size_t i, num_cdv, num_ddiv, num_ddsv, num_ddrv, num_cauv, num_dauiv,
@@ -114,76 +114,76 @@ void ProbabilityTransformModel::initialize_dakota_variable_types()
   // continuous_{probability_density,distribution_bounds,distribution_moment}())
   if (cdv)
     for (i=0; i<num_cdv; ++i, ++rv_cntr, ++cv_cntr)
-      current_variables().continuous_variable_type(
+      current_variables()->continuous_variable_type(
 	pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), cv_cntr);
   else
     rv_cntr += num_cdv;
   if (ddv) {
     for (i=0; i<num_ddiv; ++i, ++rv_cntr, ++div_cntr)
-      current_variables().discrete_int_variable_type(
+      current_variables()->discrete_int_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), div_cntr);
     for (i=0; i<num_ddsv; ++i, ++rv_cntr, ++dsv_cntr)
-      current_variables().discrete_string_variable_type(
+      current_variables()->discrete_string_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), dsv_cntr);
     for (i=0; i<num_ddrv; ++i, ++rv_cntr, ++drv_cntr)
-      current_variables().discrete_real_variable_type(
+      current_variables()->discrete_real_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), drv_cntr);
   }
   else
     rv_cntr += num_ddiv + num_ddsv + num_ddrv;
   if (cauv)
     for (i=0; i<num_cauv; ++i, ++rv_cntr, ++cv_cntr)
-      current_variables().continuous_variable_type(
+      current_variables()->continuous_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), cv_cntr);
   else
     rv_cntr += num_cauv;
   if (dauv) {
     for (i=0; i<num_dauiv; ++i, ++rv_cntr, ++div_cntr)
-      current_variables().discrete_int_variable_type(
+      current_variables()->discrete_int_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), div_cntr);
     for (i=0; i<num_dausv; ++i, ++rv_cntr, ++dsv_cntr)
-      current_variables().discrete_string_variable_type(
+      current_variables()->discrete_string_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), dsv_cntr);
     for (i=0; i<num_daurv; ++i, ++rv_cntr, ++drv_cntr)
-      current_variables().discrete_real_variable_type(
+      current_variables()->discrete_real_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), drv_cntr);
   }
   else
     rv_cntr += num_dauiv + num_dausv + num_daurv;
   if (ceuv)
     for (i=0; i<num_ceuv; ++i, ++rv_cntr, ++cv_cntr)
-      current_variables().continuous_variable_type(
+      current_variables()->continuous_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), cv_cntr);
   else
     rv_cntr += num_ceuv;
   if (deuv) {
     for (i=0; i<num_deuiv; ++i, ++rv_cntr, ++div_cntr)
-      current_variables().discrete_int_variable_type(
+      current_variables()->discrete_int_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), div_cntr);
     for (i=0; i<num_deusv; ++i, ++rv_cntr, ++dsv_cntr)
-      current_variables().discrete_string_variable_type(
+      current_variables()->discrete_string_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), dsv_cntr);
     for (i=0; i<num_deurv; ++i, ++rv_cntr, ++drv_cntr)
-      current_variables().discrete_real_variable_type(
+      current_variables()->discrete_real_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), drv_cntr);
   }
   else
     rv_cntr += num_deuiv + num_deusv + num_deurv;
   if (csv)
     for (i=0; i<num_csv; ++i, ++rv_cntr, ++cv_cntr)
-      current_variables().continuous_variable_type(
+      current_variables()->continuous_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), cv_cntr);
   else
     rv_cntr += num_csv;
   if (dsv) {
     for (i=0; i<num_dsiv; ++i, ++rv_cntr, ++div_cntr)
-      current_variables().discrete_int_variable_type(
+      current_variables()->discrete_int_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), div_cntr);
     for (i=0; i<num_dssv; ++i, ++rv_cntr, ++dsv_cntr)
-      current_variables().discrete_string_variable_type(
+      current_variables()->discrete_string_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), dsv_cntr);
     for (i=0; i<num_dsrv; ++i, ++rv_cntr, ++drv_cntr)
-      current_variables().discrete_real_variable_type(
+      current_variables()->discrete_real_variable_type(
         pecos_to_dakota_variable_type(u_types[rv_cntr], rv_cntr), drv_cntr);
   }
   //else
@@ -208,13 +208,13 @@ update_model_bounds(bool truncate_bnds, Real bnd)
   const Pecos::ShortArray& u_types = mvDist.random_variable_types();
   const std::vector<Pecos::RandomVariable>& x_rv
     = subModel->multivariate_distribution().random_variables();
-  size_t num_cv = currentVariables.cv(), num_rv = u_types.size();
+  size_t num_cv = currentVariables->cv(), num_rv = u_types.size();
   // [-1,1] are u-space bounds for design, state, epistemic, uniform, & beta
   RealVector c_l_bnds(num_cv, false);  c_l_bnds = -1.;
   RealVector c_u_bnds(num_cv, false);  c_u_bnds =  1.;
   Real dbl_inf = std::numeric_limits<Real>::infinity();
 
-  const SharedVariablesData& u_svd = currentVariables.shared_data();
+  const SharedVariablesData& u_svd = currentVariables->shared_data();
   bool cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv;
   u_svd.active_subsets(cdv, ddv, cauv, dauv, ceuv, deuv, csv, dsv);
   size_t i, num_cdv, num_ddiv, num_ddsv, num_ddrv, num_cauv, num_dauiv,
@@ -628,7 +628,7 @@ unsigned short ProbabilityTransformModel::
 pecos_to_dakota_variable_type(unsigned short pecos_var_type, size_t rv_index)
 {
   const SizetArray& vc_totals
-    = subModel->current_variables().shared_data().components_totals();
+    = subModel->current_variables()->shared_data().components_totals();
   switch (pecos_var_type) {
   case Pecos::CONTINUOUS_RANGE:    // non-unique mapping
     return (rv_index < vc_totals[TOTAL_CDV]) ? // not subject to active subsets
