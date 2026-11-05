@@ -95,7 +95,7 @@ namespace python {
     const Response& resp  = env.response_results();
     return resp.function_value(0);
   }
-  
+
   Dakota::LibraryEnvironment* create_libEnv( const std::string& input_string,
                                             const std::string& read_restart) {
 
@@ -174,11 +174,11 @@ PYBIND11_MODULE(environment, m) {
     ;
 
   // demo a Variables wrapper
-  py::class_<Dakota::Variables>(m, "Variables")
+  py::class_<Dakota::Variables, std::shared_ptr<Dakota::Variables>>(m, "Variables")
     .def(py::init
 	 ([]()
 	  {
-	    return new Dakota::Variables();
+	    return Dakota::Variables::temp_create();
 	  }))
 
     .def("num_active_cv", &Dakota::Variables::cv

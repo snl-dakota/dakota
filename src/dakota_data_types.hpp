@@ -141,7 +141,7 @@ typedef std::list<size_t>              SizetList;
 typedef std::list<Real>                RealList;
 typedef std::list<RealVector>          RealVectorList;
 typedef std::list<String>              StringList;
-typedef std::list<Variables>           VariablesList;
+typedef std::list<std::shared_ptr<Variables>> VariablesList;
 typedef std::list<std::shared_ptr<Interface>> InterfaceList;
 typedef std::list<Response>            ResponseList;
 typedef std::list<ParamResponsePair>   PRPList;

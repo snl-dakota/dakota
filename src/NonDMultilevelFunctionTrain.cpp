@@ -53,7 +53,7 @@ NonDMultilevelFunctionTrain(ProblemDescDB& problem_db,
   // -------------------
   // Recast g(x) to G(u)
   // -------------------
-  
+
   auto g_u_model = std::make_shared<ProbabilityTransformModel>(
     iteratedModel, u_space_type); // retain dist bounds
 
@@ -86,7 +86,7 @@ NonDMultilevelFunctionTrain(ProblemDescDB& problem_db,
   // DFSModel consumes QoI aggregations; supports surrogate grad evals at most
   ShortArray asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet mlft_set(asv, recast_set.derivative_vector());
-  const ShortShortPair& mlft_view = g_u_model->current_variables().view();
+  const ShortShortPair& mlft_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, mlft_set, mlft_view, approx_type, start_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, importBuildPointsFile,
@@ -184,7 +184,7 @@ NonDMultilevelFunctionTrain(unsigned short method_name, std::shared_ptr<Model> m
   // DFSModel: consume any QoI aggregation. Helper mode: support approx Hessians
   ShortArray asv(g_u_model.qoi(), 7); // TO DO: consider passing in data_mode
   ActiveSet mlft_set(asv, recast_set.derivative_vector());
-  const ShortShortPair& mlft_view = g_u_model.current_variables().view();
+  const ShortShortPair& mlft_view = g_u_model.current_variables()->view();
   uSpaceModel->assign_rep(std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, mlft_set, mlft_view, approx_type, start_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, import_build_pts_file,
@@ -205,7 +205,7 @@ NonDMultilevelFunctionTrain::~NonDMultilevelFunctionTrain()
 
 /** This implementation differs from those in C3Approximation and
     SharedC3ApproxData in that they are used for sample initialization
-    from specification sequences, prior to any adaptation.  They pass 
+    from specification sequences, prior to any adaptation.  They pass
     current/max values to the general SharedC3ApproxData helper. */
 size_t NonDMultilevelFunctionTrain::regression_size(size_t index)
 {

@@ -69,7 +69,7 @@ NonDPOFDarts::NonDPOFDarts(ProblemDescDB& problem_db, ParallelLibrary& parallel_
         _use_local_L = false;       // Global Lipschitz: less sampling time - less accuracy
         std::cout<< "pof: using global Lipschitz" << std::endl;
     }
-  
+
     if (emulatorSamples==0)
         emulatorSamples = 1E6;         // number of samples to evaluate surrogate
 
@@ -79,11 +79,11 @@ NonDPOFDarts::NonDPOFDarts(ProblemDescDB& problem_db, ParallelLibrary& parallel_
 	   << "surrogate model." << std::endl;
       abort_handler(-1);
     }
-    
+
     //Cout << "in initialize loop" << '\n';
 
 }
-    
+
 
 NonDPOFDarts::~NonDPOFDarts()
 { }
@@ -103,19 +103,19 @@ bool NonDPOFDarts::resize()
 void NonDPOFDarts::core_run()
 {
     _eval_error = false; _safety_factor = 2.0;
-    
+
     Cout << "I am now computing uncertainty! " << '\n';
-    
+
     if (fabs(seed - 1.0) < 1E-10) seed  = time(0); // Automated seed
     else if (fabs(seed - 1.0) < 2)
     {
         seed = 1234567890;
-        
+
         _eval_error = true;
-        
+
         std::cout << "Evaluate Error: (0: No, 1: SmoothHerbie, 2: Herbie, 3: PlanarCross, 4: CircularCone) ";
         std::cin >> _test_function;
-        
+
         if (_test_function == 0) _eval_error = false;
         if (_test_function == 1) std::cout << "\nSmooth Herbie" << std::endl;
         if (_test_function == 2) std::cout << "\nHerbie" << std::endl;
@@ -123,55 +123,55 @@ void NonDPOFDarts::core_run()
         if (_test_function == 4) std::cout << "\nCircular Cone" << std::endl;
 
     }
-    
-   
 
-    
-    
-    
+
+
+
+
+
     std::cout<< "seed = " << seed << std::endl;
-    
+
     initiate_random_number_generator(seed);
-    
+
     /* testing in-house rng
     for (size_t i = 0; i < 20; i++)
     {
         std::cout<< "Random number " << i << " = " << generate_a_random_number()<<std::endl;
     }
     */
-    
-    
+
+
     init_pof_darts(); // prepare global variables and containers
-    
+
     execute(1);
-    
+
     exit_pof_darts(); // delete dynamic arrays from memory
-    
+
 }
-    
+
 
 //////////////////////////////////////////////////////////////////////////////////////////
 /// POF Darts Methods
 //////////////////////////////////////////////////////////////////////////////////////////
-    
+
     void NonDPOFDarts::initiate_random_number_generator(unsigned long x)
     {
         //assert(sizeof (double) >= 54) ;
-        
+
         cc = 1.0 / 9007199254740992.0; // inverse of 2^53rd power
         size_t i;
         size_t qlen = indx = sizeof Q / sizeof Q[0];
         for (i = 0; i < qlen; i++) Q[i] = 0;
-        
+
         c = 0.0; zc = 0.0;	/* current CSWB and SWB `borrow` */
         zx = 5212886298506819.0 / 9007199254740992.0;	/* SWB seed1 */
         zy = 2020898595989513.0 / 9007199254740992.0;	/* SWB seed2 */
-        
+
         size_t j;
         double s, t;	 /* Choose 32 bits for x, 32 for y */
         if (x == 0) x = 123456789; /* default seeds */
         unsigned long y = 362436069; /* default seeds */
-        
+
         /* Next, seed each Q[i], one bit at a time, */
         for (i = 0; i < qlen; i++)
         { /* using 9th bit from Cong+Xorshift */
@@ -189,7 +189,7 @@ void NonDPOFDarts::core_run()
             Q[i] = s;
         } /* end i seed loop, Now generate 10^9 dUNI's: */
     }
-    
+
     double NonDPOFDarts::generate_a_random_number()
     {
         /* Takes 14 nanosecs, Intel Q6600,2.40GHz */
@@ -208,7 +208,7 @@ void NonDPOFDarts::core_run()
             zy = t;
             zc = 0.0;
         }
-        
+
         /* Then get t as the next lag-1220 CSWB value */
         if (indx < 1220)
             t = Q[indx++];
@@ -233,26 +233,26 @@ void NonDPOFDarts::core_run()
             indx = 1;
             t = Q[0]; /* set indx, exit 'else' with t=Q[0] */
         } /* end else segment; return t-zy mod 1 */
-        
-        return ((t < zy) ? 1.0 + (t - zy) : t - zy);	
+
+        return ((t < zy) ? 1.0 + (t - zy) : t - zy);
     }
-    
+
     void NonDPOFDarts::init_pof_darts()
     {
         _accepted_void_ratio = 1E-9;
-        
+
         _n_dim = numContinuousVars;
-        
+
         _total_budget = 0;
-        
+
         initialize_level_mappings();
         for (size_t resp_fn_count=0; resp_fn_count<numFunctions; resp_fn_count++)
         {
             size_t num_levels = requestedRespLevels[resp_fn_count].length();
-            
+
             for (size_t level_count=0; level_count<num_levels; level_count++) _total_budget += samples;
         }
-        
+
         size_t kd(1); // use line darts for finding voids between disks
         double p = _accepted_void_ratio;
         if (kd == 1)
@@ -261,40 +261,40 @@ void NonDPOFDarts::core_run()
             p = 1 - pow(1.0 - p, double(_n_dim)); // probability of a hit of any flat
         }
         _max_num_successive_misses = ceil(1.0 / p); // successive missed for the line darts algorithm
-        
+
         _sample_points = new double*[_total_budget];
         _sample_neighbors = new size_t*[_total_budget];
         _sample_vsize = new double[_total_budget];
         _dart = new double[_n_dim];
-        
+
         _line_flat = new size_t[_n_dim];
         _line_flat_start = new double[_total_budget];
         _line_flat_end = new double[_total_budget];
         _line_flat_length = new double[_total_budget];
-        
+
         _xmin = new double[_n_dim];
         _xmax = new double[_n_dim];
-        
+
         const RealVector&  lower_bounds = ModelUtils::continuous_lower_bounds(*iteratedModel);
         const RealVector&  upper_bounds = ModelUtils::continuous_upper_bounds(*iteratedModel);
-        
+
         for (size_t idim = 0; idim < _n_dim; idim++)
         {
             _xmin[idim] = lower_bounds[idim];
             _xmax[idim] = upper_bounds[idim];
         }
-        
+
         // Estmate max radius of spheres based on number of evaluation and unifrom distribution
         _diag = std::sqrt((double)_n_dim);
-        
+
         _fval = new double*[numFunctions];
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) _fval[resp_fn_count] = new double[_total_budget];
-        
+
         _Lip = new double[numFunctions];
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) _Lip[resp_fn_count] = 0.0;
-        
+
     }
-    
+
     void NonDPOFDarts::exit_pof_darts()
     {
         delete[] _dart;
@@ -313,31 +313,31 @@ void NonDPOFDarts::core_run()
         delete[] _sample_neighbors;
         delete[] _sample_vsize;
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) delete[] _fval[resp_fn_count];
-        
+
         delete[] _fval;
         delete[] _Lip;
     }
-    
+
     void NonDPOFDarts::execute(size_t kd)
     {
-        
+
         clock_t start_time, end_time; double cpu_time, total_time(0.0);
-       
+
         _num_inserted_points = 0; _num_darts = 0;
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
             _active_response_function = resp_fn_count;
-            
+
             size_t num_levels = requestedRespLevels[resp_fn_count].length();
-            
+
             for (size_t level_count = 0; level_count<num_levels; level_count++)
             {
                 _failure_threshold = requestedRespLevels[resp_fn_count][level_count];
-                
+
                 // adjust prior sphere radii to reflect current response function and threshold
                 for (size_t isample = 0; isample < _num_inserted_points; isample++) assign_sphere_radius_POF(isample);
-                
+
                 start_time = clock();
                 if (kd == 0)
                 {
@@ -351,18 +351,18 @@ void NonDPOFDarts::core_run()
                 }
                 end_time = clock();
                 cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-            
+
                 std::cout.precision(0);
                 std::cout<<  "pof::    Number of inserted points = " << std::fixed << _num_inserted_points << std::endl;
                 std::cout<<  "pof::    Number of thrown darts = " << std::fixed << _num_darts << std::endl;
                 std::cout.precision(4);
                 std::cout<<  "pof::    Execution Time = " << std::fixed << cpu_time << " seconds." << std::endl;
-                
+
                 /*
                 for (size_t ipoint = 0; ipoint < _num_inserted_points; ipoint++)
                 {
                     std::cout << "Sample Point :" << ipoint << " - num neighbors = " << _sample_neighbors[ipoint][0] << std::endl;
-                    
+
                     for (size_t i = 1; i < _sample_neighbors[ipoint][0]; i++)
                     {
                         std::cout << "   Neighbor: " << i << " : " << _sample_neighbors[ipoint][i] << std::endl;
@@ -370,29 +370,29 @@ void NonDPOFDarts::core_run()
                 }
                 */
 
-                
+
             }
         }
-        
+
         std::cout <<  "pof:: Building Surrogates ..." << std::endl;
         estimate_pof_surrogate();
-        
+
         if (_n_dim == 2 && _eval_error)
         {
             std::cout <<  "pof::    Plotting 2d disks ...";
             plot_vertices_2d(true, true);
             plot_neighbors();
         }
-        
+
         return;
     }
 
-    
+
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // MPS methods
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    
-    
+
+
     void NonDPOFDarts::classical_dart_throwing_games(size_t game_index)
     {
         _num_successive_misses_p = 0;
@@ -402,7 +402,7 @@ void NonDPOFDarts::core_run()
         {
             // sampling from a unit bounding box
             for (size_t idim = 0; idim < _n_dim; idim++) _dart[idim] = generate_a_random_number();
-            
+
             if (valid_dart(_dart))
             {
                 add_point(_dart);
@@ -425,14 +425,14 @@ void NonDPOFDarts::core_run()
                     {
                         assign_sphere_radius_POF(isample);
                     }
-                    
+
                     //std::cout<< "\npof:: Void-finding budget has been exhausted, shrinking BIG disks!" << std::endl;
                     //shrink_big_spheres();
                 }
             }
         }
     }
-    
+
     void NonDPOFDarts::line_dart_throwing_games(size_t game_index)
     {
         _num_successive_misses_p = 0;
@@ -442,7 +442,7 @@ void NonDPOFDarts::core_run()
         while (true)
         {
             _num_darts++;
-            
+
             nVsampling++;
             if (_use_local_L && nVsampling == 25)
             {
@@ -466,10 +466,10 @@ void NonDPOFDarts::core_run()
                 nVsampling = 0;
                 continue;
             }
-            
+
             // randomize the d flats
             for (size_t idim = 0; idim < _n_dim; idim++) _line_flat[idim] = idim;
-            
+
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
                 double u = generate_a_random_number();
@@ -480,18 +480,18 @@ void NonDPOFDarts::core_run()
                 _line_flat[idim] = _line_flat[jdim];
                 _line_flat[jdim] = tmp;
             }
-            
-            
+
+
             bool covered(true);
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
                 // check if this flat has a point
                 for (size_t jdim = 0; jdim < _n_dim; jdim++) _dart[jdim] = generate_a_random_number();
-                
+
                 _flat_dim = _line_flat[idim];
                 _num_flat_segments = 1;
                 _line_flat_start[0] = 0.0; _line_flat_end[0] = 1.0;
-                
+
                 if (_num_inserted_points == 0 || valid_line_flat(_flat_dim, _dart))
                 {
                     // sample from the line segements
@@ -502,43 +502,43 @@ void NonDPOFDarts::core_run()
                         L_seg += _line_flat_length[j];
                         _line_flat_length[j] = L_seg;
                     }
-                    
+
                     double t = generate_a_random_number() * L_seg;
-                    
+
                     size_t ist = 0;
                     size_t iend = _num_flat_segments - 1;
                     while (ist != iend) // binary search
                     {
                         size_t imid = (ist + iend) / 2;
-                        
+
                         if (_line_flat_length[imid] < t) ist = imid + 1;
                         else iend = imid;
                     }
-                    
+
                     // Length of line segement
                     double tmpLseg = _line_flat_length[ist];
                     if (ist > 0) tmpLseg -= _line_flat_length[ist - 1];
-                    
+
                     // sample from this line segment ist
                     if (ist > 0) t -= _line_flat_length[ist - 1];
                     _dart[_flat_dim] = _line_flat_start[ist] + t;
-                    
+
                     add_point(_dart); covered = false;
-                    
+
                     if (_num_inserted_points - num_prior_disks == samples)
                     {
                         std::cout<< "\npof:: Simulation Budget has been exhausted!" << std::endl;
-                        return; 
+                        return;
                     }
-                    
-                    break;					
+
+                    break;
                 }
             }
-            
-            if (covered) 
+
+            if (covered)
             {
                 _num_successive_misses_p++;
-                if (_num_successive_misses_p + _num_successive_misses_m > _max_num_successive_misses) 
+                if (_num_successive_misses_p + _num_successive_misses_m > _max_num_successive_misses)
                 {
                     std::cout<< "\npof:: Void-finding budget has been exhausted, Increaing Lipschitz Multiplier!" << std::endl;
                     _safety_factor *= 1.5;
@@ -550,7 +550,7 @@ void NonDPOFDarts::core_run()
                     //shrink_big_spheres();
                 }
             }
-            else 
+            else
             {
                 _num_successive_misses_m = _num_successive_misses_p;
                 _num_successive_misses_p = 0;
@@ -568,12 +568,12 @@ void NonDPOFDarts::core_run()
                 double dx = x[idim] - _sample_points[index][idim];
                 dd += dx * dx;
             }
-            
+
             if (dd < fabs(_sample_points[index][_n_dim])) return false; // prior disk approach
         }
         return true;
     }
-    
+
     bool NonDPOFDarts::valid_line_flat(size_t flat_dim, double* flat_dart)
     {
         for (size_t index = 0; index < _num_inserted_points; index++)
@@ -582,11 +582,11 @@ void NonDPOFDarts::core_run()
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
                 if (idim == flat_dim) continue;
-                
+
                 double dx = flat_dart[idim] - _sample_points[index][idim];
                 hh += dx * dx;
             }
-            
+
             if (hh < fabs(_sample_points[index][_n_dim]))
             {
                 double r_sq = fabs(_sample_points[index][_n_dim]);
@@ -594,31 +594,31 @@ void NonDPOFDarts::core_run()
                 double proj = _sample_points[index][flat_dim];
                 double segmin = proj - v;
                 double segmax = proj + v;
-                
+
                 // binary search to find segmin in flat segments
                 size_t ist(0);
                 size_t iend(_num_flat_segments - 1);
                 while (ist != iend)
                 {
                     size_t imid = (ist + iend) / 2;
-                    
+
                     if (imid == ist)
                     {
                         iend = ist;
                         break;
                     }
-                    
+
                     if (_line_flat_start[imid] < segmin) ist = imid;
                     else iend = imid;
                 }
-                
+
                 // remove the line segment from _sample_points[index][flat_dim] - v to _sample_points[index][flat_dim] + v
                 while (iend < _num_flat_segments)
                 {
                     double xmin = _line_flat_start[iend]; double xmax = _line_flat_end[iend];
-                    
+
                     if (segmax < xmin) break;
-                    
+
                     if (segmax > xmin && segmax < xmax && segmin < xmin)
                     {
                         // Adjust line segment start
@@ -634,10 +634,10 @@ void NonDPOFDarts::core_run()
                         }
                         _line_flat_end[iend] = segmin;
                         _line_flat_start[iend + 1] = segmax;
-                        _num_flat_segments++;			
+                        _num_flat_segments++;
                         break;
                     }
-                    else if (segmin > xmin && segmin < xmax && segmax > xmax) 
+                    else if (segmin > xmin && segmin < xmax && segmax > xmax)
                     {
                         _line_flat_end[iend] = segmin; iend++;
                     }
@@ -649,39 +649,39 @@ void NonDPOFDarts::core_run()
                         {
                             _line_flat_start[jseg] = _line_flat_start[jseg + 1];
                             _line_flat_end[jseg]   = _line_flat_end[jseg + 1];
-                        }				
-                    }			
+                        }
+                    }
                     else iend++;
                 }
             }
-            
+
             if (_num_flat_segments == 0) return false;
-            
+
         }
         return true;
     }
-    
+
     void NonDPOFDarts::add_point(double* x)
     {
         _sample_points[_num_inserted_points] = new double[_n_dim + 1];
         _sample_neighbors[_num_inserted_points] = new size_t[1];
         _sample_neighbors[_num_inserted_points][0] = 0;
-        
+
         for (size_t idim = 0; idim < _n_dim; idim++) _sample_points[_num_inserted_points][idim] = x[idim];
-        
+
         double* x_actual = new double[_n_dim];
         for (size_t idim = 0; idim < _n_dim; idim++) x_actual[idim] = _xmin[idim] + x[idim] * (_xmax[idim] - _xmin[idim]);
         compute_response(x_actual);
         _num_inserted_points++;
-        
+
         // Adjusting Spheres radii due to new point
         if (_use_local_L)
         {
             retrieve_neighbors(_num_inserted_points - 1, true);
             assign_sphere_radius_POF(_num_inserted_points - 1);
-            
+
             verify_neighbor_consistency();
-            
+
             size_t num_neighbors = 0;
             if (_sample_neighbors[_num_inserted_points - 1] != 0) num_neighbors = _sample_neighbors[_num_inserted_points - 1][0];
             for (size_t i = 1; i <= num_neighbors; i++)
@@ -689,8 +689,8 @@ void NonDPOFDarts::core_run()
                 size_t neighbor = _sample_neighbors[_num_inserted_points - 1][i];
                 assign_sphere_radius_POF(neighbor); // adjusting radius of old disks due to new L
             }
-            
-            
+
+
         }
         else
         {
@@ -699,12 +699,12 @@ void NonDPOFDarts::core_run()
         }
         delete [] x_actual;
     }
-    
+
     void NonDPOFDarts::compute_response(double* x)
     {
         RealVector newX(_n_dim);
         for (size_t idim = 0; idim < _n_dim; idim++) newX[idim] = x[idim];
-        
+
         ModelUtils::continuous_variables(*iteratedModel, newX);
 	// bypass the surrogate model to evaluate the underlying truth model
 	iteratedModel->surrogate_response_mode(BYPASS_SURROGATE);
@@ -714,14 +714,14 @@ void NonDPOFDarts::core_run()
 	// cache the points when in bypass mode
         add_surrogate_data(iteratedModel->current_variables(),
 			   iteratedModel->current_response());
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
             double fval = iteratedModel->current_response().function_value(resp_fn_count);
             _fval[resp_fn_count][_num_inserted_points] = fval;
         }
     }
-    
+
     void NonDPOFDarts::verify_neighbor_consistency()
     {
         for (size_t ipoint = 0; ipoint < _num_inserted_points; ipoint++)
@@ -735,7 +735,7 @@ void NonDPOFDarts::core_run()
         }
     }
 
-    
+
     bool NonDPOFDarts::add_neighbor(size_t ipoint, size_t ineighbor)
     {
         bool found(false);
@@ -757,9 +757,9 @@ void NonDPOFDarts::core_run()
         }
         return false; // Neighbor is already there
     }
-    
-    
-    
+
+
+
     void NonDPOFDarts::retrieve_neighbors(size_t ipoint, bool update_point_neighbors)
     {
         if (_num_inserted_points == 1)
@@ -767,15 +767,15 @@ void NonDPOFDarts::core_run()
             _sample_vsize[0] = 0.5 * _diag;
             return;
         }
-        
+
         size_t* old_neighbors = _sample_neighbors[ipoint];
-        
+
         size_t* tmp_neighbors = new size_t[_total_budget];
-        
+
         double* tmp_pnt = new double[_n_dim];    // end of spoke
         double* qH = new double[_n_dim];         // mid-ppint
         double* nH = new double[_n_dim];         // normal vector
-        
+
         _sample_vsize[ipoint] = 0.0;
         size_t num_neighbors(0), num_misses(0), max_misses(10);
         while (num_misses < max_misses)
@@ -793,14 +793,14 @@ void NonDPOFDarts::core_run()
             }
             sf = 1.0 / std::sqrt(sf);
             for (size_t idim = 0; idim < _n_dim; idim++) tmp_pnt[idim] *= sf;
-            
+
             // scale line spoke to extend outside bounding box
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
                 tmp_pnt[idim] *= _diag;
                 tmp_pnt[idim] += _sample_points[ipoint][idim];
             }
-            
+
             // trim line spoke with domain boundaries
             double t_end(1.0);
             for (size_t idim = 0; idim < _n_dim; idim++)
@@ -817,13 +817,13 @@ void NonDPOFDarts::core_run()
                 }
             }
             for (size_t idim = 0; idim < _n_dim; idim++) tmp_pnt[idim] = _sample_points[ipoint][idim] + t_end * (tmp_pnt[idim] - _sample_points[ipoint][idim]);
-            
+
             // trim spoke using Voronoi faces
             size_t ineighbor(ipoint);
             for (size_t jpoint = 0; jpoint < _num_inserted_points; jpoint++)
             {
                 if (jpoint == ipoint) continue;
-                
+
                 // trim line spoke via hyperplane between
                 double norm(0.0);
                 for (size_t idim = 0; idim < _n_dim; idim++)
@@ -834,13 +834,13 @@ void NonDPOFDarts::core_run()
                 }
                 norm = 1.0 / std::sqrt(norm);
                 for (size_t idim = 0; idim < _n_dim; idim++) nH[idim] *= norm;
-                
+
                 if (trim_line_using_Hyperplane(_n_dim, _sample_points[ipoint], tmp_pnt, qH, nH))
                 {
                     ineighbor = jpoint;
                 }
             }
-            
+
             double dst = 0.0;
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
@@ -849,9 +849,9 @@ void NonDPOFDarts::core_run()
             }
             dst = std::sqrt(dst);
             if (dst > _sample_vsize[ipoint]) _sample_vsize[ipoint] = dst;
-            
+
             if (ineighbor == ipoint) continue; // boundary neighbor
-            
+
             // check if new neighbor is found
             bool new_neighbor(true);
             for (size_t i = 0; i < num_neighbors; i++)
@@ -862,33 +862,33 @@ void NonDPOFDarts::core_run()
                     break;
                 }
             }
-            
+
             if (!new_neighbor)
             {
                 // old neighbor = a miss
                 num_misses++;
                 continue;
             }
-            
+
             // a hit
             num_misses = 0;
             tmp_neighbors[num_neighbors] = ineighbor;
             num_neighbors++;
         } // end of spoke loop
-        
+
         if (old_neighbors != 0)
         {
             delete[] old_neighbors;
         }
-        
+
         _sample_neighbors[ipoint] = new size_t[num_neighbors + 1];
         _sample_neighbors[ipoint][0] = num_neighbors;
         for (size_t i = 0; i < num_neighbors; i++)  _sample_neighbors[ipoint][i + 1] = tmp_neighbors[i];
-        
+
         delete[] tmp_pnt;
         delete[] qH;
         delete[] nH;
-        
+
         if (update_point_neighbors)
         {
             for (size_t i = 0; i < num_neighbors; i++)
@@ -904,7 +904,7 @@ void NonDPOFDarts::core_run()
         double* tmp_pnt = new double[_n_dim];    // end of spoke
         double* qH = new double[_n_dim];         // mid-ppint
         double* nH = new double[_n_dim];         // normal vector
-        
+
         double vsize = 0.0;
         for (size_t ispoke = 0; ispoke < 10000; ispoke++)
         {
@@ -921,14 +921,14 @@ void NonDPOFDarts::core_run()
             }
             sf = 1.0 / std::sqrt(sf);
             for (size_t idim = 0; idim < _n_dim; idim++) tmp_pnt[idim] *= sf;
-            
+
             // scale line spoke to extend outside bounding box
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
                 tmp_pnt[idim] *= _diag;
                 tmp_pnt[idim] += _sample_points[ipoint][idim];
             }
-            
+
             // trim line spoke with domain boundaries
             double t_end(1.0);
             for (size_t idim = 0; idim < _n_dim; idim++)
@@ -945,13 +945,13 @@ void NonDPOFDarts::core_run()
                 }
             }
             for (size_t idim = 0; idim < _n_dim; idim++) tmp_pnt[idim] = _sample_points[ipoint][idim] + t_end * (tmp_pnt[idim] - _sample_points[ipoint][idim]);
-            
+
             // trim spoke using Voronoi faces
             size_t ineighbor(ipoint);
             for (size_t jpoint = 0; jpoint < _num_inserted_points; jpoint++)
             {
                 if (jpoint == ipoint) continue;
-                
+
                 // trim line spoke via hyperplane between
                 double norm(0.0);
                 for (size_t idim = 0; idim < _n_dim; idim++)
@@ -962,13 +962,13 @@ void NonDPOFDarts::core_run()
                 }
                 norm = 1.0 / std::sqrt(norm);
                 for (size_t idim = 0; idim < _n_dim; idim++) nH[idim] *= norm;
-                
+
                 if (trim_line_using_Hyperplane(_n_dim, _sample_points[ipoint], tmp_pnt, qH, nH))
                 {
                     ineighbor = jpoint;
                 }
             }
-            
+
             double dst = 0.0;
             for (size_t idim = 0; idim < _n_dim; idim++)
             {
@@ -981,19 +981,19 @@ void NonDPOFDarts::core_run()
                 vsize = dst;
                 for (size_t idim = 0; idim < _n_dim; idim++) fv[idim] = tmp_pnt[idim];
             }
-            
+
         } // end of spoke loop
-        
+
         delete[] tmp_pnt; delete[] qH; delete[] nH;
     }
 
-    
-    
-    
+
+
+
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // POF methods
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    
+
     void NonDPOFDarts::update_global_L()
     {
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
@@ -1015,20 +1015,20 @@ void NonDPOFDarts::core_run()
         }
     }
 
-    
+
     void NonDPOFDarts::assign_sphere_radius_POF(size_t isample)
     {
         double r = _diag;
-        
+
         double L = 0.0;
-        
+
         if (_use_local_L)
         {
             r = _sample_vsize[isample];
-            
+
             size_t num_neighbors = 0;
             if (_sample_neighbors[isample]!= 0) num_neighbors = _sample_neighbors[isample][0];
-            
+
             double local_L = 0.0;
             for (size_t i = 1; i <= num_neighbors; i++)
             {
@@ -1051,37 +1051,37 @@ void NonDPOFDarts::core_run()
         {
             L = _Lip[_active_response_function]; // Global Lipschitz constant
         }
-        
+
         // std::cout << "point " << isample << " L = " << L << std::endl;
-        
+
         if (L > 1E-10) r = fabs(_fval[_active_response_function][isample]  - _failure_threshold) / L; // radius based on Lipschitz
-        
+
         _sample_points[isample][_n_dim] = r * r;
         if (_fval[_active_response_function][isample] < _failure_threshold) _sample_points[isample][_n_dim] = - _sample_points[isample][_n_dim];
-        
+
         if (_use_local_L)
         {
             // make sure that last disk does not overlap with a disk of different color
-            
+
             // A sphere shouldn't contain a sample point that is not its neighbor
-            
+
             for (size_t jsample = 0; jsample < _num_inserted_points; jsample++)
             {
                 //if (_sample_points[isample][_n_dim] * _sample_points[jsample][_n_dim] > 0.0) continue; // same color
-                
+
                 if (isample == jsample) continue;
-                
+
                 double dst_sq = 0.0;
                 for (size_t idim = 0; idim < _n_dim; idim++)
                 {
                     double dx = _sample_points[isample][idim] - _sample_points[jsample][idim];
                     dst_sq += dx * dx;
                 }
-                
+
                 double r_i = std::sqrt(fabs(_sample_points[isample][_n_dim]));
                 double r_j = std::sqrt(fabs(_sample_points[jsample][_n_dim]));
                 double dst = std::sqrt(dst_sq);
-                
+
                 if (r_i + r_j > dst)
                 {
                     L = fabs(_fval[_active_response_function][isample] - _fval[_active_response_function][jsample]) / dst;
@@ -1101,8 +1101,8 @@ void NonDPOFDarts::core_run()
             }
         }
     }
-    
-       
+
+
     void NonDPOFDarts::shrink_big_spheres()
     {
         double rr_max(0.0);
@@ -1110,26 +1110,26 @@ void NonDPOFDarts::core_run()
         {
             if (fabs(_sample_points[isample][_n_dim]) > rr_max) rr_max = fabs(_sample_points[isample][_n_dim]);
         }
-        
+
         std::cout << "\npof:: maximum radius = " << std::sqrt(rr_max) << std::endl;
-        
+
         for (size_t isample = 0; isample < _num_inserted_points; isample++)
         {
             if (fabs(_sample_points[isample][_n_dim]) > 0.95 * 0.95 * rr_max) _sample_points[isample][_n_dim] *= (0.95 * 0.95);
         }
     }
-    
- 
+
+
     double NonDPOFDarts::area_triangle(double x1, double y1, double x2, double y2, double x3, double y3)
     {
         return 0.5 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
     }
-    
+
     ////////////////////////////////////////////////////////////////
     // SUUROGATE METHODS
     ////////////////////////////////////////////////////////////////
-    
-    void NonDPOFDarts::add_surrogate_data(const Variables& vars, const Response& resp)
+
+    void NonDPOFDarts::add_surrogate_data(std::shared_ptr<Variables> vars, const Response& resp)
     {
       // TODO: have the surrogate model instead cache the data when in
       // bypass mode
@@ -1137,15 +1137,15 @@ void NonDPOFDarts::core_run()
       bool rebuild_flag = false;
       iteratedModel->append_approximation(vars, tmp_pair, rebuild_flag);
     }
-    
+
     void NonDPOFDarts::build_surrogate()
     {
       // TODO: do we just send all points here? or append one at a time?
       iteratedModel->build_approximation();
       // change surrogate to evaluate the surrogate model
-      iteratedModel->surrogate_response_mode(AUTO_CORRECTED_SURROGATE); 
+      iteratedModel->surrogate_response_mode(AUTO_CORRECTED_SURROGATE);
     }
-    
+
     Real NonDPOFDarts::eval_surrogate(size_t function_index, double* x)
     {
       // this copy could be moved outside the loop for memory efficiency
@@ -1154,22 +1154,22 @@ void NonDPOFDarts::core_run()
       // TODO: use active_set_vector for efficiency if you truly only
       // need 1 response function?
       iteratedModel->evaluate();
-      const RealVector& fn_vals = 
+      const RealVector& fn_vals =
 	iteratedModel->current_response().function_values();
       return fn_vals[function_index];
     }
-   
+
     void NonDPOFDarts::estimate_pof_surrogate()
     {
         clock_t start_time, end_time; double cpu_time, total_time(0.0);
-        
+
         start_time = clock();
-        
+
         build_surrogate();
-            
+
         end_time = clock();
         cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-            
+
         std::cout.precision(4);
         std::cout <<  "pof::    Surrogates built in " << std::fixed << cpu_time << " seconds." << std::endl;
 
@@ -1181,11 +1181,11 @@ void NonDPOFDarts::core_run()
             num_fMC_samples[resp_fn_count] = new double[num_levels];
             for (size_t level_count = 0; level_count < num_levels; level_count++) num_fMC_samples[resp_fn_count][level_count] = 0.0;
         }
-        
+
         start_time = clock();
 
         double pof_exact = 0.0;
-        
+
         double isample = 0.0;
         double num_MC_samples(emulatorSamples);
         double* tmp_pnt = new double[_n_dim];
@@ -1202,10 +1202,10 @@ void NonDPOFDarts::core_run()
             {
                 tmp_pnt[idim] = _xmin[idim] + generate_a_random_number() * (_xmax[idim] - _xmin[idim]);
             }
-            
+
             double f_exact = 0.0;
             if (_eval_error) f_exact = f_true(tmp_pnt);
-            
+
             for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
             {
                 // evaluate sample point using surrogate
@@ -1213,20 +1213,20 @@ void NonDPOFDarts::core_run()
                 if (pdfOutput) {
                   if (surrogate_value < extremeValues[resp_fn_count].first)
                     extremeValues[resp_fn_count].first = surrogate_value;
-                  if (surrogate_value > extremeValues[resp_fn_count].second) 
+                  if (surrogate_value > extremeValues[resp_fn_count].second)
                     extremeValues[resp_fn_count].second = surrogate_value;
                 }
-                
+
                 size_t num_levels = requestedRespLevels[resp_fn_count].length();
                 for (size_t level_count = 0; level_count < num_levels; level_count++)
                 {
                     _failure_threshold = requestedRespLevels[resp_fn_count][level_count];
-                    
+
                     if (surrogate_value <  _failure_threshold)
                     {
                         num_fMC_samples[resp_fn_count][level_count] += 1.0;
                     }
-                    
+
                     if (_eval_error && f_exact <  _failure_threshold) pof_exact += 1.0;
                 }
             }
@@ -1235,17 +1235,17 @@ void NonDPOFDarts::core_run()
 
         end_time = clock();
         cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-        
+
         std::cout <<  "pof::    Surrogate evaluated in " << std::fixed << cpu_time << " seconds." << std::endl;
-        
+
         if (_eval_error)
         {
             std::cout.precision(15);
             std::cout <<  "pof::    exact pof " << std::fixed << fabs(pof_exact)/ num_MC_samples << std::endl;
             std::cout <<  "pof::    Surrogate error " << std::fixed << fabs((num_fMC_samples[0][0] - pof_exact) / num_MC_samples) << std::endl;
         }
-        
-        
+
+
         // Passing results to gloabl containers
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
@@ -1256,18 +1256,18 @@ void NonDPOFDarts::core_run()
                 computedProbLevels[resp_fn_count][level_count] = pof_val;
             }
         }
-        
+
         if (pdfOutput) {
         // infer PDFs from computedProbLevels
           compute_densities(extremeValues);
         }
-    
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) delete[] num_fMC_samples[resp_fn_count];
         delete[] num_fMC_samples;
         delete[] tmp_pnt;
     }
 
-    
+
     bool NonDPOFDarts::trim_line_using_Hyperplane(size_t num_dim,                               // number of dimensions
                                                        double* st, double *end,                      // line segmenet end points
                                                        double* qH, double* nH)                // a point on the hyperplane and it normal
@@ -1280,13 +1280,13 @@ void NonDPOFDarts::core_run()
             dotv += dxv * nH[idim];
             dote += dxe * nH[idim];
         }
-        
+
         if (fabs(dote) < 1E-10) // cos theta_n < 1E-10
         {
             // line is either degenerate or parallel to Hyperplane
             return false;
         }
-        
+
         if (fabs(dote) < fabs(dotv))
         {
             // line lie on one side of the Hyperplane
@@ -1296,7 +1296,7 @@ void NonDPOFDarts::core_run()
             }
             return false;
         }
-        
+
         double u = dotv / dote;
         if (u > 0.0 && u < 1.0)
         {
@@ -1307,13 +1307,13 @@ void NonDPOFDarts::core_run()
             }
             return true;
         }
-        
+
         if (u < 0.0 && dote > 0.0)
         {
             for (size_t idim = 0; idim < num_dim; idim++) end[idim] = st[idim];
             return false;
         }
-        
+
         if (u > 1.0 && dote < 0.0)
         {
             for (size_t idim = 0; idim < num_dim; idim++) end[idim] = st[idim];
@@ -1321,14 +1321,14 @@ void NonDPOFDarts::core_run()
         }
         return false;
     }
-    
+
     ////////////////////////////////////////////////////////////////
     // OUTPUT METHODS
     ////////////////////////////////////////////////////////////////
-    
+
     double NonDPOFDarts::f_true(double* x)
     {
-        
+
         /*
         if (_active_response_function == 0)
         {
@@ -1339,7 +1339,7 @@ void NonDPOFDarts::core_run()
             return pow(x[0], 2) - 0.5 * x[1];
         }
         */
-        
+
         if (_test_function == 1) // Smooth Herbie
         {
             double fval = 1.0;
@@ -1389,10 +1389,10 @@ void NonDPOFDarts::core_run()
             h = std::sqrt(h);
             return h;
         }
-        
+
         return 0.0;
     }
-    
+
     void NonDPOFDarts::plot_vertices_2d(bool plot_true_function, bool plot_suurogate)
     {
         std::stringstream ss;
@@ -1400,18 +1400,18 @@ void NonDPOFDarts::core_run()
         std::fstream file(ss.str().c_str(), std::ios::out);
         file << "%!PS-Adobe-3.0" << std::endl;
         file << "72 72 scale     % one unit = one inch" << std::endl;
-        
+
         double xmin(_xmin[0]);
         double ymin(_xmin[1]);
         double Lx(_xmax[0] - _xmin[0]);
         double Ly(_xmax[1] - _xmin[0]);
-        
+
         double scale_x, scale_y, scale;
         double shift_x, shift_y;
-        
+
         scale_x = 6.5 / Lx;
         scale_y = 9.0 / Ly;
-        
+
         if (scale_x < scale_y)
         {
             scale = scale_x;
@@ -1425,8 +1425,8 @@ void NonDPOFDarts::core_run()
             shift_y = 1.0 - ymin * scale;
         }
         file << shift_x << " " << shift_y << " translate" << std::endl;
-        
-        
+
+
         file << "/redseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1438,7 +1438,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1450,8 +1450,8 @@ void NonDPOFDarts::core_run()
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/blueseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1463,7 +1463,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackquad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1477,14 +1477,14 @@ void NonDPOFDarts::core_run()
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/circ    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " 0.002 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1496,7 +1496,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/redfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1508,7 +1508,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bluefcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1520,7 +1520,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1532,8 +1532,8 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/quad_white      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1545,7 +1545,7 @@ void NonDPOFDarts::core_run()
         file << " 1.0 setgray fill" << std::endl;
         file << " grestore" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_bold      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1556,26 +1556,26 @@ void NonDPOFDarts::core_run()
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         // plot filled circles
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
             double r = std::sqrt(fabs(_sample_points[index][2]));
-            
+
             double x = _xmin[0] + _sample_points[index][0] * (_xmax[0] - _xmin[0]);
             double y = _xmin[1] + _sample_points[index][1] * (_xmax[1] - _xmin[1]);
             double rs = r * (_xmax[0] - _xmin[0]);
-            
-            
+
+
             file << x * scale << "  " << y * scale << "  " << rs * scale << "  ";
-            
+
             //if (_sample_vsize[index] >  0.8 * _max_vsize) file << "bluefcirc"     << std::endl; // large Vcell
             if (_sample_points[index][2] > 0) file << "greenfcirc"     << std::endl; // non-failure disk
             else                              file << "redfcirc"     << std::endl; // non-failure disk
-           
+
         }
-        
+
         // plot discs boundaries
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
@@ -1583,11 +1583,11 @@ void NonDPOFDarts::core_run()
             double x = _xmin[0] + _sample_points[index][0] * (_xmax[0] - _xmin[0]);
             double y = _xmin[1] + _sample_points[index][1] * (_xmax[1] - _xmin[1]);
             double rs = r * (_xmax[0] - _xmin[0]);
-            
+
             file << x * scale << "  " << y * scale << "  " << rs * scale << "  ";
             file << "circ"     << std::endl;
         }
-        
+
         // plot line flat segments
         if (false)
         {
@@ -1610,29 +1610,29 @@ void NonDPOFDarts::core_run()
                 }
             }
         }
-        
+
         double s(0.01);
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
             double r = std::sqrt(fabs(_sample_points[index][2]));
-            
+
             double x = _xmin[0] + _sample_points[index][0] * (_xmax[0] - _xmin[0]);
             double y = _xmin[1] + _sample_points[index][1] * (_xmax[1] - _xmin[1]);
             double rs = r * (_xmax[0] - _xmin[0]);
             s = 0.002 * (_xmax[0] - _xmin[0]);
             if (r * 0.05 < s) s = r * 0.05;
 
-            
+
             // plot vertex
             file << x * scale << "  " << y * scale << "  " << s * scale << " ";
             file << "blackfcirc"     << std::endl; // non-failure disk
         }
-        
+
         // plot true failure isocontour
         if (plot_true_function)
         {
             double A((_xmax[0] - _xmin[0])*(_xmax[1] - _xmin[1]));
-            
+
             double failure(0.0);
             double non_failure(0.0);
             double failure_spheres(0.0);
@@ -1646,7 +1646,7 @@ void NonDPOFDarts::core_run()
                 for (size_t j = 0; j < 1000; j++)
                 {
                     double yo = _xmin[1] + j * sy;
-                    
+
                     xx[0] = xo; xx[1] = yo;
                     double fo = f_true(xx);
                     xx[0] = xo+sx; xx[1] = yo;
@@ -1655,7 +1655,7 @@ void NonDPOFDarts::core_run()
                     double f2 = f_true(xx);
                     xx[0] = xo; xx[1] = yo + sy;
                     double f3 = f_true(xx);
-                    
+
                     size_t num_points(0);
                     double x1, y1, x2, y2;
                     if ((fo > _failure_threshold && f1 < _failure_threshold) || (fo < _failure_threshold && f1 > _failure_threshold))
@@ -1709,19 +1709,19 @@ void NonDPOFDarts::core_run()
                         }
                         num_points++;
                     }
-                    
+
                     if (num_points == 2)
                     {
                         file << x1 * scale << " " << y1 * scale << "  ";
                         file << x2 * scale << " " << y2 * scale << "  ";
                         file << "blueseg"     << std::endl;
-                        
+
                         size_t num_failure_points(0);
                         if (fo < _failure_threshold) num_failure_points++;
                         if (f1 < _failure_threshold) num_failure_points++;
                         if (f2 < _failure_threshold) num_failure_points++;
                         if (f3 < _failure_threshold) num_failure_points++;
-                        
+
                         if (num_failure_points == 1)
                         {
                             double a;
@@ -1774,17 +1774,17 @@ void NonDPOFDarts::core_run()
                         if (fo < _failure_threshold) failure += sx * sy;
                         else non_failure += sx * sy;
                     }
-                    
+
                     for (size_t index = 0; index < _num_inserted_points; index++)
                     {
                         double xs = _sample_points[index][0];
                         double ys = _sample_points[index][1];
                         double rrs = fabs(_sample_points[index][2]);
-                        
+
                         double xf(xo), yf(yo);
                         if (fabs(xo + sx - xs) > fabs(xo - xs)) xf += sx;
                         if (fabs(yo + sy - ys) > fabs(yo - ys)) yf += sy;
-                        
+
                         double dx(xs - xf), dy(ys-yf);
                         if (dx * dx + dy * dy < rrs)
                         {
@@ -1794,26 +1794,26 @@ void NonDPOFDarts::core_run()
                             break; // move to the next cell
                         }
                     }
-                    
+
                 }
             }
             Cout<< "pof::       POF (isocontouring) = " << std::setprecision(10) << failure / A << '\n';
             double lower = failure_spheres / A;
             double upper = 1 - (non_failure_spheres / A);
-            
+
             if (upper < lower) upper = lower;
             delete[] xx;
         }
-        
-        
-        
+
+
+
         // plot surrogate failure isocontour
         if (plot_suurogate)
         {
             std::cout << "plotting _active_response_function = " << _active_response_function << std::endl;
-            
+
             double A((_xmax[0] - _xmin[0])*(_xmax[1] - _xmin[1]));
-            
+
             double failure(0.0);
             double non_failure(0.0);
             double failure_spheres(0.0);
@@ -1827,7 +1827,7 @@ void NonDPOFDarts::core_run()
                 for (size_t j = 0; j < 1000; j++)
                 {
                     double yo = _xmin[1] + j * sy;
-                    
+
                     xx[0] = xo; xx[1] = yo;
                     double fo = eval_surrogate(_active_response_function, xx);
                     xx[0] = xo+sx; xx[1] = yo;
@@ -1836,7 +1836,7 @@ void NonDPOFDarts::core_run()
                     double f2 = eval_surrogate(_active_response_function, xx);
                     xx[0] = xo; xx[1] = yo + sy;
                     double f3 = eval_surrogate(_active_response_function, xx);
-                    
+
                     size_t num_points(0);
                     double x1, y1, x2, y2;
                     if ((fo > _failure_threshold && f1 < _failure_threshold) || (fo < _failure_threshold && f1 > _failure_threshold))
@@ -1890,19 +1890,19 @@ void NonDPOFDarts::core_run()
                         }
                         num_points++;
                     }
-                    
+
                     if (num_points == 2)
                     {
                         file << x1 * scale << " " << y1 * scale << "  ";
                         file << x2 * scale << " " << y2 * scale << "  ";
                         file << "redseg"     << std::endl;
-                        
+
                         size_t num_failure_points(0);
                         if (fo < _failure_threshold) num_failure_points++;
                         if (f1 < _failure_threshold) num_failure_points++;
                         if (f2 < _failure_threshold) num_failure_points++;
                         if (f3 < _failure_threshold) num_failure_points++;
-                        
+
                         if (num_failure_points == 1)
                         {
                             double a;
@@ -1955,17 +1955,17 @@ void NonDPOFDarts::core_run()
                         if (fo < _failure_threshold) failure += sx * sy;
                         else non_failure += sx * sy;
                     }
-                    
+
                     for (size_t index = 0; index < _num_inserted_points; index++)
                     {
                         double xs = _sample_points[index][0];
                         double ys = _sample_points[index][1];
                         double rrs = fabs(_sample_points[index][2]);
-                        
+
                         double xf(xo), yf(yo);
                         if (fabs(xo + sx - xs) > fabs(xo - xs)) xf += sx;
                         if (fabs(yo + sy - ys) > fabs(yo - ys)) yf += sy;
-                        
+
                         double dx(xs - xf), dy(ys-yf);
                         if (dx * dx + dy * dy < rrs)
                         {
@@ -1975,73 +1975,73 @@ void NonDPOFDarts::core_run()
                             break; // move to the next cell
                         }
                     }
-                    
+
                 }
             }
             Cout<< "pof::       POF (isocontouring) = " << std::setprecision(10) << failure / A << '\n';
             double lower = failure_spheres / A;
             double upper = 1 - (non_failure_spheres / A);
-            
+
             if (upper < lower) upper = lower;
             delete[] xx;
         }
-        
-        
-        
-        
+
+
+
+
         // plot current dart
         //file << (_dart[0] - s) * scale << "  " << (_dart[1] - s) * scale << "  ";
         //file << (_dart[0] + s) * scale << "  " << (_dart[1] + s) * scale << "  ";
-        //file << "blueseg"     << std::endl;		
-        
+        //file << "blueseg"     << std::endl;
+
         //file << (_dart[0] + s) * scale << "  " << (_dart[1] - s) * scale << "  ";
         //file << (_dart[0] - s) * scale << "  " << (_dart[1] + s) * scale << "  ";
-        //file << "blueseg"     << std::endl;   
-        
+        //file << "blueseg"     << std::endl;
+
         //file << _dart[0] * scale << "  " << _dart[1] * scale << "  " << 1.4142 * s * scale << "  ";
-        //file << "circ"     << std::endl;	
-    
-        
+        //file << "circ"     << std::endl;
+
+
         double DX = _xmax[0] - _xmin[0];
         double DY = _xmax[1] - _xmin[1];
-        
+
         // plot domain boundaries
-        file << (_xmin[0] - DX) * scale << "  "  << _xmin[1]        * scale << "  ";  
-        file << (_xmax[0] + DX) * scale << "  "  <<  _xmin[1]       * scale << "  ";          
-        file << (_xmax[0] + DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";          
-        file << (_xmin[0] - DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";          
+        file << (_xmin[0] - DX) * scale << "  "  << _xmin[1]        * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  <<  _xmin[1]       * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";
+        file << (_xmin[0] - DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";
         file << "quad_white"      << std::endl;
-        
-        file << (_xmin[0] - DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";  
-        file << (_xmax[0] + DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";          
-        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
-        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
+
+        file << (_xmin[0] - DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
+        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
         file << "quad_white"      << std::endl;
-        
-        file <<  _xmax[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";  
-        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";          
-        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
-        file <<  _xmax[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
+
+        file <<  _xmax[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
+        file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
+        file <<  _xmax[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
         file << "quad_white"      << std::endl;
-        
-        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";  
-        file <<  _xmin[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";          
-        file <<  _xmin[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
-        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";          
+
+        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
+        file <<  _xmin[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
+        file <<  _xmin[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
+        file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
         file << "quad_white"      << std::endl;
-        
-        
+
+
         // plot domain boundaries
-        file << _xmin[0] * scale << "  " << _xmin[1] * scale << "  ";  
-        file << _xmax[0] * scale << "  " << _xmin[1] * scale << "  ";          
-        file << _xmax[0] * scale << "  " << _xmax[1] * scale << "  ";          
-        file << _xmin[0] * scale << "  " << _xmax[1] * scale << "  ";          
+        file << _xmin[0] * scale << "  " << _xmin[1] * scale << "  ";
+        file << _xmax[0] * scale << "  " << _xmin[1] * scale << "  ";
+        file << _xmax[0] * scale << "  " << _xmax[1] * scale << "  ";
+        file << _xmin[0] * scale << "  " << _xmax[1] * scale << "  ";
         file << "quad_bold"      << std::endl;
-        
+
         file << "showpage" << std::endl;
-        
+
     }
-    
+
     void NonDPOFDarts::plot_neighbors( )
     {
         std::stringstream ss;
@@ -2049,18 +2049,18 @@ void NonDPOFDarts::core_run()
         std::fstream file(ss.str().c_str(), std::ios::out);
         file << "%!PS-Adobe-3.0" << std::endl;
         file << "72 72 scale     % one unit = one inch" << std::endl;
-        
+
         double xmin(_xmin[0]);
         double ymin(_xmin[1]);
         double Lx(_xmax[0] - _xmin[0]);
         double Ly(_xmax[1] - _xmin[0]);
-        
+
         double scale_x, scale_y, scale;
         double shift_x, shift_y;
-        
+
         scale_x = 6.5 / Lx;
         scale_y = 9.0 / Ly;
-        
+
         if (scale_x < scale_y)
         {
             scale = scale_x;
@@ -2074,8 +2074,8 @@ void NonDPOFDarts::core_run()
             shift_y = 1.0 - ymin * scale;
         }
         file << shift_x << " " << shift_y << " translate" << std::endl;
-        
-        
+
+
         file << "/redseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2087,7 +2087,7 @@ void NonDPOFDarts::core_run()
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2099,8 +2099,8 @@ void NonDPOFDarts::core_run()
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/blueseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2112,7 +2112,7 @@ void NonDPOFDarts::core_run()
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackquad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2126,14 +2126,14 @@ void NonDPOFDarts::core_run()
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/circ    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " 0.002 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -2145,7 +2145,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/redfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -2157,7 +2157,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bluefcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -2169,7 +2169,7 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -2181,8 +2181,8 @@ void NonDPOFDarts::core_run()
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/quad_white      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2194,7 +2194,7 @@ void NonDPOFDarts::core_run()
         file << " 1.0 setgray fill" << std::endl;
         file << " grestore" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_bold      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -2205,20 +2205,20 @@ void NonDPOFDarts::core_run()
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         // plot filled circles
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
             double r = std::sqrt(fabs(_sample_points[index][2]));
-            
+
             file << _sample_points[index][0] * scale << "  " << _sample_points[index][1] * scale << "  " << r * scale << "  ";
-            
+
             if (_sample_points[index][2] > 0) file << "greenfcirc"     << std::endl; // non-failure disk
             else                              file << "redfcirc"     << std::endl; // non-failure disk
-            
+
         }
-        
+
         // plot discs boundaries
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
@@ -2226,15 +2226,15 @@ void NonDPOFDarts::core_run()
             file << _sample_points[index][0] * scale << "  " << _sample_points[index][1] * scale << "  " << r * scale << "  ";
             file << "circ"     << std::endl;
         }
-        
+
         // plot line flat segments
-        
-        
+
+
         for (size_t isample = 0; isample < _num_inserted_points; isample++)
         {
             size_t num_neighbors = 0;
             if (_sample_neighbors[isample] != 0) num_neighbors = _sample_neighbors[isample][0];
-            
+
             for (size_t i = 1; i <= num_neighbors; i++)
             {
                 size_t neighbor = _sample_neighbors[isample][i];
@@ -2244,13 +2244,13 @@ void NonDPOFDarts::core_run()
                 file << "blueseg"     << std::endl;
             }
         }
-        
+
         double s(0.01);
         for (size_t index = 0; index < _num_inserted_points; index++)
         {
             double r = std::sqrt(fabs(_sample_points[index][2]));
             s = r * 0.05;
-            
+
             // plot vertex
             file << _sample_points[index][0] * scale << "  " << _sample_points[index][1] * scale << "  " << s * scale << " ";
             file << "blackfcirc"     << std::endl; // non-failure disk

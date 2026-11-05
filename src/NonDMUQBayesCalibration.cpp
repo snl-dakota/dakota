@@ -163,14 +163,14 @@ double MUQLikelihood::LogDensityImpl(muq::Modeling::ref_vector<Eigen::VectorXd> 
   // Set the calibration variables and hyperparams in the outer
   // residualModel: note that this won't update the Variables object
   // in any inner models.
-  RealVector& all_params = nonDMUQInstancePtr->residualModel->current_variables().continuous_variables_view();
+  RealVector& all_params = nonDMUQInstancePtr->residualModel->current_variables()->continuous_variables_view();
   // Set parameter values in Dakota model object
   for (size_t i(0); i < num_cv; ++i) {
     all_params[i] = c_vars[i];
   }
 
   nonDMUQInstancePtr->residualModel->evaluate();
-  
+
   const RealVector& residuals = nonDMUQInstancePtr->residualModel->current_response().function_values();
   double log_like = nonDMUQInstancePtr->log_likelihood(residuals, all_params);
 
@@ -201,7 +201,7 @@ Eigen::VectorXd MUQLikelihood::GradLogDensityImpl(unsigned int wrt,
   Eigen::VectorXd output_vec(input_vec_size);
 
   {
-    RealVector & model_params(nonDMUQInstancePtr->mcmcModel->current_variables().continuous_variables_view());
+    RealVector & model_params(nonDMUQInstancePtr->mcmcModel->current_variables()->continuous_variables_view());
     for (size_t i(0); i < input_vec_size; ++i) {
       model_params[i] = input_vec[i];
     }
@@ -210,7 +210,7 @@ Eigen::VectorXd MUQLikelihood::GradLogDensityImpl(unsigned int wrt,
   }
 
   {
-    RealVector & model_params(nonDMUQInstancePtr->residualModel->current_variables().continuous_variables_view());
+    RealVector & model_params(nonDMUQInstancePtr->residualModel->current_variables()->continuous_variables_view());
     for (size_t i(0); i < input_vec_size; ++i) {
       model_params[i] = input_vec[i];
     }
@@ -246,7 +246,7 @@ double MUQPrior::LogDensityImpl(muq::Modeling::ref_vector<Eigen::VectorXd> const
   // Set the calibration variables and hyperparams in the outer
   // residualModel: note that this won't update the Variables object
   // in any inner models.
-  RealVector& all_params = nonDMUQInstancePtr->residualModel->current_variables().continuous_variables_view();
+  RealVector& all_params = nonDMUQInstancePtr->residualModel->current_variables()->continuous_variables_view();
   // Set parameter values in Dakota model object
   for (size_t i(0); i < num_cv; ++i)
     all_params[i] = c_vars[i];
@@ -263,7 +263,7 @@ Eigen::VectorXd MUQPrior::GradLogDensityImpl( unsigned int wrt
   size_t input_vec_size(input_vec.size());
   Eigen::VectorXd output_vec(input_vec_size);
 
-  RealVector & model_params(nonDMUQInstancePtr->residualModel->current_variables().continuous_variables_view());
+  RealVector & model_params(nonDMUQInstancePtr->residualModel->current_variables()->continuous_variables_view());
   for (size_t i(0); i < input_vec_size; ++i) {
     model_params[i] = input_vec[i];
   }
@@ -662,8 +662,8 @@ void NonDMUQBayesCalibration::calibrate()
 
 void NonDMUQBayesCalibration::map_pre_solve()
 {
-  // doing a double check here to avoid a double copy if not optimizing 
-  // for MAP (this check happens again in base class map_pre_solve()). 
+  // doing a double check here to avoid a double copy if not optimizing
+  // for MAP (this check happens again in base class map_pre_solve()).
   if (!mapOptimizer) return;
   NonDBayesCalibration::map_pre_solve();
 }
@@ -789,7 +789,7 @@ void NonDMUQBayesCalibration::cache_chain()
 {
   // temporaries for evals/lookups
   // the MCMC model omits the hyper params and residual transformations...
-  Variables lookup_vars = nonDMUQInstance->mcmcModel->current_variables().copy();
+  Variables lookup_vars = nonDMUQInstance->mcmcModel->current_variables()->copy();
   String   interface_id = nonDMUQInstance->mcmcModel->interface_id();
   Response  lookup_resp = nonDMUQInstance->mcmcModel->current_response().copy();
   ActiveSet   lookup_as = lookup_resp.active_set();
@@ -935,7 +935,7 @@ void NonDMUQBayesCalibration::prior_proposal_covariance()
   // diagonal covariance from variance of prior marginals
   RealVector dist_var = mcmcModel->multivariate_distribution().variances();
   // SVD index conversion is more general, but not required for current uses
-  //const SharedVariablesData& svd= mcmcModel->current_variables().shared_data();
+  //const SharedVariablesData& svd= mcmcModel->current_variables()->shared_data();
   for (int i(0); i < numContinuousVars; ++i)
     proposalCovMatrix(i,i) = priorPropCovMult * dist_var[i];
 

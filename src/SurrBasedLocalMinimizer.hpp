@@ -142,11 +142,11 @@ protected:
 					     Response& recast_response);
 
   /// locate an approximate response with the data_pairs cache
-  bool find_approx_response(const Variables& search_vars,Response& search_resp);
+  bool find_approx_response(std::shared_ptr<Variables> search_vars,Response& search_resp);
   /// locate a truth response with the data_pairs cache
-  bool find_truth_response(const Variables& search_vars, Response& search_resp);
+  bool find_truth_response(std::shared_ptr<Variables> search_vars, Response& search_resp);
   /// locate a response with the data_pairs cache
-  bool find_response(const Variables& search_vars, Response& search_resp,
+  bool find_response(std::shared_ptr<Variables> search_vars, Response& search_resp,
 		     const String& search_id, short set_request);
 
   /// relax constraints by updating bounds when current iterate is infeasible
@@ -220,7 +220,7 @@ protected:
 
   /// starting point prior to sequence of SBLM iterations
   RealVector initialPoint;
-  
+
   /// Global lower bounds
   RealVector globalLowerBnds;
   /// Global Upper bounds
@@ -244,7 +244,7 @@ protected:
 
 
 inline bool SurrBasedLocalMinimizer::
-find_approx_response(const Variables& search_vars, Response& search_resp)
+find_approx_response(std::shared_ptr<Variables> search_vars, Response& search_resp)
 {
   return find_response(search_vars, search_resp,
 		       iteratedModel->surrogate_model()->interface_id(),
@@ -253,7 +253,7 @@ find_approx_response(const Variables& search_vars, Response& search_resp)
 
 
 inline bool SurrBasedLocalMinimizer::
-find_truth_response(const Variables& search_vars, Response& search_resp)
+find_truth_response(std::shared_ptr<Variables> search_vars, Response& search_resp)
 {
   return find_response(search_vars, search_resp,
 		       iteratedModel->truth_model()->interface_id(),

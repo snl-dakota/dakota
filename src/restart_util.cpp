@@ -38,7 +38,7 @@ void print_restart(StringArray pos_args, String print_dest);
 /// print a restart file (PDB format)
 void print_restart_pdb(StringArray pos_args, String print_dest);
 /// print a restart file (tabular format)
-void print_restart_tabular(StringArray pos_args, String print_dest, 
+void print_restart_tabular(StringArray pos_args, String print_dest,
 			   unsigned short tabular_format, int tabular_precision);
 /// read a restart file (neutral file format)
 void read_neutral(StringArray pos_args);
@@ -71,19 +71,19 @@ int main(int argc, char* argv[])
     general_opts.add_options()
       ("help", "show dakota_restart_util help message")
       ("custom_annotated",
-       bpo::value<std::vector<std::string> >(&tabular_opts)->multitoken(), 
+       bpo::value<std::vector<std::string> >(&tabular_opts)->multitoken(),
        "tabular file options: header, eval_id, interface_id")
       ("freeform", "tabular file: freeform format")
-      ("output_precision", 
+      ("output_precision",
        bpo::value<int>(&tabular_precision)->default_value(write_precision),
        "set tabular output precision")
       ;
     // positional arguments to hide
     bpo::options_description hidden_opts("positional options");
     hidden_opts.add_options()
-      ("util_command", bpo::value<std::string>(&util_command), 
+      ("util_command", bpo::value<std::string>(&util_command),
        "restart utility command/mode")
-      ("pos_args", bpo::value<std::vector<std::string> >(&pos_args), 
+      ("pos_args", bpo::value<std::vector<std::string> >(&pos_args),
        "positional opts")
       ;
     // concatenated options
@@ -97,7 +97,7 @@ int main(int argc, char* argv[])
     bpo::variables_map vm;
     bpo::store(bpo::command_line_parser(argc, argv).
 	       options(all_opts).positional(positional_opts).run(), vm);
-    bpo::notify(vm);    
+    bpo::notify(vm);
 
     if (vm.count("help")) {
       print_usage(cout);
@@ -147,7 +147,7 @@ int main(int argc, char* argv[])
     if (found_error)
       return -1;
   }
-  
+
   if (util_command == "print")
     print_restart(pos_args, "stdout");
   else if (util_command == "to_neutral")
@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
   else if (util_command == "to_pdb")
     print_restart_pdb(pos_args, "pdb_file");
   else if (util_command == "to_tabular")
-    print_restart_tabular(pos_args, "text_file", tabular_format, 
+    print_restart_tabular(pos_args, "text_file", tabular_format,
 			  tabular_precision);
   else if (util_command == "remove")
     repair_restart(pos_args, "by_value");
@@ -189,7 +189,7 @@ void print_usage(std::ostream& s)
     << "    dakota_restart_util to_tabular <restart_file> <text_file> [--custom_annotated [header] [eval_id] [interface_id]] [--output_precision <int>]\n"
     << "    dakota_restart_util remove <double> <old_restart_file> <new_restart_file>\n"
     << "    dakota_restart_util remove_ids <int_1> ... <int_n> <old_restart_file> <new_restart_file>\n"
-    << "    dakota_restart_util cat <restart_file_1> ... <restart_file_n> <new_restart_file>" 
+    << "    dakota_restart_util cat <restart_file_1> ... <restart_file_n> <new_restart_file>"
     << endl;
 }
 
@@ -255,8 +255,8 @@ void print_restart(StringArray pos_args, String print_dest)
     while (restart_input_fs.good() && !restart_input_fs.eof()) {
 
       ParamResponsePair current_pair;
-      try { 
-	restart_input_archive & current_pair; 
+      try {
+	restart_input_archive & current_pair;
       }
       catch(const boost::archive::archive_exception& e) {
 	// No current way a user can recover from this with remove_ids
@@ -337,7 +337,7 @@ void print_restart_pdb(StringArray pos_args, String print_dest)
       restart_input_archive & current_pair;
     }
     catch(const boost::archive::archive_exception& e) {
-      Cerr << "\nError reading restart file (boost::archive exception):\n" 
+      Cerr << "\nError reading restart file (boost::archive exception):\n"
 	   << e.what() << std::endl;
       abort_handler(-1);
     }
@@ -352,17 +352,17 @@ void print_restart_pdb(StringArray pos_args, String print_dest)
 
   PRPCacheCIter prp_iter = read_pairs.begin();
   StringMultiArrayConstView cv_labels
-    = prp_iter->variables().continuous_variable_labels();
+    = prp_iter->variables()->continuous_variable_labels();
   StringMultiArrayConstView div_labels
-    = prp_iter->variables().discrete_int_variable_labels();
+    = prp_iter->variables()->discrete_int_variable_labels();
   StringMultiArrayConstView drv_labels
-    = prp_iter->variables().discrete_real_variable_labels();
+    = prp_iter->variables()->discrete_real_variable_labels();
   const StringArray& fn_labels
     = prp_iter->response().function_labels();
   size_t num_cv = cv_labels.size(), num_div = div_labels.size(),
     num_drv = drv_labels.size(), num_fns = fn_labels.size();
 
-  // pack up tabular data matrices (organized such that use of a single index 
+  // pack up tabular data matrices (organized such that use of a single index
   // returns the complete history for an attribute).
   RealVector      uninitialized_rv(num_evals, false);
   IntVector       uninitialized_iv(num_evals, false);
@@ -371,7 +371,7 @@ void print_restart_pdb(StringArray pos_args, String print_dest)
 
   for (i=0; i<num_evals; ++i, ++prp_iter) {
     // Extract variables related data
-    const Variables&  local_vars    = prp_iter->variables();
+    const Variables&  local_vars    = *prp_iter->variables();
     const RealVector& local_c_vars  = local_vars.continuous_variables();
     const IntVector&  local_di_vars = local_vars.discrete_int_variables();
     const RealVector& local_dr_vars = local_vars.discrete_real_variables();
@@ -445,7 +445,7 @@ void print_restart_pdb(StringArray pos_args, String print_dest)
 		 (void *)tabular_rdata[j+num_cv+num_drv].values()))
       cout << "PD_write error=" << PD_err << '\n';
   }
-    
+
   if(!PD_close(fileID))
     cout << "Problem closing PDB file" << pos_args[1] << '\n';
 #else
@@ -535,7 +535,7 @@ void print_restart_tabular(StringArray pos_args, String print_dest,
       const String& new_interf = current_pair.interface_id();
       if (num_evals == 0  || new_interf != curr_interf) {
 	curr_interf = new_interf;
-	const Variables& curr_vars = current_pair.variables();
+	const Variables& curr_vars = *current_pair.variables();
 	if (curr_vars.all_continuous_variable_labels() != curr_acv_labels ||
 	    curr_vars.all_discrete_int_variable_labels() != curr_adiv_labels ||
 	    curr_vars.all_discrete_string_variable_labels() != curr_adsv_labels ||
@@ -602,7 +602,7 @@ void read_neutral(StringArray pos_args)
     Cerr << "Error: failed to open neutral file " << pos_args[0] << endl;
     exit(-1);
   }
-  
+
   const String& write_restart_filename = pos_args[1];
 
   try {
@@ -675,7 +675,7 @@ void repair_restart(StringArray pos_args, String identifier_type)
       remove_val = std::stod(pos_args[0]);
     }
     catch (const std::logic_error& le_except) {
-      Cerr << "\nError invalid floating point response " << pos_args[0] 
+      Cerr << "\nError invalid floating point response " << pos_args[0]
 	   << " to remove.\n" << le_except.what() << std::endl;
       exit(-1);
     }
@@ -696,7 +696,7 @@ void repair_restart(StringArray pos_args, String identifier_type)
 	bad_ids.push_back(std::stoi(pa));
     }
     catch (const std::logic_error& le_except) {
-      Cerr << "\nError: invalid integer IDs " << pos_args 
+      Cerr << "\nError: invalid integer IDs " << pos_args
 	   << " for command remove_ids.\n" << le_except.what() << std::endl;
       exit(-1);
     }
@@ -862,7 +862,7 @@ void concatenate_restart(StringArray pos_args)
 	// serialization functions no longer throw strings
 	restart_output_archive & current_pair;
 	cntr++;
- 
+
 	// peek to force EOF if the last restart record was read
 	restart_input_fs.peek();
       }
@@ -881,7 +881,7 @@ void concatenate_restart(StringArray pos_args)
     abort_handler(IO_ERROR);
   }
   catch (const std::exception& e) {
-    Cerr << "Unknown error concatenating restart files.\nDetails: " 
+    Cerr << "Unknown error concatenating restart files.\nDetails: "
 	 << e.what() << '\n';
     abort_handler(IO_ERROR);
   }

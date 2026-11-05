@@ -739,7 +739,7 @@ load_distribute_points(const String& points_filename,
     read_data_tabular(points_filename, "List Parameter Study",
 		      listCVPoints, listDIVPoints, listDSVPoints, listDRVPoints,
 		      tabular_format, active_only,
-		      *iteratedModel->current_variables()->copy());
+		      iteratedModel->current_variables()->copy());
   if (numEvals == 0) err = true;
 
 

@@ -12,7 +12,7 @@
 
 namespace Dakota {
 
-/// Evaluation manager class for APPSPACK 
+/// Evaluation manager class for APPSPACK
 
 /** The APPSEvalMgr class is derived from APPSPACK's Executor class.
     It implements the methods of that class in such away that allows
@@ -55,7 +55,7 @@ bool APPSEvalMgr::submit(const int apps_tag, const HOPSPACK::Vector& apps_xtrial
 
   if (numWorkersUsed < numWorkersTotal) {
 
-    set_variables<>(apps_xtrial, *iteratedModel, iteratedModel->current_variables());
+    set_variables<>(apps_xtrial, *iteratedModel, *iteratedModel->current_variables());
 
     numWorkersUsed++;
   }

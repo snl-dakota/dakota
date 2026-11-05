@@ -79,8 +79,8 @@ public:
   /// test for any of the CONVERGED bits
   unsigned short converged();
 
-  const Variables& vars_center() const;
-  Variables& vars_center();
+  std::shared_ptr<const Variables> vars_center() const;
+  std::shared_ptr<Variables> vars_center();
   void vars_center(const Variables& vars);
 
   const RealVector& c_vars_center() const;
@@ -88,8 +88,8 @@ public:
   void c_vars_center(const RealVector& c_vars);
   void c_var_center(Real c_var, size_t i);
 
-  const Variables& vars_star() const;
-  Variables& vars_star();
+  std::shared_ptr<const Variables> vars_star() const;
+  std::shared_ptr<Variables> vars_star();
   void vars_star(const Variables& vars);
 
   const RealVector& c_vars_star() const;
@@ -284,12 +284,12 @@ inline unsigned short SurrBasedLevelData::converged()
 { return (trustRegionStatus & CONVERGED); }
 
 
-inline const Variables& SurrBasedLevelData::vars_center() const
-{ return *varsCenter; }
+inline std::shared_ptr<const Variables> SurrBasedLevelData::vars_center() const
+{ return varsCenter; }
 
 
-inline Variables& SurrBasedLevelData::vars_center()
-{ return *varsCenter; }
+inline std::shared_ptr<Variables> SurrBasedLevelData::vars_center()
+{ return varsCenter; }
 
 
 inline void SurrBasedLevelData::vars_center(const Variables& vars)
@@ -325,12 +325,12 @@ inline void SurrBasedLevelData::c_var_center(Real c_var, size_t i)
 }
 
 
-inline const Variables& SurrBasedLevelData::vars_star() const
-{ return *varsStar; }
+inline std::shared_ptr<const Variables> SurrBasedLevelData::vars_star() const
+{ return varsStar; }
 
 
-inline Variables& SurrBasedLevelData::vars_star()
-{ return *varsStar; }
+inline std::shared_ptr<Variables> SurrBasedLevelData::vars_star()
+{ return varsStar; }
 
 
 inline void SurrBasedLevelData::vars_star(const Variables& vars)

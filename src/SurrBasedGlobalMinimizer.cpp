@@ -56,7 +56,7 @@ SurrBasedGlobalMinimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_li
   // While this copy will be replaced in best update, initialize here
   // since relied on in Minimizer::initialize_run when a sub-iterator
   bestVariablesArray.push_back(
-    iteratedModel->truth_model()->current_variables().copy());
+    iteratedModel->truth_model()->current_variables()->copy());
 
   // Instantiate the approximate sub-problem minimizer
   const String& approx_method_ptr
@@ -98,7 +98,7 @@ void SurrBasedGlobalMinimizer::core_run()
   Model&    truth_model   = *iteratedModel->truth_model();
   Model&    approx_model  = *iteratedModel->surrogate_model();
   auto dace_iterator = iteratedModel->subordinate_iterator();
-  
+
   // This flag controls the method by which we introduce new results data
   // into the surrogate for updating.  Right now, there are two methods
   // supported.  The first is to create each subsequent surrogate using every
@@ -150,9 +150,9 @@ void SurrBasedGlobalMinimizer::core_run()
 	// If outside of tolerable range, report and abort.
 	// TODO: report function index along with diagnostic.
 	if (r2_diagnostic < 0.5 || r2_diagnostic > 1.1) {
-	  Cerr << "Surrogate approximation is not accurate enough for " 
-	       << "the surrogate-based global minimization.\n" 
-	       << "The minimization has quit before the requested number " 
+	  Cerr << "Surrogate approximation is not accurate enough for "
+	       << "the surrogate-based global minimization.\n"
+	       << "The minimization has quit before the requested number "
 	       << "of iterations due to poor surrogate fit." << std::endl;
 	  abort_handler(-1);
 	}
@@ -183,7 +183,7 @@ void SurrBasedGlobalMinimizer::core_run()
     IntResponseMap truth_resp_results;
     for (i=0; i<num_results; i++) {
       // set the current values of the active variables in the truth model
-      ModelUtils::active_variables(truth_model, vars_results[i]);
+      ModelUtils::active_variables(truth_model, *vars_results[i]);
 
       // request the evaluation in synchronous or asyncronous mode.
       if (truth_asynch_flag)
@@ -214,9 +214,9 @@ void SurrBasedGlobalMinimizer::core_run()
       ofile.precision(12);
       IntRespMCIter it = truth_resp_results.begin();
       for (i=0; i<num_results; ++i, ++it) {
-	const RealVector&  c_vars = vars_results[i].continuous_variables();
-	const IntVector&  di_vars = vars_results[i].discrete_int_variables();
-	const RealVector& dr_vars = vars_results[i].discrete_real_variables();
+	const RealVector&  c_vars = vars_results[i]->continuous_variables();
+	const IntVector&  di_vars = vars_results[i]->discrete_int_variables();
+	const RealVector& dr_vars = vars_results[i]->discrete_real_variables();
 	const RealVector& fn_vals = it->second.function_values();
 	std::copy(c_vars.values(), c_vars.values() + c_vars.length(),
 	          std::ostream_iterator<Real>(ofile,"\t"));
@@ -231,14 +231,14 @@ void SurrBasedGlobalMinimizer::core_run()
       ofile.close();
     }
 
-    // See if we are done  
+    // See if we are done
     if (last_iter) { // catalogue final results in best{Variables,Response}Array
       if (returns_multipoint) {
 	bestVariablesArray = vars_results;
 	copy_data(truth_resp_results, bestResponseArray);
       }
       else {
-	bestVariablesArray.front().active_variables(vars_results.front());
+	bestVariablesArray.front()->active_variables(*vars_results.front());
 	bestResponseArray.front().function_values(
 	  approxSubProbMinimizer->response_results().function_values());
       }
@@ -254,7 +254,7 @@ void SurrBasedGlobalMinimizer::core_run()
       if (accepts_multipoint)
 	approxSubProbMinimizer->initial_points(vars_results);
       else
-	ModelUtils::active_variables(approx_model, vars_results.front());
+	ModelUtils::active_variables(approx_model, *vars_results.front());
     }
   }
 }

@@ -309,10 +309,10 @@ void ROLOptimizer::record_evaluated_point()
     return;
 
   auto orig_model = original_model();
-  Variables candidate_vars(orig_model->current_variables().copy());
+  auto candidate_vars = orig_model->current_variables()->copy();
   Response candidate_resp(orig_model->current_response().copy());
   const Real objective_value = reduced_resp.function_value(0);
-  const Real violation = constraint_violation(candidate_vars, candidate_resp);
+  const Real violation = constraint_violation(*candidate_vars, candidate_resp);
 
   if (!candidate_is_better(objective_value, violation))
     return;
@@ -320,10 +320,7 @@ void ROLOptimizer::record_evaluated_point()
   pimpl_->bestEvaluatedObjective = objective_value;
   pimpl_->bestEvaluatedViolation = violation;
 
-  if (!pimpl_->bestEvaluatedVars)
-    pimpl_->bestEvaluatedVars = std::make_shared<Variables>(candidate_vars);
-  else
-    *pimpl_->bestEvaluatedVars = candidate_vars;
+  pimpl_->bestEvaluatedVars = candidate_vars;
 
   if (!pimpl_->bestEvaluatedResp)
     pimpl_->bestEvaluatedResp = std::make_shared<Response>(candidate_resp);
@@ -363,17 +360,17 @@ void ROLOptimizer::core_run()
   // Solve the optimization problem
   pimpl_->rolSolver->solve(rolOutputStream.stream());
 
-  Variables& best_vars = bestVariablesArray.front();
+  auto &best_vars = bestVariablesArray.front();
   Response& best_resp = bestResponseArray.front();
 
   if (localObjectiveRecast && pimpl_->bestEvaluatedVars && pimpl_->bestEvaluatedResp) {
-    best_vars = *pimpl_->bestEvaluatedVars;
+    best_vars = pimpl_->bestEvaluatedVars;
     best_resp = *pimpl_->bestEvaluatedResp;
     return;
   }
 
   // Copy ROL solution to Dakota bestVariablesArray
-  RealVector& cont_vars = best_vars.continuous_variables_view();
+  RealVector& cont_vars = best_vars->continuous_variables_view();
   const auto& x_dakota = as_dakota_vector(*pimpl_->rolX);
   copy_data(x_dakota, cont_vars);
 

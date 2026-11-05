@@ -981,7 +981,7 @@ void ApproximationInterface::read_challenge_points()
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   // use a Variables object to easily read active vs. all
   TabularIO::read_data_tabular(challengeFile, context_msg,
-			       *actualModelVars->copy(), num_fns, challengePoints,
+			       actualModelVars->copy(), num_fns, challengePoints,
                                challengeResponses, challengeFormat,
 			       verbose, challengeUseVarLabels,
 			       challengeActiveOnly);

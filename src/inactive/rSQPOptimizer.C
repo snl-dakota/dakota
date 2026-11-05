@@ -99,10 +99,10 @@ void NLPDakota::initialize(bool test_setup)
 	//
 	// Get the dimensions of the problem
 	//
-	
+
 	const int num_responces = model_->num_functions();
 	num_objectives_         = dakota_rsqp_opt_->num_objectives();
-	
+
 	n_orig_  = model_->cv();
 	m_orig_  = num_lin_eq_   + num_nonlin_eq_;
 	mI_orig_ = num_lin_ineq_ + num_nonlin_ineq_;
@@ -110,12 +110,12 @@ void NLPDakota::initialize(bool test_setup)
 	//
 	// Get the data for the problem
 	//
-	
+
 	// xinit, xl, xu
 	xinit_orig_  = my_vec_view(model_->continuous_variables());
 	xl_orig_     = my_vec_view(model_->continuous_lower_bounds());
 	xu_orig_     = my_vec_view(model_->continuous_upper_bounds());
-	
+
 	has_var_bounds_ = true; // We will assume this here
 
 	// hl, hu
@@ -471,7 +471,7 @@ void NLPDakota::imp_calc_point(
 		}
 		if(calc_Gf && Gf->dim() > n_orig_ )
 			(*Gf)(n_orig_+1,Gf->dim()) = 0.0; // Zero for slack variables
-		
+
 		// c = [ A_lin_eq' * x - lin_eq_targ                                                                  ]
 		//     [ response(num_obj_funcs+num_nonlin_ineq+1:num_obj_funs+num_nonlin_ineq+num_nonlin_eq) - nonlin_eq_targ ]
 		if( calc_c ) {
@@ -497,7 +497,7 @@ void NLPDakota::imp_calc_point(
 				std::copy( nonlin_eq_ptr, nonlin_eq_ptr + num_nonlin_eq_, &dakota_functions_[num_obj_funcs+num_nonlin_ineq_] );
 			}
 		}
-		
+
 		// h = [ A_lin_ineq' * x                                   ]
 		//     [ response(num_obj_funcs+1:num_obj_funs+num_lin_eq) ]
 		if( calc_h ) {
@@ -521,7 +521,7 @@ void NLPDakota::imp_calc_point(
 				std::copy( nonlin_ineq_ptr, nonlin_ineq_ptr + num_nonlin_ineq_, &dakota_functions_[num_obj_funcs] );
 			}
 		}
-		
+
 		// Gc = [ A_lin_eq'                                     ]
 		//      [ response.grad[num_nonlin_ineq+1]'             ]
 		//      [ ..                                            ]
@@ -550,7 +550,7 @@ void NLPDakota::imp_calc_point(
 				}
 			}
 		}
-		
+
 		// Gh = [ A_lin_ineq'                   ]
 		//      [ response.grad[1]'             ]
 		//      [ ..                            ]
@@ -655,7 +655,7 @@ void rSQPOptimizer::find_optimum()
 	//------------------------------------------------------------------
 	//     Solve the problem.
 	//------------------------------------------------------------------
-	
+
 	namespace mmp   = MemMngPack;
 	namespace mp    = MoochoPack;
 	using mp::MoochoSolver;
@@ -666,9 +666,9 @@ void rSQPOptimizer::find_optimum()
 		Cout << "\nWarning!!! The dakota model has " << model_->dv() << " discrete variables "
 			 << "associated with it that will be ignored by this optimizer!";
 	}
-	
+
 	try {
-		
+
 		MoochoSolver  solver;
 
 /*
@@ -676,7 +676,7 @@ void rSQPOptimizer::find_optimum()
 
 		// Terminate early!
 		Cout << "\nrSQPOptimizer::find_optimum(): Terminate early!\n";
-		bestVariablesArray.front().continuous_variables(model_->cv());
+		bestVariablesArray.front()->continuous_variables(model_->cv());
 		RealVector dummy_func_values(model_->num_functions());
 		bestResponseArray.front().function_values(dummy_func_values);
 		return; // Don't do anything!
@@ -691,7 +691,7 @@ void rSQPOptimizer::find_optimum()
 		const MoochoSolver::ESolutionStatus
 			solution_status = solver.solve_nlp();
 
-		
+
 	}
 	catch(const std::exception& excpt) {
 		std::cerr << "\nrSQPOptimizer::find_optimum(): Caught a std::exception: " << excpt.what() << std::endl;
@@ -703,8 +703,8 @@ void rSQPOptimizer::find_optimum()
 	//------------------------------------------------------------------
 	//     Save the final results.
 	//------------------------------------------------------------------
-	
-	bestVariablesArray.front().continuous_variables(nlp_.dakota_x());     // Just use the last point computed
+
+	bestVariablesArray.front()->continuous_variables(nlp_.dakota_x());     // Just use the last point computed
 	bestResponseArray.front().function_values(nlp_.dakota_functions());  // ""
 
 }

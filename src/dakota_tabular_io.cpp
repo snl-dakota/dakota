@@ -643,13 +643,13 @@ void read_data_tabular(const std::string& input_filename,
 // New prototype to support mixed variable reads
 void read_data_tabular(const std::string& input_filename,
 		       const std::string& context_message,
-		       Variables vars, size_t num_fns,
+		       std::shared_ptr<Variables> vars, size_t num_fns,
 		       RealMatrix& vars_matrix, RealMatrix& resp_matrix,
                        unsigned short tabular_format, bool verbose,
 		       bool use_var_labels, bool active_only)
 {
   // Disallow string variables for now - RWH
-  if( (active_only && vars.dsv()) || (!active_only && vars.adsv()) ) {
+  if( (active_only && vars->dsv()) || (!active_only && vars->adsv()) ) {
     Cerr << "\nError (" << context_message
 	 << "): String variables are not currently supported.\n";
     abort_handler(-1);
@@ -659,7 +659,7 @@ void read_data_tabular(const std::string& input_filename,
   open_file(input_stream, input_filename, context_message);
 
   size_t num_vars = active_only ?
-    vars.cv() + vars.div() + vars.dsv() + vars.drv() : vars.tv();
+    vars->cv() + vars->div() + vars->dsv() + vars->drv() : vars->tv();
 
   RealVectorArray work_vars_va;
   RealVectorArray work_resp_va;
@@ -671,7 +671,7 @@ void read_data_tabular(const std::string& input_filename,
 
     // only populated if reordering
     std::vector<size_t> var_inds =
-      validate_header(input_stream, input_filename, context_message, vars,
+      validate_header(input_stream, input_filename, context_message, *vars,
 		      tabular_format, verbose, use_var_labels, active_only);
 
     size_t line = (tabular_format & TABULAR_HEADER) ? 1 : 0;
@@ -679,7 +679,7 @@ void read_data_tabular(const std::string& input_filename,
     size_t num_lead = 0;
     if (tabular_format & TABULAR_EVAL_ID) ++num_lead;
     if (tabular_format & TABULAR_IFACE_ID) ++num_lead;
-    size_t num_vars = active_only ? vars.total_active() : vars.tv();
+    size_t num_vars = active_only ? vars->total_active() : vars->tv();
     size_t num_cols = num_lead + num_vars + num_fns;;
 
     input_stream >> std::ws;
@@ -709,15 +709,15 @@ void read_data_tabular(const std::string& input_filename,
       read_leading_columns(row_iss, tabular_format);
 
       // use a variables object because it knows how to read active vs. all
-      vars.read_tabular(row_iss, (active_only ? ACTIVE_VARS : ALL_VARS) );
+      vars->read_tabular(row_iss, (active_only ? ACTIVE_VARS : ALL_VARS) );
 
       // Extract the variables
-      const RealVector& c_vars  = active_only ? vars.continuous_variables()
-	: vars.all_continuous_variables();
-      const IntVector&  di_vars = active_only ? vars.discrete_int_variables()
-	: vars.all_discrete_int_variables();
-      const RealVector& dr_vars = active_only ? vars.discrete_real_variables()
-	: vars.all_discrete_real_variables();
+      const RealVector& c_vars  = active_only ? vars->continuous_variables()
+	: vars->all_continuous_variables();
+      const IntVector&  di_vars = active_only ? vars->discrete_int_variables()
+	: vars->all_discrete_int_variables();
+      const RealVector& dr_vars = active_only ? vars->discrete_real_variables()
+	: vars->all_discrete_real_variables();
       copy_data_partial(c_vars, work_vars_vec, 0);
       merge_data_partial(di_vars, work_vars_vec, c_vars.length());
       copy_data_partial(dr_vars, work_vars_vec,
@@ -1038,9 +1038,9 @@ size_t read_data_tabular(const std::string& input_filename,
 			 RealVectorArray& cva, IntVectorArray& diva,
 			 StringMulti2DArray& dsva, RealVectorArray& drva,
 			 unsigned short tabular_format,
-			 bool active_only, Variables vars)
+			 bool active_only, std::shared_ptr<Variables> vars)
 {
-  size_t num_evals = 0, num_vars = vars.tv();
+  size_t num_evals = 0, num_vars = vars->tv();
   // temporary dynamic container to read string variables
   std::vector<StringMultiArray> list_dsv_points;
 
@@ -1057,21 +1057,21 @@ size_t read_data_tabular(const std::string& input_filename,
       read_leading_columns(input_stream, tabular_format);
 
       // read all or active, but set only the active variables into the lists
-      vars.read_tabular(input_stream, (active_only ? ACTIVE_VARS : ALL_VARS) );
+      vars->read_tabular(input_stream, (active_only ? ACTIVE_VARS : ALL_VARS) );
       ++num_evals;
 
       // the Variables object vars passed in is a deep copy, but these
       // accessors return views; force a deep copy of each vector for
       // storage in array
-      RealVector c_vars(Teuchos::Copy, vars.continuous_variables().values(),
-			vars.continuous_variables().length());
+      RealVector c_vars(Teuchos::Copy, vars->continuous_variables().values(),
+			vars->continuous_variables().length());
       cva.push_back(c_vars);
-      IntVector di_vars(Teuchos::Copy, vars.discrete_int_variables().values(),
-			vars.discrete_int_variables().length());
+      IntVector di_vars(Teuchos::Copy, vars->discrete_int_variables().values(),
+			vars->discrete_int_variables().length());
       diva.push_back(di_vars);
-      list_dsv_points.push_back(vars.discrete_string_variables());
-      RealVector dr_vars(Teuchos::Copy, vars.discrete_real_variables().values(),
-			 vars.discrete_real_variables().length());
+      list_dsv_points.push_back(vars->discrete_string_variables());
+      RealVector dr_vars(Teuchos::Copy, vars->discrete_real_variables().values(),
+			 vars->discrete_real_variables().length());
       drva.push_back(dr_vars);
 
       input_stream >> std::ws;  // advance to next readable input
@@ -1097,7 +1097,7 @@ size_t read_data_tabular(const std::string& input_filename,
 
 
   // copy into the string multiarray
-  size_t num_dsv = vars.dsv();
+  size_t num_dsv = vars->dsv();
   dsva.resize(boost::extents[num_evals][num_dsv]);
   for (size_t i=0; i<num_evals; ++i)
     dsva[i] = list_dsv_points[i];

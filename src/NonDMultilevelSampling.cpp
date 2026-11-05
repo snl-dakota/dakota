@@ -28,8 +28,8 @@ static const char rcsId[]="@(#) $Id: NonDMultilevelSampling.cpp 7035 2010-10-22 
 
 namespace Dakota {
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDMultilevelSampling::
 NonDMultilevelSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -338,7 +338,7 @@ void NonDMultilevelSampling::multilevel_mc_Ysum()
       sum_sqrt_var_cost / eps_sq_div_2; // error balance constraint
     for (step=0; step<numSteps; ++step) {
       // Equation 3.9 in CTR Annual Research Briefs:
-      // "A multifidelity control variate approach for the multilevel Monte 
+      // "A multifidelity control variate approach for the multilevel Monte
       // Carlo technique," Geraci, Eldred, Iaccarino, 2015.
       N_target = std::sqrt(agg_var[step]/level_cost(sequenceCost, step)) * fact;
       delta_N_l[step]
@@ -830,7 +830,7 @@ void NonDMultilevelSampling::store_evaluations(const size_t lev)
 {
   std::map<int, RealMatrix>::iterator it = levQoisamplesmatrixMap.find(lev);
   //Set index to previous size
-  int eval_index = it->second.numCols(); 
+  int eval_index = it->second.numCols();
   if (it != levQoisamplesmatrixMap.end()){
    it->second.reshape((lev > 0 ? 2 : 1) * numFunctions, eval_index + numSamples);
   }
@@ -845,7 +845,7 @@ void NonDMultilevelSampling::store_evaluations(const size_t lev)
     for (size_t qoi=0; qoi < numFunctions; ++qoi) {
       //Cout << "Evals lev: " << lev << " ctr " << eval_index << " val: " << fn_vals[qoi] << std::endl;
       it->second(qoi, eval_index) = fn_vals[qoi];
-      if(lev > 0) 
+      if(lev > 0)
         it->second(qoi+numFunctions, eval_index) = fn_vals[qoi+numFunctions];
     }
     eval_index++;
@@ -1203,8 +1203,8 @@ accumulate_ml_Ysums(const IntResponseMap& resp_map, RealMatrix& sum_Y,
 
 void NonDMultilevelSampling::
 aggregate_variance_target_Qsum(const IntRealMatrixMap& sum_Ql,
-			       const IntRealMatrixMap& sum_Qlm1, 
-			       const IntIntPairRealMatrixMap& sum_QlQlm1, 
+			       const IntRealMatrixMap& sum_Qlm1,
+			       const IntIntPairRealMatrixMap& sum_QlQlm1,
 			       const Sizet2DArray& N_l, const size_t step,
 			       RealMatrix& agg_var_qoi)
 {
@@ -1219,12 +1219,12 @@ aggregate_variance_target_Qsum(const IntRealMatrixMap& sum_Ql,
   case TARGET_VARIANCE:
     for (size_t qoi = 0; qoi < numFunctions; ++qoi)
       agg_var_qoi(qoi, step)
-	= variance_variance_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l, step, qoi); 
+	= variance_variance_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l, step, qoi);
     break;
   case TARGET_SIGMA:
     for (size_t qoi = 0; qoi < numFunctions; ++qoi)
       agg_var_qoi(qoi, step)
-	= variance_sigma_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l, step, qoi); 
+	= variance_sigma_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l, step, qoi);
     break;
   case TARGET_SCALARIZATION:
     for (size_t qoi = 0; qoi < numFunctions; ++qoi)
@@ -1242,8 +1242,8 @@ aggregate_variance_target_Qsum(const IntRealMatrixMap& sum_Ql,
 
 Real NonDMultilevelSampling::
 variance_mean_Qsum(const IntRealMatrixMap& sum_Ql,
-		   const IntRealMatrixMap& sum_Qlm1, 
-		   const IntIntPairRealMatrixMap& sum_QlQlm1, 
+		   const IntRealMatrixMap& sum_Qlm1,
+		   const IntIntPairRealMatrixMap& sum_QlQlm1,
 		   const Sizet2DArray& N_l, const size_t step, const size_t qoi)
 {
   IntIntPair pr11(1, 1);
@@ -1253,8 +1253,8 @@ variance_mean_Qsum(const IntRealMatrixMap& sum_Ql,
   return var_l;
 }
 
-Real NonDMultilevelSampling::variance_variance_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1, 
-                  const IntIntPairRealMatrixMap& sum_QlQlm1, 
+Real NonDMultilevelSampling::variance_variance_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1,
+                  const IntIntPairRealMatrixMap& sum_QlQlm1,
                   const Sizet2DArray& N_l, const size_t step, const size_t qoi)
 {
   Real place_holder;
@@ -1270,8 +1270,8 @@ Real NonDMultilevelSampling::variance_variance_Qsum(const IntRealMatrixMap& sum_
 
 Real NonDMultilevelSampling::
 variance_sigma_Qsum(const IntRealMatrixMap& sum_Ql,
-		    const IntRealMatrixMap& sum_Qlm1, 
-		    const IntIntPairRealMatrixMap& sum_QlQlm1, 
+		    const IntRealMatrixMap& sum_Qlm1,
+		    const IntIntPairRealMatrixMap& sum_QlQlm1,
 		    const Sizet2DArray& N_l,
 		    const size_t step, const size_t qoi)
 {
@@ -1282,12 +1282,12 @@ variance_sigma_Qsum(const IntRealMatrixMap& sum_Ql,
 		    var_of_var_ml_l0(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l[step][qoi],
 				     N_l[step][qoi], qoi, false, place_holder) :
 		    var_of_var_ml_l(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l[step][qoi],
-				    N_l[step][qoi], qoi, step, false, place_holder)); 
-  
+				    N_l[step][qoi], qoi, step, false, place_holder));
+
   Real var_l = 0;
   for(size_t cur_step = 0; cur_step < N_l.size(); ++cur_step)
-    var_l += var_lev_l(sum_Ql.at(1)[cur_step][qoi], 
-                  sum_Qlm1.at(1)[cur_step][qoi], sum_Ql.at(2)[cur_step][qoi], 
+    var_l += var_lev_l(sum_Ql.at(1)[cur_step][qoi],
+                  sum_Qlm1.at(1)[cur_step][qoi], sum_Ql.at(2)[cur_step][qoi],
                   sum_Qlm1.at(2)[cur_step][qoi], N_l[cur_step][qoi]);
 
   return (var_l <= 0) ? 0. : 1./(4. * var_l) * var_var_l * N_l[step][qoi];
@@ -1295,8 +1295,8 @@ variance_sigma_Qsum(const IntRealMatrixMap& sum_Ql,
 }
 
 Real NonDMultilevelSampling::
-variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1, 
-                  const IntIntPairRealMatrixMap& sum_QlQlm1, 
+variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1,
+                  const IntIntPairRealMatrixMap& sum_QlQlm1,
                   const Sizet2DArray& N_l, const size_t step, const size_t qoi)
 {
   Real upper_bound_cov_of_mean_sigma = 0;
@@ -1311,7 +1311,7 @@ variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixM
   /// For TARGET_SCALARIZATION we have the special case that we can also combine scalarization over multiple qoi
   /// This is respresented in the scalarization response mapping stored in scalarizationCoeffs
   /// This is for now neglecting cross terms for covariance terms inbetween different qois, e.g.
-  /// V[mu_1 + 2 sigma_1 + 3 mu_2] = 
+  /// V[mu_1 + 2 sigma_1 + 3 mu_2] =
   /// V[mu_1] + V[2 sigma_1] + 2 Cov[mu_1, 2 sigma_1] + V[3 mu_2] + 2 Cov[2 mu_1, 3 mu_2] + 2 Cov[2 sigma_1, 3 mu_2]
   /// \approx V[mu_1] + V[2 sigma_1] + 2 Cov[mu_1, 2 sigma_1] + V[3 mu_2] (What we do)
   Real cov_scaling = 1.0;
@@ -1324,7 +1324,7 @@ variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixM
         variance_mean_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, N_l, step, cur_qoi);
 
     if(var_of_mean_l < 0){
-      Cout << "NonDMultilevelSampling::aggregate_variance_scalarization_Qsum(qoi, cur_qoi, lev) = (" << qoi << ", " << cur_qoi << ", " << step << "): var_of_var < 0" << std::endl; 
+      Cout << "NonDMultilevelSampling::aggregate_variance_scalarization_Qsum(qoi, cur_qoi, lev) = (" << qoi << ", " << cur_qoi << ", " << step << "): var_of_var < 0" << std::endl;
     }
     check_negative(var_of_mean_l);
 
@@ -1337,7 +1337,7 @@ variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixM
       case COV_BOOTSTRAP:
         cov_estim = (scalarizationCoeffs(qoi, cur_qoi_offset) == 0) ||
                     (scalarizationCoeffs(qoi, cur_qoi_offset+1) == 0) ? 0 :
-          compute_bootstrap_covariance(step, cur_qoi, levQoisamplesmatrixMap, 
+          compute_bootstrap_covariance(step, cur_qoi, levQoisamplesmatrixMap,
           N_l[step][cur_qoi], false, dummy_grad, &(++bootstrapSeed)) * N_l[step][cur_qoi];
         break;
       case COV_PEARSON:
@@ -1345,37 +1345,37 @@ variance_scalarization_Qsum(const IntRealMatrixMap& sum_Ql, const IntRealMatrixM
         break;
       case COV_CORRLIFT:
         //if(qoi == cur_qoi && step == 1){
-          cov_estim = compute_cov_mean_sigma(sum_Ql, sum_Qlm1, sum_QlQlm1, 
-                  N_l[step][cur_qoi], N_l[step][cur_qoi], cur_qoi, 
+          cov_estim = compute_cov_mean_sigma(sum_Ql, sum_Qlm1, sum_QlQlm1,
+                  N_l[step][cur_qoi], N_l[step][cur_qoi], cur_qoi,
                   step, false, dummy_grad) * N_l[step][cur_qoi];
         //}
         break;
     }
 
     //Cout << "Mean, sigma, Varvar vs bootstrap: qoi: " << qoi << ": " << var_of_mean_l << ", " << var_of_sigma_l << ", " << upper_bound_cov_of_mean_sigma << " vs. \n"; //<< cov_bootstrap << std::endl;
-    var_of_scalarization_cur = 
-        scalarizationCoeffs(qoi, cur_qoi_offset) * 
-                    scalarizationCoeffs(qoi, cur_qoi_offset) * var_of_mean_l 
-      + scalarizationCoeffs(qoi, cur_qoi_offset+1) * 
+    var_of_scalarization_cur =
+        scalarizationCoeffs(qoi, cur_qoi_offset) *
+                    scalarizationCoeffs(qoi, cur_qoi_offset) * var_of_mean_l
+      + scalarizationCoeffs(qoi, cur_qoi_offset+1) *
                     scalarizationCoeffs(qoi, cur_qoi_offset+1) * var_of_sigma_l
       + cov_scaling * 2.0 * scalarizationCoeffs(qoi, cur_qoi_offset) *
-           scalarizationCoeffs(qoi, cur_qoi_offset+1) * cov_estim; 
+           scalarizationCoeffs(qoi, cur_qoi_offset+1) * cov_estim;
 
     var_of_scalarization_l += var_of_scalarization_cur;
 
     /*if(cur_qoi == qoi){
-      Cout << "aggregate_variance_scalarization_Qsum: qoi: " << qoi << " step: " << step << " cur_qoi: " << cur_qoi 
+      Cout << "aggregate_variance_scalarization_Qsum: qoi: " << qoi << " step: " << step << " cur_qoi: " << cur_qoi
         << " variances: " << var_of_mean_l << ", " << var_of_sigma_l << ", " << cov_estim << std::endl;
       Cout << scalarizationCoeffs(qoi, cur_qoi_offset) << ", " << scalarizationCoeffs(qoi, cur_qoi_offset+1) << std::endl;
       Cout << var_of_scalarization_cur << "\n";
     }*/
 
-  }                 
+  }
   return var_of_scalarization_l; //Multiplication by N_l as described in the paper by Krumscheid, Pisaroni, Nobile is already done in submethods
 }
 
-Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step, 
-                const size_t qoi, 
+Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
+                const size_t qoi,
                 const IntRealMatrixMap& lev_qoisamplematrix_map, const Real N,
                 const bool compute_gradient, Real& grad, int* seed){
   int nb_bs_samples = 100, nb_samples, nb_functions, bs_sample_idx;
@@ -1389,13 +1389,13 @@ Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
     sigmal_bs_grad.size(nb_bs_samples);
     sigmalm1_bs_grad.size(nb_bs_samples);
   }
-  Real covmeanlsigmal = 0, covmeanlm1sigmal = 0, covmeanlsigmalm1 = 0, 
+  Real covmeanlsigmal = 0, covmeanlm1sigmal = 0, covmeanlsigmalm1 = 0,
         covmeanlm1sigmalm1 = 0;
-  Real covmeanlsigmal_grad = 0, covmeanlm1sigmal_grad = 0, 
+  Real covmeanlsigmal_grad = 0, covmeanlm1sigmal_grad = 0,
         covmeanlsigmalm1_grad = 0, covmeanlm1sigmalm1_grad = 0;
 
   std::map<int, RealMatrix>::const_iterator it = lev_qoisamplematrix_map.find(step);
-  nb_samples = it->second.numCols(); 
+  nb_samples = it->second.numCols();
   nb_functions = (step > 0) ? it->second.numRows()/2 : it->second.numRows();
   bs_samples_l.size(nb_samples);
   bs_samples_lm1.size(nb_samples);
@@ -1412,17 +1412,17 @@ Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
     for(int resample = 0; resample < nb_samples; ++resample){
       bs_sample_idx = rand_int();
       bs_samples_l[resample] = it->second(qoi, bs_sample_idx);
-      bs_samples_lm1[resample] = (step > 0) ? 
+      bs_samples_lm1[resample] = (step > 0) ?
                                     it->second(qoi + nb_functions, bs_sample_idx) : 0;
     }
-    meanl_bs[bs_resample] = compute_mean(bs_samples_l, N, compute_gradient, 
+    meanl_bs[bs_resample] = compute_mean(bs_samples_l, N, compute_gradient,
                                           meanl_bs_grad[bs_resample]);
-    sigmal_bs[bs_resample] = compute_std(bs_samples_l, N, compute_gradient, 
+    sigmal_bs[bs_resample] = compute_std(bs_samples_l, N, compute_gradient,
                                             sigmal_bs_grad[bs_resample]);
     if(step > 0){
-      meanlm1_bs[bs_resample] = compute_mean(bs_samples_lm1, N, compute_gradient, 
+      meanlm1_bs[bs_resample] = compute_mean(bs_samples_lm1, N, compute_gradient,
                                               meanlm1_bs_grad[bs_resample]);
-      sigmalm1_bs[bs_resample] = compute_std(bs_samples_lm1, N, compute_gradient, 
+      sigmalm1_bs[bs_resample] = compute_std(bs_samples_lm1, N, compute_gradient,
                                               sigmalm1_bs_grad[bs_resample]);
     }
   }
@@ -1445,7 +1445,7 @@ Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
     Real mean_meanl_bs_grad = compute_mean(meanl_bs_grad);
     Real mean_sigmal_bs_grad = compute_mean(sigmal_bs_grad);
     Real mean_meanlm1_bs = 0,mean_sigmalm1_bs = 0, mean_meanlm1_bs_grad=0,
-         mean_sigmalm1_bs_grad = 0; 
+         mean_sigmalm1_bs_grad = 0;
     if(step > 0){
       mean_meanlm1_bs = compute_mean(meanlm1_bs);
       mean_sigmalm1_bs = compute_mean(sigmalm1_bs);
@@ -1469,7 +1469,7 @@ Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
                                (meanl_bs[bs_resample] - mean_meanl_bs) *
                                 (sigmalm1_bs_grad[bs_resample] - mean_sigmalm1_bs_grad);
 
-        covmeanlm1sigmalm1_grad += (meanlm1_bs_grad[bs_resample] - mean_meanlm1_bs_grad) * 
+        covmeanlm1sigmalm1_grad += (meanlm1_bs_grad[bs_resample] - mean_meanlm1_bs_grad) *
                                 (sigmalm1_bs[bs_resample] - mean_sigmalm1_bs) +
                                (meanlm1_bs[bs_resample] - mean_meanlm1_bs) *
                               (sigmalm1_bs_grad[bs_resample] - mean_sigmalm1_bs_grad);
@@ -1487,7 +1487,7 @@ Real NonDMultilevelSampling::compute_bootstrap_covariance(const size_t step,
             covmeanlm1sigmalm1_grad;
     grad = 0; //TODO_SCALARBUGFIX
   }
-  return covmeanlsigmal - covmeanlm1sigmal - 
+  return covmeanlsigmal - covmeanlm1sigmal -
           covmeanlsigmalm1 + covmeanlm1sigmalm1;
 }
 
@@ -1503,12 +1503,12 @@ Real NonDMultilevelSampling::compute_mean(const RealVector& samples, const Real 
   return mean/N;
 }
 
-Real NonDMultilevelSampling::compute_mean(const RealVector& samples, 
+Real NonDMultilevelSampling::compute_mean(const RealVector& samples,
               const bool compute_gradient, Real& grad){
   return compute_mean(samples, samples.length(), compute_gradient, grad);
 }
 
-Real NonDMultilevelSampling::compute_mean(const RealVector& samples, const Real N, 
+Real NonDMultilevelSampling::compute_mean(const RealVector& samples, const Real N,
               const bool compute_gradient, Real& grad){
 
   Real mean = 0;
@@ -1524,7 +1524,7 @@ Real NonDMultilevelSampling::compute_std(const RealVector& samples){
   return compute_std(samples, samples.length());
 }
 
-Real NonDMultilevelSampling::compute_std(const RealVector& samples, 
+Real NonDMultilevelSampling::compute_std(const RealVector& samples,
               const Real N){
   Real sigma = 0;
   Real mean_hat = compute_mean(samples, N);
@@ -1534,13 +1534,13 @@ Real NonDMultilevelSampling::compute_std(const RealVector& samples,
   return std::sqrt(sigma/(N-1.));
 }
 
-Real NonDMultilevelSampling::compute_std(const RealVector& samples, 
+Real NonDMultilevelSampling::compute_std(const RealVector& samples,
               const bool compute_gradient, Real& grad){
   return compute_std(samples, samples.length(), compute_gradient, grad);
 }
 
 
-Real NonDMultilevelSampling::compute_std(const RealVector& samples, 
+Real NonDMultilevelSampling::compute_std(const RealVector& samples,
                 const Real N, const bool compute_gradient, Real& grad){
   Real sumXisquared = 0;
   Real sumXij = 0;
@@ -1666,9 +1666,9 @@ compute_sample_allocation_target(const RealMatrix& var_qoi,
 
 
 void NonDMultilevelSampling::
-compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1, 
-				 const IntIntPairRealMatrixMap& sum_QlQlm1, const RealVector& eps_sq_div_2_in, 
-				 const RealMatrix& var_qoi, const RealVector& cost, 
+compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1,
+				 const IntIntPairRealMatrixMap& sum_QlQlm1, const RealVector& eps_sq_div_2_in,
+				 const RealMatrix& var_qoi, const RealVector& cost,
 				 const Sizet2DArray& N_actual_pilot, const Sizet2DArray& N_actual_online,
 				 const SizetArray& N_alloc, SizetArray& delta_N_l)
 {
@@ -1784,7 +1784,7 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
       pilot_samples.size(num_steps);
       for (size_t step = 0; step < num_steps; ++step) {
         pilot_samples[step] = N_actual_pilot[step][qoi];
-        initial_point[step] = 8. > NTargetQoI(qoi, step) ? 8 : NTargetQoI(qoi, step); 
+        initial_point[step] = 8. > NTargetQoI(qoi, step) ? 8 : NTargetQoI(qoi, step);
       }
 
       RealVector var_lower_bnds, var_upper_bnds, lin_ineq_lower_bnds, lin_ineq_upper_bnds, lin_eq_targets,
@@ -1828,7 +1828,7 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
       nonlin_eq_targets[0] = eps_sq_div_2[qoi]; //convergenceTol;
 
       //bootstrapSeed++;
-      assign_static_member(nonlin_eq_targets[0], qoi_copy, qoiAggregation_copy, numFunctions_copy, level_cost_vec, sum_Ql, 
+      assign_static_member(nonlin_eq_targets[0], qoi_copy, qoiAggregation_copy, numFunctions_copy, level_cost_vec, sum_Ql,
                            sum_Qlm1, sum_QlQlm1, pilot_samples, scalarizationCoeffs);
 
       std::unique_ptr<Iterator> optimizer;
@@ -1939,20 +1939,20 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
           Cout << initial_point[i] << " ";
         }
         Cout << "\nOptimization Run. Best point: \n";
-        Cout << optimizer->variables_results().continuous_variables() << std::endl;
+        Cout << optimizer->variables_results()->continuous_variables() << std::endl;
         Cout << "Objective: " << optimizer->response_results().function_value(0) << std::endl;
         Cout << "Constraint: " << optimizer->response_results().function_value(1) << std::endl;
       }
       Cout << "Relative Constraint violation: " << std::abs(1 - optimizer->response_results().function_value(1)/nonlin_eq_targets[0]) << std::endl;
-      Cout << "\n"; 
-  
+      Cout << "\n";
+
       if(std::abs(1. - optimizer->response_results().function_value(1)/nonlin_eq_targets[0]) > 1.0e-5){
         //if (outputLevel == DEBUG_OUTPUT) Cout << "Relative Constraint violation violated: Switching to log scale " << std::endl;
         /*for (size_t step = 0; step < num_steps; ++step) {
           if(allocationTarget == TARGET_VARIANCE){
             initial_point[step] = 8. > NTargetQoI(qoi, step) ? 8 : NTargetQoI(qoi, step);
           }else{
-            initial_point[step] = pilot_samples[step]; //8. > NTargetQoI(qoi, step) ? 8 : NTargetQoI(qoi, step); 
+            initial_point[step] = pilot_samples[step]; //8. > NTargetQoI(qoi, step) ? 8 : NTargetQoI(qoi, step);
           }
         }*/
         nonlin_eq_targets[0] = std::log(eps_sq_div_2[qoi]); //std::log(convergenceTol);
@@ -2054,7 +2054,7 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
             Cout << initial_point[i] << " ";
           }
           Cout << "\nLog Optimization Run. Best point: \n";
-          Cout << optimizer->variables_results().continuous_variables() << std::endl;
+          Cout << optimizer->variables_results()->continuous_variables() << std::endl;
           Cout << "Objective: " << optimizer->response_results().function_value(0) << std::endl;
           Cout << "Constraint: " << optimizer->response_results().function_value(1) << std::endl;
           Cout << "Relative Constraint violation: " << std::abs(1 - optimizer->response_results().function_value(1)/nonlin_eq_targets[0]) << std::endl;
@@ -2064,7 +2064,7 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
       }
 
       for (size_t step=0; step<num_steps; ++step) {
-        NTargetQoI(qoi, step) = optimizer->variables_results().continuous_variable(step);
+        NTargetQoI(qoi, step) = optimizer->variables_results()->continuous_variable(step);
       }
 
     }
@@ -2103,7 +2103,7 @@ compute_sample_allocation_target(const IntRealMatrixMap& sum_Ql, const IntRealMa
 	    std::min(N_alloc[step]*3,
 		     one_sided_delta(N_alloc[step],
 				     NTargetQoI(qoi, step), relaxFactor));
-	  //delta_N_l_qoi(qoi, step) = delta_N_l_qoi(qoi, step) > 1 ?  
+	  //delta_N_l_qoi(qoi, step) = delta_N_l_qoi(qoi, step) > 1 ?
 	  //  delta_N_l_qoi(qoi, step) * underrelaxation_factor > 1 ?
 	  //  delta_N_l_qoi(qoi, step) * underrelaxation_factor : 1 : delta_N_l_qoi(qoi, step);
 	}
@@ -2182,7 +2182,7 @@ compute_moments(const IntRealMatrixMap& sum_Ql,
 			       sum_Q4lm1(qoi, step) / Nlq,
                                cm1l, cm2l, cm3l, cm4l, Nlq);
         cm1 -= cm1l;
-        cm2 -= cm2l; 
+        cm2 -= cm2l;
         cm3 -= cm3l;
         cm4 -= cm4l;
         if (outputLevel == DEBUG_OUTPUT)
@@ -2192,12 +2192,12 @@ compute_moments(const IntRealMatrixMap& sum_Ql,
     }
     if(cm2 < 0){
       Cerr << "NonDMultilevelSampling::compute_moments(qoi) = (" << qoi
-	   << "): cm2 < 0" << std::endl; 
+	   << "): cm2 < 0" << std::endl;
     }
     check_negative(cm2);
     if(cm4 < 0){
       Cerr << "NonDMultilevelSampling::compute_moments(qoi) = (" << qoi
-	   << "): cm4 < 0" << std::endl; 
+	   << "): cm4 < 0" << std::endl;
     }
     check_negative(cm4);
     Real *mom_q = momentStats[qoi];
@@ -2215,7 +2215,7 @@ compute_moments(const IntRealMatrixMap& sum_Ql,
 void NonDMultilevelSampling::
 compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& sum_Qlm1,
 			const IntIntPairRealMatrixMap& sum_QlQlm1,
-			const Sizet2DArray& num_Q) 
+			const Sizet2DArray& num_Q)
 {
   if (!finalMomentsType)
     return;
@@ -2223,13 +2223,13 @@ compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& 
   if (finalStatErrors.empty())
     finalStatErrors.shape(2*finalStatistics.num_functions()); // init to 0.
 
-  Real agg_estim_var_mean, agg_estim_var_var, agg_estim_var_sigma, 
+  Real agg_estim_var_mean, agg_estim_var_var, agg_estim_var_sigma,
       agg_estim_cov_scalarization, var_Yl, cm1l, cm2l, cm3l, cm4l, cm1lm1, cm2lm1,
       cm3lm1, cm4lm1, cm1l_sq, cm1lm1_sq, cm2l_sq, cm2lm1_sq, var_Ql, var_Qlm1,
       mu_Q2l, mu_Q2lm1, mu_Q2lQ2lm1,
       mu_Q1lm1_mu_Q2lQ1lm1, mu_Q1lm1_mu_Q1lm1_muQ2l, mu_Q1l_mu_Q1lQ2lm1, mu_Q1l_mu_Q1l_mu_Q2lm1,
       mu_Q1l_mu_Qlm1_mu_Q1lQ1lm1, mu_Q1l_mu_Q1l_mu_Q1lm1_muQ1lm1, mu_Q2l_muQ2lm1, mu_Q1lQ1lm1_mu_Q1lQ1lm1,
-      mu_P2lP2lm1, var_P2l, var_P2lm1, covar_P2lP2lm1, term, bessel_corr, 
+      mu_P2lP2lm1, var_P2l, var_P2lm1, covar_P2lP2lm1, term, bessel_corr,
       a_div_b, b_div_a, dummy_grad;
   RealVector cov_bootstrap;
   size_t lev, qoi, cntr = 0, Nlq,
@@ -2249,13 +2249,13 @@ compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& 
       Nlq = num_Q[lev][qoi];
       agg_estim_var_mean += variance_mean_Qsum(sum_Ql, sum_Qlm1, sum_QlQlm1, num_Q, lev, qoi)/Nlq;
     }
-    // To account for scalarized terms of the form S = a * mean + b * sigma 
-    // the standard error becomes: 
+    // To account for scalarized terms of the form S = a * mean + b * sigma
+    // the standard error becomes:
     // SE[S] = sqrt{a^2 V{mean} + b^2 V{sigma} + 2 a b Cov{mean, sigma}}
-    // This standard error is computed in NestedModel::iterator_error_estimation 
+    // This standard error is computed in NestedModel::iterator_error_estimation
 
     if(agg_estim_var_mean < 0){
-      Cout << "NonDMultilevelSampling::compute_error_estimates:mean(qoi, lev) = (" << qoi << ", " << lev << "): agg_estim_var_mean < 0" << std::endl; 
+      Cout << "NonDMultilevelSampling::compute_error_estimates:mean(qoi, lev) = (" << qoi << ", " << lev << "): agg_estim_var_mean < 0" << std::endl;
     }
     check_negative(agg_estim_var_mean);
     finalStatErrors(2*qoi, 2*qoi) = std::sqrt(agg_estim_var_mean); // std error
@@ -2272,7 +2272,7 @@ compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& 
     }
 
     if(agg_estim_var_var < 0){
-      Cout << "NonDMultilevelSampling::compute_error_estimates:variance/std(qoi, lev) = (" << qoi << ", " << lev << "): agg_estim_var_var < 0" << std::endl; 
+      Cout << "NonDMultilevelSampling::compute_error_estimates:variance/std(qoi, lev) = (" << qoi << ", " << lev << "): agg_estim_var_var < 0" << std::endl;
     }
     check_negative(agg_estim_var_var);
     if (outputLevel >= DEBUG_OUTPUT){
@@ -2299,7 +2299,7 @@ compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& 
       finalStatErrors(2*qoi+1, 2*qoi+1) = std::sqrt(agg_estim_var_var);
 
     if(scalarizationCoeffs(qoi, 2*qoi) != 0 && scalarizationCoeffs(qoi, 2*qoi+1) != 0
-         && finalMomentsType == Pecos::STANDARD_MOMENTS){ 
+         && finalMomentsType == Pecos::STANDARD_MOMENTS){
       agg_estim_cov_scalarization = 0;
       switch(cov_approximation_type){
         case COV_BOOTSTRAP:
@@ -2312,13 +2312,13 @@ compute_error_estimates(const IntRealMatrixMap& sum_Ql, const IntRealMatrixMap& 
           break;
         case COV_CORRLIFT:
           for (lev = 0; lev < num_lev; ++lev) {
-            agg_estim_cov_scalarization += compute_cov_mean_sigma(sum_Ql, sum_Qlm1, sum_QlQlm1, 
-                num_Q[lev][qoi], num_Q[lev][qoi], qoi, 
+            agg_estim_cov_scalarization += compute_cov_mean_sigma(sum_Ql, sum_Qlm1, sum_QlQlm1,
+                num_Q[lev][qoi], num_Q[lev][qoi], qoi,
                 lev, false, dummy_grad);
           }
       }
 
-      finalStatErrors(2*qoi+1, 2*qoi) = agg_estim_cov_scalarization; 
+      finalStatErrors(2*qoi+1, 2*qoi) = agg_estim_cov_scalarization;
       if (outputLevel >= DEBUG_OUTPUT)
         Cout << "Estimator Cov for Cov[mean, stddev] = " << finalStatErrors(2*qoi+1, 2*qoi) << "\n";
     }else{
@@ -2393,7 +2393,7 @@ static const IntRealMatrixMap *static_levQoisamplesmatrixMap(NULL);
 static const short *static_cov_approximation_type(NULL);
 
 
-void NonDMultilevelSampling::assign_static_member(const Real &conv_tol, size_t &qoi, const size_t &qoi_aggregation, 
+void NonDMultilevelSampling::assign_static_member(const Real &conv_tol, size_t &qoi, const size_t &qoi_aggregation,
               const size_t &num_functions, const RealVector &level_cost_vec,
               const IntRealMatrixMap &sum_Ql, const IntRealMatrixMap &sum_Qlm1,
               const IntIntPairRealMatrixMap &sum_QlQlm1,
@@ -2420,8 +2420,8 @@ static const Real *static_var_L(NULL);
 static const Real *static_var_H(NULL);
 static const Real *static_Ax(NULL);
 
-void NonDMultilevelSampling::assign_static_member_problem18(Real &var_L_exact, Real &var_H_exact, 
-                                                            Real &mu_four_L_exact, Real &mu_four_H_exact, 
+void NonDMultilevelSampling::assign_static_member_problem18(Real &var_L_exact, Real &var_H_exact,
+                                                            Real &mu_four_L_exact, Real &mu_four_H_exact,
                                                             Real &Ax, RealVector &level_cost_vec) const
 {
     static_var_L = &var_L_exact;
@@ -2433,7 +2433,7 @@ void NonDMultilevelSampling::assign_static_member_problem18(Real &var_L_exact, R
 }
 
 void NonDMultilevelSampling::target_cost_objective_eval_npsol(int &mode, int &n, double *x, double &f, double *gradf,
-                                                             int &nstate) 
+                                                             int &nstate)
 {
   RealVector optpp_x;
   RealVector optpp_grad_f;
@@ -2717,7 +2717,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_logscale_npsol(
 }
 
 void NonDMultilevelSampling::target_cost_objective_eval_optpp(int mode, int n, const RealVector &x, double &f,
-                                                             RealVector &grad_f, int &result_mode) 
+                                                             RealVector &grad_f, int &result_mode)
 {
   f = 0;
 
@@ -2750,7 +2750,7 @@ void NonDMultilevelSampling::target_cost_objective_eval_optpp(int mode, int n, c
 }
 
 void NonDMultilevelSampling::target_cost_constraint_eval_optpp(int mode, int n, const RealVector& x, RealVector& g,
-                                         RealMatrix& grad_g, int& result_mode) 
+                                         RealMatrix& grad_g, int& result_mode)
 {
   g[0] = 0;
 
@@ -2845,7 +2845,7 @@ void NonDMultilevelSampling::target_sigma_constraint_eval_logscale_optpp(int mod
 #elif HAVE_OPTPP
   if(mode & OPTPP::NLPFunction) {
 #endif
-  g[0] = std::log(g[0]); 
+  g[0] = std::log(g[0]);
 #ifdef HAVE_NPSOL
 #elif HAVE_OPTPP
   }
@@ -2872,7 +2872,7 @@ void NonDMultilevelSampling::target_sigma_objective_eval_logscale_optpp(int mode
 #elif HAVE_OPTPP
   if(mode & OPTPP::NLPFunction) {
 #endif
-  f = std::log(f); 
+  f = std::log(f);
 #ifdef HAVE_NPSOL
 #elif HAVE_OPTPP
   }
@@ -2940,7 +2940,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_logscale_optpp(
 }
 
 void NonDMultilevelSampling::target_var_constraint_eval_optpp(int mode, int n, const RealVector &x, RealVector &g,
-                                                              RealMatrix &grad_g, int &result_mode) 
+                                                              RealMatrix &grad_g, int &result_mode)
 {
   bool compute_gradient = false;
 #ifdef HAVE_NPSOL
@@ -3027,11 +3027,11 @@ void NonDMultilevelSampling::target_var_objective_eval_optpp(int mode, int n, co
     abort_handler(METHOD_ERROR);
   }
 
-  f = agg_estim_var; 
+  f = agg_estim_var;
 }
 
 void NonDMultilevelSampling::target_sigma_constraint_eval_optpp(int mode, int n, const RealVector &x, RealVector &g,
-                                                              RealMatrix &grad_g, int &result_mode) 
+                                                              RealMatrix &grad_g, int &result_mode)
 {
 
   bool compute_gradient = false;
@@ -3110,13 +3110,13 @@ void NonDMultilevelSampling::target_sigma_objective_eval_optpp(int mode, int n, 
       agg_estim_var_of_var += agg_estim_var_of_var_l[0];
 
       agg_estim_var_l[0] = variance_Ysum_static((*static_sum_Ql).at(1)[0][qoi], (*static_sum_Ql).at(1)[0][qoi], Nlq_pilot, Nlq,
-                                       compute_gradient, gradient_var); 
+                                       compute_gradient, gradient_var);
       agg_estim_var += agg_estim_var_l[0];
 
       if(compute_gradient){
-        grad_f[0] += agg_estim_var_l[0] > 0 ? 1./4. * 
-                    ( 
-                      //-1./(agg_estim_var_l[0] * agg_estim_var_l[0]) * gradient_var * agg_estim_var_of_var_l[0] 
+        grad_f[0] += agg_estim_var_l[0] > 0 ? 1./4. *
+                    (
+                      //-1./(agg_estim_var_l[0] * agg_estim_var_l[0]) * gradient_var * agg_estim_var_of_var_l[0]
                       //+ //TODO SCALAR BUGFIX
                       1./agg_estim_var_l[0] * gradient_var_var
                     ) : 0;
@@ -3130,14 +3130,14 @@ void NonDMultilevelSampling::target_sigma_objective_eval_optpp(int mode, int n, 
                                          compute_gradient, gradient_var_var);
         agg_estim_var_of_var += agg_estim_var_of_var_l[lev];
 
-        agg_estim_var_l[lev] = var_lev_l_static((*static_sum_Ql).at(1)[lev][qoi], (*static_sum_Qlm1).at(1)[lev][qoi], (*static_sum_Ql).at(2)[lev][qoi], 
+        agg_estim_var_l[lev] = var_lev_l_static((*static_sum_Ql).at(1)[lev][qoi], (*static_sum_Qlm1).at(1)[lev][qoi], (*static_sum_Ql).at(2)[lev][qoi],
                     (*static_sum_Qlm1).at(2)[lev][qoi], Nlq_pilot, Nlq_pilot, compute_gradient, gradient_var);
         agg_estim_var += agg_estim_var_l[lev];
 
         if(compute_gradient){
-          grad_f[lev] += agg_estim_var_l[0] > 0 ? 1./4. * 
-                        ( 
-                          //-1./(agg_estim_var_l[lev] * agg_estim_var_l[lev]) * gradient_var * agg_estim_var_of_var_l[lev] 
+          grad_f[lev] += agg_estim_var_l[0] > 0 ? 1./4. *
+                        (
+                          //-1./(agg_estim_var_l[lev] * agg_estim_var_l[lev]) * gradient_var * agg_estim_var_of_var_l[lev]
                           //+ //TODO SCALAR BUGFIX
                           1./agg_estim_var_l[lev] * gradient_var_var
                         ) : 0;
@@ -3171,7 +3171,7 @@ void NonDMultilevelSampling::target_sigma_objective_eval_optpp(int mode, int n, 
 
       grad_var_var[lev] = gradient_var_var;
 
-      agg_estim_var_l[lev] = var_lev_l_static((*static_sum_Ql).at(1)[lev][qoi], (*static_sum_Qlm1).at(1)[lev][qoi], (*static_sum_Ql).at(2)[lev][qoi], 
+      agg_estim_var_l[lev] = var_lev_l_static((*static_sum_Ql).at(1)[lev][qoi], (*static_sum_Qlm1).at(1)[lev][qoi], (*static_sum_Ql).at(2)[lev][qoi],
                     (*static_sum_Qlm1).at(2)[lev][qoi], Nlq_pilot, Nlq_pilot, compute_gradient, gradient_var);  //TODO_SCALARBUGFIX
 
       agg_estim_var += agg_estim_var_l[lev];
@@ -3183,8 +3183,8 @@ void NonDMultilevelSampling::target_sigma_objective_eval_optpp(int mode, int n, 
     }
     if(compute_gradient){
       for (lev = 0; lev < num_lev; ++lev) {
-        grad_f[lev] = agg_estim_var > 0 ? 
-                          1./4. * ( (grad_var_var[lev] * agg_estim_var - agg_estim_var_of_var * grad_var[lev])/(agg_estim_var*agg_estim_var) ) 
+        grad_f[lev] = agg_estim_var > 0 ?
+                          1./4. * ( (grad_var_var[lev] * agg_estim_var - agg_estim_var_of_var * grad_var[lev])/(agg_estim_var*agg_estim_var) )
                           : 0;
       }
     }
@@ -3215,7 +3215,7 @@ void NonDMultilevelSampling::target_sigma_objective_eval_optpp(int mode, int n, 
 }
 
 void NonDMultilevelSampling::target_scalarization_constraint_eval_optpp(int mode, int n, const RealVector &x, RealVector &g,
-                                                              RealMatrix &grad_g, int &result_mode) 
+                                                              RealMatrix &grad_g, int &result_mode)
 {
   bool compute_gradient = false;
   #ifdef HAVE_NPSOL
@@ -3287,9 +3287,9 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
 
           f_var = (lev == 0) ? variance_Ysum_static((*static_sum_Ql).at(1)[0][sum_qoi], (*static_sum_Ql).at(2)[0][sum_qoi], Nlq_pilot, Nlq,
                                          compute_gradient, cur_grad_var) :
-                      variance_Qsum_static((*static_sum_Ql).at(1)[lev][sum_qoi], (*static_sum_Qlm1).at(1)[lev][sum_qoi], (*static_sum_Ql).at(2)[lev][sum_qoi], 
+                      variance_Qsum_static((*static_sum_Ql).at(1)[lev][sum_qoi], (*static_sum_Qlm1).at(1)[lev][sum_qoi], (*static_sum_Ql).at(2)[lev][sum_qoi],
                         (*static_sum_QlQlm1).at(pr11)[lev][sum_qoi], (*static_sum_Qlm1).at(2)[lev][sum_qoi], Nlq_pilot, Nlq, compute_gradient, cur_grad_var);
-          
+
           f_mean += f_var/Nlq;
 
           if(compute_gradient){
@@ -3303,7 +3303,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
         Nlq_pilot = (*static_Nlq_pilot)[lev];
         f_var = (lev == 0) ? variance_Ysum_static((*static_sum_Ql).at(1)[0][cur_qoi], (*static_sum_Ql).at(2)[0][cur_qoi], Nlq_pilot, Nlq,
                                          compute_gradient, cur_grad_var) :
-                             variance_Qsum_static((*static_sum_Ql).at(1)[lev][cur_qoi], (*static_sum_Qlm1).at(1)[lev][cur_qoi], (*static_sum_Ql).at(2)[lev][cur_qoi], 
+                             variance_Qsum_static((*static_sum_Ql).at(1)[lev][cur_qoi], (*static_sum_Qlm1).at(1)[lev][cur_qoi], (*static_sum_Ql).at(2)[lev][cur_qoi],
                         (*static_sum_QlQlm1).at(pr11)[lev][cur_qoi], (*static_sum_Qlm1).at(2)[lev][cur_qoi], Nlq_pilot, Nlq, compute_gradient, cur_grad_var);
         f_mean += f_var/Nlq;
 
@@ -3334,7 +3334,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
     Real cov_scaling = 1.0;
     Real f_cov_estimate = 0;
     RealVector grad_f_cov_estimate(num_lev);
-    if(cov_scaling != 0 
+    if(cov_scaling != 0
         && (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) != 0
         && (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) != 0){
       switch(*static_cov_approximation_type){
@@ -3367,7 +3367,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
               Nlq = x[lev];
               f_cov_estimate += compute_cov_mean_sigma(
                         *static_sum_Ql, *static_sum_Qlm1, *static_sum_QlQlm1,
-                        (*static_Nlq_pilot)[lev], Nlq, cur_qoi, lev, compute_gradient, 
+                        (*static_Nlq_pilot)[lev], Nlq, cur_qoi, lev, compute_gradient,
                         grad_f_kurtosis_cov_tmp);
               if(compute_gradient){
                 grad_f_cov_estimate[lev] = grad_f_kurtosis_cov_tmp;
@@ -3377,8 +3377,8 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
           break;
       }
     }
-    
-    Real f_tmp = (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * f_mean 
+
+    Real f_tmp = (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * f_mean
           + (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * f_sigma;
     switch(*static_cov_approximation_type){
       case COV_BOOTSTRAP:
@@ -3392,7 +3392,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
         break;
     }
 
-    
+
     /*Cout << "NonDMultilevelSampling::target_scalarization_objective_eval_optpp Opt: qoi: " << qoi << " cur_qoi: " << cur_qoi << ": (";
     for (lev = 0; lev < num_lev; ++lev)
       Cout << x[lev] << ((lev == num_lev-1) ? "" : ", ");
@@ -3403,13 +3403,13 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
       Cout << grad_f_sigma[lev] <<  ", ";
       Cout << grad_f_cov_estimate[lev] << ((lev == num_lev-1) ? "\n" : "\n");
     }*/
-    
+
     f += f_tmp; //f_tmp > 0 ? f_tmp : 0;
     if(compute_gradient){
       for (lev = 0; lev < num_lev; ++lev) {
-        grad_f[lev] += (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * grad_f_mean[lev] 
+        grad_f[lev] += (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * grad_f_mean[lev]
           + (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * grad_f_sigma[lev];
-        
+
         switch(*static_cov_approximation_type){
           case COV_BOOTSTRAP:
             grad_f[lev] +=  cov_scaling * 2.0 * ((*static_scalarization_response_mapping)(qoi, cur_qoi_offset)) * ((*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1)) * grad_f_cov_estimate[lev];
@@ -3423,13 +3423,13 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
         }
       }
     }
-  }  
+  }
 
   //if(qoi == 2)
   //  exit(-1);
   //Cout << "\tVarvar vs tolerance: " << f << " vs. " << *static_eps_sq_div_2 << "\n";
 
-  
+
   Real h = 1e-5;
   Real f_fd_plus = 0;
   Real f_fd_minus = 0;
@@ -3439,7 +3439,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
   for (lev = 0; lev < num_lev; ++lev) {
     x_fd[lev] = x[lev];
   }
-  
+
   /*for (lev = 0; lev < num_lev && compute_gradient; ++lev) {
     x_fd[lev] = x[lev] + h;
     target_scalarization_objective_eval_optpp_fd(mode, n, x_fd, fd_forward, result_mode);
@@ -3453,7 +3453,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp(int mode,
 
 void NonDMultilevelSampling::target_scalarization_objective_eval_optpp_fd(int mode, int n, const RealVector& x, double& f, int& result_mode){
 
-  
+
   bool compute_gradient = false;
 
   // std error in variance or std deviation estimate
@@ -3482,7 +3482,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp_fd(int mo
       Nlq_pilot = (*static_Nlq_pilot)[lev];
       f_var = (lev == 0) ? variance_Ysum_static((*static_sum_Ql).at(1)[0][cur_qoi], (*static_sum_Ql).at(2)[0][cur_qoi], Nlq_pilot, Nlq,
                                        compute_gradient, cur_grad_var) :
-                           variance_Qsum_static((*static_sum_Ql).at(1)[lev][cur_qoi], (*static_sum_Qlm1).at(1)[lev][cur_qoi], (*static_sum_Ql).at(2)[lev][cur_qoi], 
+                           variance_Qsum_static((*static_sum_Ql).at(1)[lev][cur_qoi], (*static_sum_Qlm1).at(1)[lev][cur_qoi], (*static_sum_Ql).at(2)[lev][cur_qoi],
                       (*static_sum_QlQlm1).at(pr11)[lev][cur_qoi], (*static_sum_Qlm1).at(2)[lev][cur_qoi], Nlq_pilot, Nlq, compute_gradient, cur_grad_var);
       f_mean += f_var/Nlq;
 
@@ -3506,7 +3506,7 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp_fd(int mo
     Real cov_scaling = 1.0;
     Real f_cov_estimate = 0;
     RealVector grad_f_cov_estimate(num_lev);
-    if(cov_scaling != 0 
+    if(cov_scaling != 0
         && (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) != 0
         && (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) != 0){
       switch(*static_cov_approximation_type){
@@ -3531,15 +3531,15 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp_fd(int mo
               Nlq = x[lev];
               f_cov_estimate += compute_cov_mean_sigma(
                         *static_sum_Ql, *static_sum_Qlm1, *static_sum_QlQlm1,
-                        (*static_Nlq_pilot)[lev], Nlq, cur_qoi, lev, compute_gradient, 
+                        (*static_Nlq_pilot)[lev], Nlq, cur_qoi, lev, compute_gradient,
                         grad_f_kurtosis_cov_tmp);
             }
           }
           break;
       }
     }
-    
-    Real f_tmp = (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * f_mean 
+
+    Real f_tmp = (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset) * f_mean
           + (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * (*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1) * f_sigma;
     switch(*static_cov_approximation_type){
       case COV_BOOTSTRAP:
@@ -3552,14 +3552,14 @@ void NonDMultilevelSampling::target_scalarization_objective_eval_optpp_fd(int mo
         f_tmp += cov_scaling * 2.0 * std::abs((*static_scalarization_response_mapping)(qoi, cur_qoi_offset)) * std::abs((*static_scalarization_response_mapping)(qoi, cur_qoi_offset+1)) * f_cov_estimate;
         break;
     }
-    
+
     f += f_tmp; //f_tmp > 0 ? f_tmp : 0;
-  } 
+  }
 
 }
 
 void NonDMultilevelSampling::target_var_constraint_eval_optpp_problem18(int mode, int n, const RealVector &x, RealVector &g,
-                                                              RealMatrix &grad_g, int &result_mode) 
+                                                              RealMatrix &grad_g, int &result_mode)
 {
   bool compute_gradient = false;
 
@@ -3626,7 +3626,7 @@ void NonDMultilevelSampling::target_var_constraint_eval_optpp_problem18(int mode
 }
 
 void NonDMultilevelSampling::target_sigma_constraint_eval_optpp_problem18(int mode, int n, const RealVector &x, RealVector &g,
-                                                              RealMatrix &grad_g, int &result_mode) 
+                                                              RealMatrix &grad_g, int &result_mode)
 {
   bool compute_gradient = false;
 
@@ -3682,7 +3682,7 @@ void NonDMultilevelSampling::target_sigma_constraint_eval_optpp_problem18(int mo
     Hl2_deriv = ( (Nlq * (Nlq - 1.)) - (Nlq - 3.)*(2. * Nlq - 1) ) / ( (Nlq * (Nlq - 1.))*(Nlq * (Nlq - 1.)) );
     grad_g[0][lev] = 1./(4.*var_H*var_H) * ( Hl1_deriv * C1 - Hl2_deriv * C2
                         - 2. * Cost1H * (-1/(Nlq*Nlq))
-                        - 2. * Cost2H * (1 - 2*Nlq ) / (std::pow(Nlq * (Nlq - 1.), 2)) * var_H );   
+                        - 2. * Cost2H * (1 - 2*Nlq ) / (std::pow(Nlq * (Nlq - 1.), 2)) * var_H );
   }
   //Final var
   Real var_of_var_ml = var_of_var_l0 + var_of_var_l1;

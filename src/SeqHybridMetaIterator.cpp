@@ -287,7 +287,7 @@ void SeqHybridMetaIterator::run_sequential()
   // use methodPCIter rather than relying on ParallelLibrary::currPCIter
   const ParallelLevel& mi_pl
     = methodPCIter->mi_parallel_level(iterSched.miPLIndex());
-  const ParallelLevel& parent_pl = (iterSched.miPLIndex()) ? 
+  const ParallelLevel& parent_pl = (iterSched.miPLIndex()) ?
     methodPCIter->mi_parallel_level(iterSched.miPLIndex() - 1) : mi_pl;
 
   for (seqCount=0; seqCount<num_iterators; seqCount++) {
@@ -296,7 +296,7 @@ void SeqHybridMetaIterator::run_sequential()
     Iterator& curr_iterator = *selectedIterators[seqCount];
     auto    curr_model
       = (singlePassedModel) ? iteratedModel : selectedModels[seqCount];
- 
+
     if (summaryOutputFlag)
       Cout << "\n>>>>> Running Sequential Hybrid with iterator "
 	   << methodStrings[seqCount] << ".\n";
@@ -408,7 +408,7 @@ void SeqHybridMetaIterator::run_sequential()
 	num_param_sets += prpResults[i].size();
       parameterSets.resize(num_param_sets);
       for (i=0; i<iterSched.numIteratorJobs(); ++i) {
-	const PRPArray& prp_results_i = prpResults[i];
+	PRPArray& prp_results_i = prpResults[i];
 	num_prp_i = prp_results_i.size();
 	for (j=0; j<num_prp_i; ++j, ++cntr)
 	  parameterSets[cntr] = prp_results_i[j].variables();
@@ -450,7 +450,7 @@ void SeqHybridMetaIterator::run_sequential()
     each iterator's internal convergence criteria.  Status: incomplete. */
 void SeqHybridMetaIterator::run_sequential_adaptive()
 {
-  // NOTE 1: The case where the iterator's internal convergence criteria are 
+  // NOTE 1: The case where the iterator's internal convergence criteria are
   // satisfied BEFORE the progress_metric must be either handled or prevented.
 
   // NOTE 2: Parallel iterator scheduling is not currently supported (and this
@@ -492,9 +492,9 @@ void SeqHybridMetaIterator::run_sequential_adaptive()
     // Set the starting point for the next iterator.
     if (seqCount+1 < num_iterators) {//prevent index out of range on last pass
       // Get best pt. from completed iteration.
-      Variables vars_star = curr_iterator.variables_results();
+      auto vars_star = curr_iterator.variables_results();
       // Set best pt. as starting point for subsequent iterator
-      selectedModels[seqCount+1]->current_variables().active_variables(vars_star);
+      selectedModels[seqCount+1]->current_variables()->active_variables(*vars_star);
     }
 
     // Send the termination message to the servers for this iterator/model
@@ -522,9 +522,9 @@ update_local_results(PRPArray& prp_results, int job_id)
            num_resp_results = resp_results.size(),
            num_results      = std::max(num_vars_results, num_resp_results);
     prp_results.resize(num_results);
-    Variables dummy_vars; Response dummy_resp;
+    Response dummy_resp;
     for (size_t i=0; i<num_results; ++i) {
-      const Variables& vars = (num_vars_results) ? vars_results[i] : dummy_vars;
+      auto vars = (num_vars_results) ? vars_results[i] : std::shared_ptr<Variables>();
       const Response&  resp = (num_resp_results) ? resp_results[i] : dummy_resp;
       // need a deep copy for case where multiple instances of
       // best{Variables,Response}Array will be assimilated
@@ -559,7 +559,7 @@ void SeqHybridMetaIterator::print_results(std::ostream& s, short results_state)
       const PRPArray& prp_i = prpResults[i];
       num_prp_i = prp_i.size();
       for (j=0; j<num_prp_i; ++j, ++cntr) {
-	const Variables& vars = prp_i[j].variables();
+	const Variables& vars = *prp_i[j].variables();
 	const Response&  resp = prp_i[j].response();
 	if (!vars.is_null())
 	  s << "<<<<< Best parameters          (set " << cntr+1 << ") =\n"

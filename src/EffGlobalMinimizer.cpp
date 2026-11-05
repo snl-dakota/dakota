@@ -52,7 +52,7 @@ EffGlobalMinimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std
   distanceTol = probDescDB.get<const Real>("method.x_conv_tol");
   if (distanceTol < 0.) distanceTol = 1.e-8;
 
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
   initialize_multipliers();
 
   // Always build a global Gaussian process model.  No correction is needed.
@@ -115,7 +115,7 @@ EffGlobalMinimizer(const IRStore& method_store, std::shared_ptr<Model> model,
   distanceTol = method_store.get<Real>("x_conv_tol");
   if (distanceTol < 0.) distanceTol = 1.e-8;
 
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
   initialize_multipliers();
 
   String approx_type;
@@ -180,7 +180,7 @@ EffGlobalMinimizer(std::shared_ptr<Model> model, const String& approx_type, int 
   //if (distanceTol < 0.)
     distanceTol = 1.e-8;
 
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
 
   initialize_multipliers();
   initialize_sub_problem(approx_type, samples, seed, use_derivs, "none");
@@ -237,7 +237,7 @@ initialize_sub_problem(const String& approx_type, int samples, int seed,
   //const Variables& curr_vars = iteratedModel.current_variables();
   ActiveSet gp_set = iteratedModel->current_response().active_set(); // copy
   gp_set.request_values(1); // no surr deriv evals, but GP may be grad-enhanced
-  const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+  const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
   fHatModel = std::make_shared<DataFitSurrModel>(dace_iterator,
     iteratedModel, gp_set, gp_view, approx_type, approx_order, corr_type,
     corr_order, dataOrder, outputLevel, sample_reuse, import_build_points_file,
@@ -252,7 +252,7 @@ initialize_sub_problem(const String& approx_type, int samples, int seed,
   short recast_resp_order = 1; // nongradient-based optimizers
   approxSubProbModel = std::make_shared<RecastModel>(fHatModel,
     recast_vars_comps_total, all_relax_di, all_relax_dr,
-    iteratedModel->current_variables().view(), 1, 0, 0, recast_resp_order);
+    iteratedModel->current_variables()->view(), 1, 0, 0, recast_resp_order);
 
   // must use alternate NoDB ctor chain
   size_t max_iter = 10000, max_eval = 50000;
@@ -466,7 +466,7 @@ construct_batch_acquisition(size_t new_acq, size_t new_batch)
     ParLevLIter pl_iter = methodPCIter->mi_parallel_level_iterator(miPLIndex);
     approxSubProbMinimizer->reset();
     approxSubProbMinimizer->run(pl_iter); // maximize the EI acquisition fn
-    const Variables&   vars_star = approxSubProbMinimizer->variables_results();
+    auto               vars_star = approxSubProbMinimizer->variables_results();
     const Response& ei_resp_star = approxSubProbMinimizer->response_results();
 
     if (outputLevel >= NORMAL_OUTPUT)
@@ -476,7 +476,7 @@ construct_batch_acquisition(size_t new_acq, size_t new_batch)
 
     // For acquisition, we monitor history of vars* and EIF* (both deactivated
     // for exploration)
-    update_convergence_counters(vars_star, ei_resp_star);
+    update_convergence_counters(*vars_star, ei_resp_star);
 
     // append liar in parallel mode, even if it will be replaced before the next
     // approx sub-problem solve (cost does not justify increased complexity in
@@ -488,7 +488,7 @@ construct_batch_acquisition(size_t new_acq, size_t new_batch)
     }
 
     // save a copy for truth replacement downstream
-    varsAcquisitionMap[batchEvalId] = vars_star.copy();
+    varsAcquisitionMap[batchEvalId] = vars_star->copy();
   }
 }
 
@@ -517,12 +517,12 @@ construct_batch_exploration(size_t new_expl, size_t new_batch)
 
     Cout << "\n>>>>> Initiating global iteration " << ++globalIterCount
 	 << " (exploration batch " << i+1 << ")\n";
-    
+
     // execute GLOBAL search and retrieve results
     ParLevLIter pl_iter = methodPCIter->mi_parallel_level_iterator(miPLIndex);
     approxSubProbMinimizer->reset();
     approxSubProbMinimizer->run(pl_iter); // maximize the posterior variance fn
-    const Variables& vars_star = approxSubProbMinimizer->variables_results();
+    auto vars_star = approxSubProbMinimizer->variables_results();
 
     if (outputLevel >= NORMAL_OUTPUT) {
       const Response& pv_resp_star = approxSubProbMinimizer->response_results();
@@ -538,7 +538,7 @@ construct_batch_exploration(size_t new_expl, size_t new_batch)
     // good solutions and not based on a lack of good exploration candidates.
     // Similarly, don't update prevSubProbSoln coming from exploration.
     //update_convergence_counters(vars_star);//, pv_resp_star);
-    
+
     // append liar in parallelMode, even if it will be replaced before the next
     // approx sub-problem solve (cost does not justify increased complexity in
     // replace/pop logic).  But do suppress an unnecessary rebuild if last
@@ -549,16 +549,16 @@ construct_batch_exploration(size_t new_expl, size_t new_batch)
     }
 
     // save a copy for truth replacement downstream
-    varsExplorationMap[batchEvalId] = vars_star.copy();
+    varsExplorationMap[batchEvalId] = vars_star->copy();
   }
 }
 
 
 void EffGlobalMinimizer::
-append_liar(const Variables& vars_star, int liar_id, bool rebuild)
+append_liar(std::shared_ptr<Variables> vars_star, int liar_id, bool rebuild)
 {
   // get approximate (liar) response value for optimal point (vars_star)
-  ModelUtils::active_variables(*fHatModel, vars_star);
+  ModelUtils::active_variables(*fHatModel, *vars_star);
   fHatModel->evaluate();
   const Response& fhat_resp_star = fHatModel->current_response();
 
@@ -609,8 +609,8 @@ void EffGlobalMinimizer::evaluate_batch(bool rebuild)
 
     IntVarsMCIter v_cit = (varsAcquisitionMap.empty()) ?
       --varsExplorationMap.end() : --varsAcquisitionMap.end();
-    const Variables& vars_star = v_cit->second;
-    launch_single(vars_star);
+    auto vars_star = v_cit->second;
+    launch_single(*vars_star);
 
     // update the GP approximation
     const Response& truth_resp = iteratedModel->current_response();
@@ -660,12 +660,12 @@ void EffGlobalMinimizer::backfill_batch(size_t new_acq, size_t new_expl)
     // properly sequence backfill evaluations across the two queues so that
     // the liar/truth sequences are synchronized, enabling id-based replacement
     if (a_id < e_id) {
-      ModelUtils::active_variables(*iteratedModel, a_cit->second);
+      ModelUtils::active_variables(*iteratedModel, *a_cit->second);
       iteratedModel->evaluate_nowait(set);
       a_id = extract_id(++a_cit, varsAcquisitionMap);
     }
     else if (e_id < a_id) {
-      ModelUtils::active_variables(*iteratedModel, e_cit->second);
+      ModelUtils::active_variables(*iteratedModel, *e_cit->second);
       iteratedModel->evaluate_nowait(set);
       e_id = extract_id(++e_cit, varsExplorationMap);
     }
@@ -686,12 +686,12 @@ void EffGlobalMinimizer::launch_batch()
   IntVarsMIter v_it;
   for (v_it =varsAcquisitionMap.begin();
        v_it!=varsAcquisitionMap.end(); ++v_it) {
-    ModelUtils::active_variables(*iteratedModel, v_it->second);
+    ModelUtils::active_variables(*iteratedModel, *v_it->second);
     iteratedModel->evaluate_nowait(set);
   }
   for (v_it =varsExplorationMap.begin();
        v_it!=varsExplorationMap.end(); ++v_it) {
-    ModelUtils::active_variables(*iteratedModel, v_it->second);
+    ModelUtils::active_variables(*iteratedModel, *v_it->second);
     iteratedModel->evaluate_nowait(set);
   }
 }
@@ -813,7 +813,7 @@ void EffGlobalMinimizer::extract_best_sample()
   // update best{Variables,Response}Array from index_star
   const Pecos::SDVArray& sdv_array_0 = gp_data_0.variables_data();
   const RealVector& cv_star = sdv_array_0[index_star].continuous_variables();
-  bestVariablesArray.front().continuous_variables(cv_star);
+  bestVariablesArray.front()->continuous_variables(cv_star);
   RealVector fn_star = bestResponseArray.front().function_values_view();
   extract_qoi_build_data(index_star, fn_star);
 }
@@ -834,7 +834,7 @@ extract_qoi_build_data(size_t data_index, RealVector& fn_vals)
 
 
 bool EffGlobalMinimizer::converged()
-{ 
+{
   // set convergence flag if any counters have reached their limits
   bool conv = ( distConvergenceCntr >= distConvergenceLimit ||
 		eifConvergenceCntr  >= eifConvergenceLimit ||

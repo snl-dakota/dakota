@@ -490,7 +490,7 @@ void NL2SOLLeastSq::core_run()
     dn2g_(&n, &p, x, calcr, calcj, iv, &liv, &lv, v, 0, &q, 0);
 
   // Always populate bestVariables; DakotaLeastSq will unscale if needed
-  copy_data(x, p, bestVariablesArray.front().continuous_variables_view());
+  copy_data(x, p, bestVariablesArray.front()->continuous_variables_view());
 
   R = 0;
   for(i = 0; i < 4; ++i)

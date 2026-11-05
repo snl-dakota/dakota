@@ -31,7 +31,7 @@ namespace Dakota {
 
 NomadOptimizer::NomadOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   Optimizer(problem_db, parallel_lib, model, std::shared_ptr<TraitsBase>(new NomadTraits()))
-{     
+{
   // Set initial mesh size
   initMesh = probDescDB.get<const Real>("method.mesh_adaptive_search.initial_delta");
 
@@ -40,57 +40,57 @@ NomadOptimizer::NomadOptimizer(ProblemDescDB& problem_db, ParallelLibrary& paral
 
   // Set Rnd Seed
   randomSeed = probDescDB.get<int>("method.random_seed");
-          
+
   // Set Max # of BB Evaluations
   //maxBlackBoxEvals = probDescDB.get<size_t>("method.max_function_evaluations");
-          
-  // STATS_FILE -- File Output    
-  outputFormat = 
+
+  // STATS_FILE -- File Output
+  outputFormat =
     probDescDB.get<const String>("method.mesh_adaptive_search.display_format");
 
   // DISPLAY_ALL_EVAL -- If set, shows all evaluation points during
   // Outputs, instead of just improvements
-  displayAll = 
+  displayAll =
     probDescDB.get<bool>("method.mesh_adaptive_search.display_all_evaluations");
-     
+
   // Expected precision of the function.  Any differences less than
   // this are noise.
   epsilon = probDescDB.get<const Real>("method.function_precision");
 
   // Maximum number of iterations.
   //maxIterations = probDescDB.get<size_t>("method.max_iterations");
-          
+
   // VNS = Variable Neighbor Search, it is used to escape local minima
   // if VNS >0.0, the NOMAD Parameter must be set with a Real number.
-  vns = 
+  vns =
     probDescDB.get<const Real>("method.mesh_adaptive_search.variable_neighborhood_search");
 
   // Number of dimensions up to which should be perturbed (according
   // to adjacency matrices) to determine categorical neighbors.
   numHops = probDescDB.get<int>("method.mesh_adaptive_search.neighbor_order");
-          
+
   // Set the History File, which will contain all the evaluations history
-  historyFile =  
-    probDescDB.get<const String>("method.mesh_adaptive_search.history_file"); 
+  historyFile =
+    probDescDB.get<const String>("method.mesh_adaptive_search.history_file");
 
   // Identify which integer set variables are categorical.
-  discreteSetIntCat = 
+  discreteSetIntCat =
     probDescDB.get<const BitArray>("variables.discrete_design_set_int.categorical");
 
   // Identify which real set variables are categorical.
-  discreteSetRealCat = 
+  discreteSetRealCat =
     probDescDB.get<const BitArray>("variables.discrete_design_set_real.categorical");
 
   // Adjacency matrices for integer categorical variables.
-  discreteSetIntAdj = 
+  discreteSetIntAdj =
     probDescDB.get<RealMatrixArray>("variables.discrete_design_set_int.adjacency_matrix");
 
   // Adjacency matrices for real categorical variables.
-  discreteSetRealAdj = 
+  discreteSetRealAdj =
     probDescDB.get<RealMatrixArray>("variables.discrete_design_set_real.adjacency_matrix");
 
   // Adjacency matrices for string variables.
-  discreteSetStrAdj = 
+  discreteSetStrAdj =
     probDescDB.get<RealMatrixArray>("variables.discrete_design_set_str.adjacency_matrix");
 
   // Definition for how to use surrogate model.
@@ -101,7 +101,7 @@ NomadOptimizer::NomadOptimizer(const IRStore& method_store, std::shared_ptr<Mode
                std::shared_ptr<StudyServices> services):
   Optimizer(std::move(services), method_store, model, std::shared_ptr<TraitsBase>(new NomadTraits()))
 {
-  const auto& vars_store_ptr = model->current_variables().variables_store_ptr();
+  const auto& vars_store_ptr = model->current_variables()->variables_store_ptr();
   if (!vars_store_ptr) {
     Cerr << "Error: Model in NomadOptimizer constructor does not have a "
          << "valid Variables IRStore." << std::endl;
@@ -189,10 +189,10 @@ void NomadOptimizer::core_run()
   // Set up Output (NOMAD::Display)
   NOMAD::Display out (std::cout);
   out.precision (NOMAD::DISPLAY_PRECISION_STD);
-     
+
   // This is only used when using NOMAD with MPI
-  NOMAD::begin ( 0 , NULL );  
-     
+  NOMAD::begin ( 0 , NULL );
+
   // Create parameters
   NOMAD::Parameters p (out);
 
@@ -209,7 +209,7 @@ void NomadOptimizer::core_run()
   if (useSurrogate.compare("none") == 0){
     useSurrogate = "optimize";
   }
-     
+
   // If model is a surrogate, build it. Subsequently, tell NOMAD to make
   // use of it if use_surrogate is set to inform_search
   if (ModelUtils::is_datafit_surrogate_model(*iteratedModel)) {
@@ -234,26 +234,26 @@ void NomadOptimizer::core_run()
   }
 
   // Load Input Parameters
-  numTotalVars = numContinuousVars + numDiscreteIntVars 
+  numTotalVars = numContinuousVars + numDiscreteIntVars
                + numDiscreteRealVars + numDiscreteStringVars;
   p.set_DIMENSION(this->numTotalVars);
   this->load_parameters(*iteratedModel, p);
-     
+
   // Set up response types
-  vector<NOMAD::bb_output_type> 
+  vector<NOMAD::bb_output_type>
     bb_responses(1+numNomadNonlinearIneqConstraints+numNonlinearEqConstraints);
   bb_responses[0] = NOMAD::OBJ;
   for(int i=0; i<this->numNomadNonlinearIneqConstraints;i++)
     bb_responses[i+1] = NOMAD::PB;
   for(int i=0; i<this->numNonlinearEqConstraints;i++)
     bb_responses[i+1+this->numNomadNonlinearIneqConstraints] = NOMAD::EB;
-         
+
   // Set output and inputs.
   p.set_BB_OUTPUT_TYPE (bb_responses);
   p.set_X0 (this->initialPoint);
   p.set_LOWER_BOUND(this->lowerBound);
   p.set_UPPER_BOUND(this->upperBound);
-     
+
   // Set Max # of BB Evaluations
   p.set_MAX_BB_EVAL(maxFunctionEvals);//(maxBlackBoxEvals);
 
@@ -276,7 +276,7 @@ void NomadOptimizer::core_run()
   // STAT_SUM	SUM statistic, defined in BB_OUTPUT_TYPE
   // TIME		Wall clock time
   // VARi 		Value of Variable i (0-based)
-     
+
   p.set_DISPLAY_STATS(outputFormat);
   p.set_DISPLAY_ALL_EVAL(displayAll);
 
@@ -297,7 +297,7 @@ void NomadOptimizer::core_run()
     }
     p.set_VNS_SEARCH(vns);
   }
-     
+
   // Set the History File, which will contain all the evaluations history
   p.set_HISTORY_FILE( historyFile );
 
@@ -307,7 +307,7 @@ void NomadOptimizer::core_run()
 
   // Check the parameters -- Required by NOMAD for execution
   p.check();
-     
+
   // Create Evaluator object and communicate constraint mapping and surrogate usage.
   NomadOptimizer::Evaluator ev (p, *iteratedModel);
 
@@ -319,13 +319,13 @@ void NomadOptimizer::core_run()
 
   // Construct Extended Poll object to form categorical neighbors.
   NomadOptimizer::Extended_Poll ep (p,categoricalAdjacency,numHops);
-     
+
   // Create Algorithm ( NOMAD::Mads mads ( params, &evaluator ) )
   NOMAD::Mads mads (p,&ev,&ep,NULL,NULL);
   // Use Dakota's recast model for multi-objective for now.  Enable
   // NOMAD's native support for multi-objective later.
   NOMAD::Mads::set_flag_check_bimads(false);
- 
+
   // Run!
   mads.run();
 
@@ -363,14 +363,14 @@ void NomadOptimizer::core_run()
 
   for(j=0; j<numContinuousVars; j++)
     contVars[j] = (*bestX)[j].value();
-  bestVariablesArray.front().continuous_variables(contVars);
+  bestVariablesArray.front()->continuous_variables(contVars);
 
   for(j=0, dsi_cntr=0; j<numDiscreteIntVars; j++)
-  { 
+  {
     // This active discrete int var is a set type
     // Map from index back to value.
     if (int_set_bits[j]) {
-      discIntVars[j] = 
+      discIntVars[j] =
 	set_index_to_value((*bestX)[j+numContinuousVars].value(), set_int_vars[dsi_cntr]);
       ++dsi_cntr;
     }
@@ -380,14 +380,14 @@ void NomadOptimizer::core_run()
   }
 
   // For real sets and strings, map from index back to value.
-  bestVariablesArray.front().discrete_int_variables(discIntVars);
+  bestVariablesArray.front()->discrete_int_variables(discIntVars);
   for (j=0; j<numDiscreteRealVars; j++)
-    discRealVars = 
+    discRealVars =
       set_index_to_value((*bestX)[j+numContinuousVars+numDiscreteIntVars].value(), set_real_vars[j]);
-  bestVariablesArray.front().discrete_real_variables(discRealVars);
+  bestVariablesArray.front()->discrete_real_variables(discRealVars);
 
   for (j=0; j<numDiscreteStringVars; j++)
-    bestVariablesArray.front().discrete_string_variable(set_index_to_value((*bestX)[j+numContinuousVars+numDiscreteIntVars+numDiscreteRealVars].value(), set_string_vars[j]), j);
+    bestVariablesArray.front()->discrete_string_variable(set_index_to_value((*bestX)[j+numContinuousVars+numDiscreteIntVars+numDiscreteRealVars].value(), set_string_vars[j]), j);
 
 //PDH: Similar to APPSPACK but need to look into NOMAD's Point more.
 //     Has to respect Dakota's ordering of inequality and equality constraints.
@@ -420,8 +420,8 @@ void NomadOptimizer::core_run()
   }
   if (numNonlinearEqConstraints > 0) {
     for (int i=0; i<numNonlinearEqConstraints; i++)
-	best_fns[constraintMapIndices[i+numNomadNonlinearIneqConstraints] + 
-		 numUserPrimaryFns] = 
+	best_fns[constraintMapIndices[i+numNomadNonlinearIneqConstraints] +
+		 numUserPrimaryFns] =
 	  (bestFs[i+numNomadNonlinearIneqConstraints+1].value() -
 	   constraintMapOffsets[i+numNomadNonlinearIneqConstraints]) /
 	  constraintMapMultipliers[i+numNomadNonlinearIneqConstraints];
@@ -436,7 +436,7 @@ void NomadOptimizer::core_run()
 // Sub Class: EvaluatorCreator, this class creates an Evaluator
 // using a Dakota Model
 
-// Sub Class: Evaluator, this class bridges NOMAD-style inputs with 
+// Sub Class: Evaluator, this class bridges NOMAD-style inputs with
 // DAKOTA style communication w/Black Box program.
 
 NomadOptimizer::Evaluator::Evaluator(const NOMAD::Parameters &p, Model& model)
@@ -453,7 +453,7 @@ NomadOptimizer::Evaluator::Evaluator(const NOMAD::Parameters &p, Model& model)
   // We can also access the parameters through _p
   vector<NOMAD::bb_input_type> input_types;
   input_types = _p.get_bb_input_type();
-	  
+
   n_cont = 0;
   n_disc_int = 0;
   n_disc_real = 0;
@@ -466,11 +466,11 @@ NomadOptimizer::Evaluator::Evaluator(const NOMAD::Parameters &p, Model& model)
     }
     else
     {
-      n_disc_int++; 
+      n_disc_int++;
     }
   }
 }
-	  
+
 NomadOptimizer::Evaluator::~Evaluator(void){};
 
 bool NomadOptimizer::Evaluator::eval_x ( std::list<NOMAD::Eval_Point *>& x,
@@ -505,7 +505,7 @@ bool NomadOptimizer::Evaluator::eval_x ( std::list<NOMAD::Eval_Point *>& x,
   return true;
 }
 
-	  
+
 bool NomadOptimizer::Evaluator::eval_x ( NOMAD::Eval_Point &x,
 					 const NOMAD::Double &h_max,
 					 bool &count_eval) const
@@ -535,7 +535,7 @@ void NomadOptimizer::Evaluator::set_variables(const NOMAD::Eval_Point &x) const
   int n_disc_int_vars = ModelUtils::div(_model);
   int n_disc_real_vars = ModelUtils::drv(_model);
   int n_disc_string_vars = ModelUtils::dsv(_model);
-	  
+
   // Prepare Vectors for Dakota model.
   RealVector contVars(n_cont_vars);
   IntVector  discIntVars(n_disc_int_vars);
@@ -549,15 +549,15 @@ void NomadOptimizer::Evaluator::set_variables(const NOMAD::Eval_Point &x) const
   size_t i, dsi_cntr;
 
   // Parameters contain Problem Information (variable: _p)
-	  
+
   // Here we are going to fetch the input information in x in a format that can be read by DAKOTA
   // Transform values in x into something DAKOTA can read...
-	  
+
   // In the NOMAD parameters model:
   // 1. Continuous Variables = NOMAD::CONTINUOUS
   // 2. Discrete Integer Variables = NOMAD::INTEGER and NOMAD::BINARY
   // 3. Discrete Real Variables = NOMAD::CATEGORICAL (??)
-	 
+
   // x.get_n() = # of BB Inputs
   // x.get_m() = # of BB Outputs
   for(i=0; i<n_cont_vars; i++)
@@ -566,11 +566,11 @@ void NomadOptimizer::Evaluator::set_variables(const NOMAD::Eval_Point &x) const
   }
 
   for(i=0, dsi_cntr=0; i<n_disc_int_vars; i++)
-  { 
+  {
     // This active discrete int var is a set type
     // Map from index to value.
     if (int_set_bits[i]) {
-      int dakota_value = set_index_to_value(x[i+n_cont_vars].value(), 
+      int dakota_value = set_index_to_value(x[i+n_cont_vars].value(),
 					    set_int_vars[dsi_cntr]);
       ModelUtils::discrete_int_variable(_model, dakota_value, i);
       ++dsi_cntr;
@@ -639,7 +639,7 @@ void NomadOptimizer::Evaluator::get_responses(const RealVector& ftn_vals,
       constrMapMultipliers[i-1]*ftn_vals[constrMapIndices[i-1]+1];
     x.set_bb_output  ( i , NOMAD::Double(constr_value)  );
   }
-	    
+
 }
 
 
@@ -651,14 +651,14 @@ construct_extended_points(const NOMAD::Eval_Point &nomad_point)
   NOMAD::Signature *nomad_signature = nomad_point.get_signature();
 
   // Call this recursive function for multi-dimensional neighbors.
-  construct_multihop_neighbors(current_point, *nomad_signature, 
+  construct_multihop_neighbors(current_point, *nomad_signature,
 			       adjacency_matrix.begin(), -1, nHops);
 }
 
 // Recursive helper function to determine multi-dimensional neighbors.
 void NomadOptimizer::Extended_Poll::
-construct_multihop_neighbors(NOMAD::Point &base_point, 
-NOMAD::Signature point_signature, RealMatrixArray::iterator 
+construct_multihop_neighbors(NOMAD::Point &base_point,
+NOMAD::Signature point_signature, RealMatrixArray::iterator
 rma_iter, size_t last_cat_index, int num_hops)
 {
   size_t i, j, k;
@@ -702,13 +702,13 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
 
   //     numTotalVars = numContinuousVars +
   //                    numDiscreteIntVars + numDiscreteRealVars;
-    
+
   // Define Input Types and Bounds
-     
+
   NOMAD::Point _initial_point (numTotalVars);
   NOMAD::Point _upper_bound (numTotalVars);
   NOMAD::Point _lower_bound (numTotalVars);
-     
+
   const RealVector& initial_point_cont = ModelUtils::continuous_variables(model);
   const RealVector& lower_bound_cont = ModelUtils::continuous_lower_bounds(model);
   const RealVector& upper_bound_cont = ModelUtils::continuous_upper_bounds(model);
@@ -721,21 +721,21 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
   const RealVector& lower_bound_real = ModelUtils::discrete_real_lower_bounds(model);
   const RealVector& upper_bound_real = ModelUtils::discrete_real_upper_bounds(model);
 
-  const StringMultiArrayConstView initial_point_string = 
+  const StringMultiArrayConstView initial_point_string =
     ModelUtils::discrete_string_variables(model);
 
   const BitArray& int_set_bits = ModelUtils::discrete_int_sets(*iteratedModel);
-  const IntSetArray& initial_point_set_int = 
+  const IntSetArray& initial_point_set_int =
     ModelUtils::discrete_set_int_values(*iteratedModel);
-  const RealSetArray& initial_point_set_real = 
+  const RealSetArray& initial_point_set_real =
     ModelUtils::discrete_set_real_values(*iteratedModel);
-  const StringSetArray& initial_point_set_string = 
+  const StringSetArray& initial_point_set_string =
     ModelUtils::discrete_set_string_values(*iteratedModel);
 
   RealMatrix tmp_categorical_adjacency;
 
   size_t i, j, k, index, dsi_cntr;
-    
+
   for(i=0;i<numContinuousVars;i++)
   {
     _initial_point[i] = initial_point_cont[i];
@@ -760,7 +760,7 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
   for(i=0, dsi_cntr=0; i<numDiscreteIntVars; i++)
   {
     if (int_set_bits[i]) {
-      index = set_value_to_index(initial_point_int[i], 
+      index = set_value_to_index(initial_point_int[i],
 				 initial_point_set_int[dsi_cntr]);
       if (index == _NPOS) {
 	Cerr << "\nError: failure in discrete integer set lookup within "
@@ -777,7 +777,7 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
 	  categoricalAdjacency.push_back(discreteSetIntAdj[dsi_cntr]);
 	else
 	{
-	  tmp_categorical_adjacency.reshape(initial_point_set_int[dsi_cntr].size(), 
+	  tmp_categorical_adjacency.reshape(initial_point_set_int[dsi_cntr].size(),
 					    initial_point_set_int[dsi_cntr].size());
 	  for (j=0; j<initial_point_set_int[dsi_cntr].size(); j++)
 	  {
@@ -796,12 +796,12 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
       {
 	p.set_BB_INPUT_TYPE(i+numContinuousVars,NOMAD::INTEGER);
 	_lower_bound[i+numContinuousVars] = 0;
-	_upper_bound[i+numContinuousVars] = 
+	_upper_bound[i+numContinuousVars] =
 	  initial_point_set_int[dsi_cntr].size() - 1;
       }
       ++dsi_cntr;
     }
-    else 
+    else
     {
       _initial_point[i+numContinuousVars] = initial_point_int[i];
       if (lower_bound_int[i] > -bigIntBoundSize)
@@ -826,7 +826,7 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
     }
   }
   for (i=0; i<numDiscreteRealVars; i++) {
-    index = set_value_to_index(initial_point_real[i], 
+    index = set_value_to_index(initial_point_real[i],
 			       initial_point_set_real[i]);
     if (index == _NPOS) {
       Cerr << "\nError: failure in discrete real set lookup within "
@@ -844,7 +844,7 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
 	categoricalAdjacency.push_back(discreteSetRealAdj[i]);
       else
       {
-	tmp_categorical_adjacency.reshape(initial_point_set_real[i].size(), 
+	tmp_categorical_adjacency.reshape(initial_point_set_real[i].size(),
 					  initial_point_set_real[i].size());
 	for (j=0; j<initial_point_set_real[i].size(); j++)
 	{
@@ -864,12 +864,12 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
       p.set_BB_INPUT_TYPE(i+numContinuousVars+numDiscreteIntVars,
 			  NOMAD::INTEGER);
       _lower_bound[i+numContinuousVars+numDiscreteIntVars] = 0;
-      _upper_bound[i+numContinuousVars+numDiscreteIntVars] = 
+      _upper_bound[i+numContinuousVars+numDiscreteIntVars] =
 	initial_point_set_real[i].size() - 1;
     }
   }
   for (i=0; i<numDiscreteStringVars; i++) {
-    index = set_value_to_index(initial_point_string[i], 
+    index = set_value_to_index(initial_point_string[i],
 			       initial_point_set_string[i]);
     if (index == _NPOS) {
       Cerr << "\nError: failure in discrete string set lookup within "
@@ -886,7 +886,7 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
       categoricalAdjacency.push_back(discreteSetStrAdj[i]);
     else
     {
-      tmp_categorical_adjacency.reshape(initial_point_set_string[i].size(), 
+      tmp_categorical_adjacency.reshape(initial_point_set_string[i].size(),
 					initial_point_set_string[i].size());
       for (j=0; j<initial_point_set_string[i].size(); j++)
       {
@@ -901,11 +901,11 @@ void NomadOptimizer::load_parameters(Model &model, NOMAD::Parameters &p)
       categoricalAdjacency.push_back(tmp_categorical_adjacency);
     }
   }
-     
+
   initialPoint = _initial_point;
   lowerBound = _lower_bound;
   upperBound = _upper_bound;
-     
+
   // Define Output Types
   // responses.
   //		objective_functions

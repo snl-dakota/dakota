@@ -662,7 +662,7 @@ void DataTransformModel::derived_evaluate_nowait(const ActiveSet& set)
     // This RecastModel doens't map variables in a way that needs these
     // if (variablesMapping)
     // 	subModelVarsMap[recastModelEvalCntr] =
-    // 	  subModel->current_variables().copy();
+    // 	  subModel->current_variables()->copy();
     //}
   }
 }
@@ -1204,7 +1204,7 @@ recover_submodel_responses(std::ostream& s,
 
     if (lookup_failure) {
       // print eval IDs for any partial matches
-      Minimizer::print_best_eval_ids(interface_id, *lookup_vars, lookup_as, s);
+      Minimizer::print_best_eval_ids(interface_id, lookup_vars, lookup_as, s);
     }
     else {
       expData.form_residuals(model_resp, i, residual_resp);
@@ -1217,7 +1217,7 @@ recover_submodel_responses(std::ostream& s,
       write_data_partial(s, (size_t)0, subModel->num_primary_fns(),
                          model_resp.function_values(),
                          model_resp.function_labels());
-      Minimizer::print_best_eval_ids(interface_id, *lookup_vars, lookup_as, s);
+      Minimizer::print_best_eval_ids(interface_id, lookup_vars, lookup_as, s);
     }
   }
 

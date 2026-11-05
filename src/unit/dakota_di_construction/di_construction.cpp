@@ -406,15 +406,15 @@ TEST(di_construction_tests, can_construct_pilot_components_from_irstores_with_de
                            responses_store, interface_store, model_store);
 
   auto services = std::make_shared<StudyServices>();
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   std::shared_ptr<Interface> interface = make_test_interface(
     interface_store, services);
   auto model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, services);
   NonDLHSSampling sampling(method_store, model, services);
 
-  EXPECT_EQ(variables.tv(), 2);
+  EXPECT_EQ(variables->tv(), 2);
   EXPECT_EQ(response.num_functions(), 1);
   EXPECT_EQ(model->current_response().num_functions(), 1);
   EXPECT_EQ(sampling.sampling_scheme(), SUBMETHOD_LHS);
@@ -465,9 +465,9 @@ TEST(di_construction_tests, parser_validates_unwrapped_variables_json_for_materi
   InstructionMaterializer materializer;
   const IRStore variables_store =
     materializer.materialize_block(validated_variables, irgen::BlockType::Variables);
-  Variables variables(variables_store);
+  auto variables = Variables::temp_create(variables_store);
 
-  EXPECT_EQ(variables.tv(), 2);
+  EXPECT_EQ(variables->tv(), 2);
 }
 
 TEST(di_construction_tests, study_factories_construct_components_from_json_fragments)
@@ -504,13 +504,13 @@ TEST(di_construction_tests, study_factories_construct_components_from_json_fragm
 
   Study study;
 
-  Variables variables = study.variables(variables_json);
-  Response response = study.responses(responses_json, variables);
+  auto variables = study.variables(variables_json);
+  Response response = study.responses(responses_json, *variables);
   auto interface = study.interface(interface_json);
   auto model = study.model().single(json::object(), variables, interface, response);
   auto sampling = study.method().sampling(method_json, model);
 
-  EXPECT_EQ(variables.tv(), 2);
+  EXPECT_EQ(variables->tv(), 2);
   EXPECT_EQ(response.num_functions(), 1);
   EXPECT_EQ(model->current_response().num_functions(), 1);
   EXPECT_EQ(sampling->sampling_scheme(), SUBMETHOD_LHS);
@@ -599,8 +599,8 @@ TEST(di_construction_tests, study_factories_construct_components_with_shared_ser
 
   Study study;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = study.interface(interface_store);
   auto model = study.model().single(model_store, variables, interface, response);
   auto sampling = study.method().sampling(method_store, model);
@@ -624,8 +624,8 @@ TEST(di_construction_tests, can_construct_pilot_components_from_irstores_with_ex
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   std::shared_ptr<Interface> interface = make_test_interface(
     interface_store, runtime.services);
   auto model = std::make_shared<SimulationModel>(
@@ -649,8 +649,8 @@ TEST(di_construction_tests, throws_on_inconsistent_parent_child_runtime_services
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(
     interface_store, runtime_a.services);
 
@@ -718,8 +718,8 @@ TEST(di_construction_tests, can_construct_concurrent_meta_iterator_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(
     interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
@@ -1073,8 +1073,8 @@ TYPED_TEST(di_construction_tests_typed, can_construct_optimizer_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
 
   auto simulation_model = std::make_shared<SimulationModel>(
@@ -1100,8 +1100,8 @@ TEST(di_construction_tests, npsol_optimizer_throws_on_inconsistent_runtime_servi
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1138,8 +1138,8 @@ TEST(di_construction_tests, can_construct_nl2sol_leastsq_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1177,8 +1177,8 @@ TEST(di_construction_tests, nl2sol_leastsq_throws_on_inconsistent_runtime_servic
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1216,8 +1216,8 @@ TEST(di_construction_tests, can_construct_nond_local_single_interval_from_irstor
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1256,8 +1256,8 @@ TEST(di_construction_tests, nond_local_single_interval_throws_on_inconsistent_ru
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1287,8 +1287,8 @@ TEST(di_construction_tests, can_construct_rich_extrap_verification_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1320,8 +1320,8 @@ TEST(di_construction_tests, rich_extrap_verification_throws_on_inconsistent_runt
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1348,8 +1348,8 @@ TEST(di_construction_tests, can_construct_nond_lhs_single_interval_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1379,8 +1379,8 @@ TEST(di_construction_tests, nond_lhs_single_interval_throws_on_inconsistent_runt
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1407,8 +1407,8 @@ TEST(di_construction_tests, can_construct_param_study_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1438,8 +1438,8 @@ TEST(di_construction_tests, param_study_throws_on_inconsistent_runtime_services)
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1470,8 +1470,8 @@ TEST(di_construction_tests, can_construct_nond_global_single_interval_from_irsto
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1504,8 +1504,8 @@ TEST(di_construction_tests, nond_global_single_interval_throws_on_inconsistent_r
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1536,8 +1536,8 @@ TEST(di_construction_tests, can_construct_effglobal_minimizer_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime.services);
@@ -1571,8 +1571,8 @@ TEST(di_construction_tests, effglobal_minimizer_throws_on_inconsistent_runtime_s
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(interface_store, runtime_a.services);
   auto simulation_model = std::make_shared<SimulationModel>(
     model_store, variables, interface, response, runtime_a.services);
@@ -1592,8 +1592,8 @@ TEST(di_construction_tests, can_construct_ensemble_surrogate_from_irstore)
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto truth_interface = make_test_interface(interface_store, runtime.services);
   auto approximation_interface = make_test_interface(
     interface_store, runtime.services);
@@ -1620,8 +1620,8 @@ TEST(di_construction_tests, study_model_factory_constructs_ordered_ensemble_surr
                            responses_store, interface_store, model_store);
 
   Study study;
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto approximation_interface = study.interface(interface_store);
   auto truth_interface = study.interface(interface_store);
   auto approximation_model = std::make_shared<SimulationModel>(
@@ -1657,8 +1657,8 @@ TEST(di_construction_tests,
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto truth_interface = make_test_interface(interface_store, runtime_a.services);
   auto truth_model = std::make_shared<SimulationModel>(
     model_store, variables, truth_interface, response, runtime_a.services);
@@ -1678,8 +1678,8 @@ TEST(di_construction_tests, can_construct_nested_model_from_irstore_without_opti
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto interface = make_test_interface(
     interface_store, runtime.services);
   auto simulation_model = std::make_shared<SimulationModel>(
@@ -1707,8 +1707,8 @@ TEST(di_construction_tests, can_construct_nested_model_from_irstore_with_optiona
 
   ExplicitRuntime runtime;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto simulation_interface = make_test_interface(
     interface_store, runtime.services);
   auto optional_interface = make_test_interface(
@@ -1735,8 +1735,8 @@ TEST(di_construction_tests, nested_model_throws_when_subiterator_has_no_model)
   materialize_pilot_blocks(materializer, method_store, variables_store,
                            responses_store, interface_store, model_store);
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto sub_iterator = std::make_shared<Iterator>();
 
   EXPECT_THROW(
@@ -1755,8 +1755,8 @@ TEST(di_construction_tests, nested_model_throws_on_inconsistent_runtime_services
   ExplicitRuntime runtime_a;
   ExplicitRuntime runtime_b;
 
-  Variables variables(variables_store);
-  Response response(responses_store, variables);
+  auto variables = Variables::temp_create(variables_store);
+  Response response(responses_store, *variables);
   auto simulation_interface = make_test_interface(
     interface_store, runtime_a.services);
   auto optional_interface = make_test_interface(

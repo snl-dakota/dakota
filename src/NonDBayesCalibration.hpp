@@ -768,7 +768,7 @@ void NonDBayesCalibration::prior_mean(VectorType& mean_vec) const
 {
   // SVD index conversion is more general, but not required for current uses
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   // returns set of means that correspond to activeVars
   RealVector mvd_means
@@ -789,7 +789,7 @@ void NonDBayesCalibration::prior_variance(MatrixType& var_mat) const
 {
   // SVD index conversion is more general, but not required for current uses
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   if (standardizedSpace) {
     // returns set of RV variances that correspond to activeVars

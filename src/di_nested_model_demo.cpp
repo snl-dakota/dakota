@@ -129,10 +129,10 @@ int main()
 
   std::cout << "Constructing DI nested-model study components...\n";
 
-  Variables outer_variables = study.variables(outer_variables_json);
-  Variables inner_variables = study.variables(inner_variables_json);
-  Response simulation_response = study.responses(simulation_responses_json, inner_variables);
-  Response nested_response = study.responses(nested_responses_json, outer_variables);
+  auto outer_variables = study.variables(outer_variables_json);
+  auto inner_variables = study.variables(inner_variables_json);
+  Response simulation_response = study.responses(simulation_responses_json, *inner_variables);
+  Response nested_response = study.responses(nested_responses_json, *outer_variables);
 
   auto interface = study.interface(interface_json);
   auto simulation_model = study.model().single(

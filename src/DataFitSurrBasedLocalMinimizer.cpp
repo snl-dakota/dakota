@@ -139,7 +139,7 @@ initialize_trust_region_data(const String& approx_type, short corr_order)
   // size the trust region bounds to allow individual updates
   trustRegionData.initialize_bounds(numContinuousVars);
   // Initialize variable/response objects (approx/truth and center/star)
-  trustRegionData.initialize_data(iteratedModel->current_variables(),
+  trustRegionData.initialize_data(*iteratedModel->current_variables(),
 				  approx_model.current_response(),
 				  truth_model.current_response(), false);
   // responseCenterTruth is an IntResponsePair: init the eval_id
@@ -151,7 +151,7 @@ initialize_trust_region_data(const String& approx_type, short corr_order)
   trustRegionData.active_set_star(1,  TRUTH_RESPONSE, false);
   trustRegionData.active_set_star(1, APPROX_RESPONSE, false);
 
-  minTrustRegionFactor = 
+  minTrustRegionFactor =
     (approx_type == "global_kriging") ? 1.e-3 : minTrustRegionFactor;
 
   // Set the minimum trust region size.  For kriging, the minimum trust region
@@ -179,7 +179,7 @@ void DataFitSurrBasedLocalMinimizer::pre_run()
   // reset softConvCount, convergence-related status bits, filter
   trustRegionData.reset();
   // initialize TR center from current Model state (sets newCenterFlag)
-  trustRegionData.vars_center(iteratedModel->current_variables());
+  trustRegionData.vars_center(*iteratedModel->current_variables());
   // initialize TR factor
   trustRegionData.trust_region_factor(origTrustRegionFactor[0]);
 
@@ -221,14 +221,14 @@ void DataFitSurrBasedLocalMinimizer::post_run(std::ostream& s)
     ModelUtils::continuous_upper_bounds(*iteratedModel, globalUpperBnds);
   }
   if (trConstraintRelax > NO_RELAX) {
-    ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel, 
+    ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel,
       origNonlinIneqLowerBnds);
-    ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel, 
+    ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel,
       origNonlinIneqUpperBnds);
     ModelUtils::nonlinear_eq_constraint_targets(*approxSubProbModel, origNonlinEqTargets);
   }
 
-  bestVariablesArray.front().active_variables(trustRegionData.vars_center());
+  bestVariablesArray.front()->active_variables(*trustRegionData.vars_center());
   bestResponseArray.front().function_values(
     trustRegionData.response_center(CORR_TRUTH_RESPONSE).function_values());
 
@@ -274,7 +274,7 @@ void DataFitSurrBasedLocalMinimizer::build()
 
   // Update graphics for iteration 0 (initial guess).
   if (globalIterCount == 0)
-    parallelLib.output_manager().add_tabular_data(trustRegionData.vars_center(),
+    parallelLib.output_manager().add_tabular_data(*trustRegionData.vars_center(),
       iteratedModel->truth_model()->interface_id(),
       trustRegionData.response_center(CORR_TRUTH_RESPONSE));
 
@@ -376,7 +376,7 @@ compute_center_correction(bool embed_correction)
     // correct response in place using shallow copy
     Response resp_center_approx(
       trustRegionData.response_center(CORR_APPROX_RESPONSE));
-    delta.compute(trustRegionData.vars_center(),
+    delta.compute(*trustRegionData.vars_center(),
 		  trustRegionData.response_center(CORR_TRUTH_RESPONSE),
 		  resp_center_approx);
     delta.apply(trustRegionData.vars_center(), resp_center_approx);
@@ -400,13 +400,13 @@ void DataFitSurrBasedLocalMinimizer::minimize()
   // ****************************************
   // Retrieve varsStar and responseStarApprox
   // ****************************************
-  trustRegionData.vars_star(approxSubProbMinimizer->variables_results());
+  trustRegionData.vars_star(*approxSubProbMinimizer->variables_results());
   if (recastSubProb) { // Can't back out eval from recast data, can't assume
     // last iteratedModel eval was the final solution, and can't use a DB
     // search for data fits.  Therefore, reevaluate corrected approximation.
     Cout << "\n>>>>> Evaluating approximate optimum outside of subproblem "
 	 << "recasting.\n";
-    ModelUtils::active_variables(*iteratedModel, trustRegionData.vars_star());
+    ModelUtils::active_variables(*iteratedModel, *trustRegionData.vars_star());
     // leave iteratedModel in AUTO_CORRECTED_SURROGATE mode
     iteratedModel->evaluate(trustRegionData.active_set_star(APPROX_RESPONSE));
     trustRegionData.response_star(iteratedModel->current_response(),
@@ -421,14 +421,14 @@ void DataFitSurrBasedLocalMinimizer::minimize()
 void DataFitSurrBasedLocalMinimizer::verify()
 {
   // ****************************
-  // Evaluate responseStarTruth 
+  // Evaluate responseStarTruth
   // ****************************
   Cout << "\n>>>>> Evaluating approximate solution with actual model.\n";
   // since we're bypassing iteratedModel, iteratedModel.serve()
   // must be in the correct server mode.
   iteratedModel->component_parallel_mode(TRUTH_MODEL_MODE);
   Model& truth_model = *iteratedModel->truth_model();
-  ModelUtils::active_variables(truth_model, trustRegionData.vars_star());
+  ModelUtils::active_variables(truth_model, *trustRegionData.vars_star());
   // In all cases (including gradient mode), we only need the truth fn
   // values to validate the predicted optimum.  For gradient mode, we will
   // compute the gradients below if the predicted optimum is accepted.
@@ -450,9 +450,9 @@ void DataFitSurrBasedLocalMinimizer::verify()
   compute_trust_region_ratio(trustRegionData, globalApproxFlag);
 
   // record the iteration results, even if no change in center iterate
-  ModelUtils::active_variables(*iteratedModel, trustRegionData.vars_center());
+  ModelUtils::active_variables(*iteratedModel, *trustRegionData.vars_center());
   OutputManager& output_mgr = parallelLib.output_manager();
-  output_mgr.add_tabular_data(trustRegionData.vars_center(),
+  output_mgr.add_tabular_data(*trustRegionData.vars_center(),
     truth_model.interface_id(),
     trustRegionData.response_center(CORR_TRUTH_RESPONSE));
 
@@ -537,7 +537,7 @@ void DataFitSurrBasedLocalMinimizer::find_center_truth()
     // must be in the correct server mode.
     iteratedModel->component_parallel_mode(TRUTH_MODEL_MODE);
     Model& truth_model = *iteratedModel->truth_model();
-    ModelUtils::active_variables(truth_model, trustRegionData.vars_center());
+    ModelUtils::active_variables(truth_model, *trustRegionData.vars_center());
     if (multiLayerBypassFlag) {
       short mode = truth_model.surrogate_response_mode();
       truth_model.surrogate_response_mode(BYPASS_SURROGATE);
@@ -564,7 +564,7 @@ void DataFitSurrBasedLocalMinimizer::find_center_approx()
   //      low fidelity uncorrected function values will be returned by
   //      the duplicate detection.
   //  *** Alternate: provide a reverse apply_correction routine and reuse
-  //      low fidelity fn values from responseStarApprox. 
+  //      low fidelity fn values from responseStarApprox.
   //      In gradient mode, the low fidelity gradients require a new
   //      evaluation (and the low fidelity function values are currently
   //      re-evaluated in this case).

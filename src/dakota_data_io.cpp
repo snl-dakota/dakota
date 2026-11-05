@@ -136,7 +136,7 @@ read_config_vars_multifile(const std::string& basename, int num_expts, int ncv,
 // This version uses a single configuration file adhering to an expected num_expts X ncv format
 void
 read_config_vars_singlefile(const std::string& basename, int num_expts, int ncv,
-			    std::vector<Variables>& config_vars){
+			    std::vector<std::shared_ptr<Variables>>& config_vars){
   assert(num_expts == config_vars.size());
   std::string filename = basename + ".config";
   if( !std::filesystem::exists(filename) ) {
@@ -149,7 +149,7 @@ read_config_vars_singlefile(const std::string& basename, int num_expts, int ncv,
   TabularIO::open_file(s, filename, "read_config_vars_singlefile");
   for( int i = 0; i < num_expts; ++i ) {
     try {
-      config_vars[i].read_tabular(s, INACTIVE_VARS);
+      config_vars[i]->read_tabular(s, INACTIVE_VARS);
     }
     catch (const std::exception& e) {
       // could catch TabularDataTruncated, but message would be the same

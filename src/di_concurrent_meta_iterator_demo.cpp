@@ -86,8 +86,8 @@ int main()
 
   std::cout << "Constructing DI concurrent meta-iterator study components...\n";
 
-  Variables variables = study.variables(variables_json);
-  Response response = study.responses(responses_json, variables);
+  auto variables = study.variables(variables_json);
+  Response response = study.responses(responses_json, *variables);
   auto interface = study.interface(interface_json);
   auto model = study.model().single(
     json::object(), variables, interface, response);

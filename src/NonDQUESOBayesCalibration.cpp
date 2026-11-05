@@ -36,8 +36,8 @@ TKFactoryDIPCLogit tk_factory_dipclogit("dakota_dipc_logit_tk");
 NonDQUESOBayesCalibration* NonDQUESOBayesCalibration::nonDQUESOInstance(NULL);
 
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDQUESOBayesCalibration::
 NonDQUESOBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -88,7 +88,7 @@ NonDQUESOBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_l
 
   // BMA TODO: Want to support these options independently
   if (obsErrorMultiplierMode > 0 && !calibrationData) {
-    Cerr << "\nError: you are attempting to calibrate the measurement error " 
+    Cerr << "\nError: you are attempting to calibrate the measurement error "
          << "but have not provided experimental data information." << std::endl;
     found_error = true;
   }
@@ -112,15 +112,15 @@ void NonDQUESOBayesCalibration::calibrate()
   run_chain();
 }
 
-  
+
 void NonDQUESOBayesCalibration::map_pre_solve()
 {
-  // doing a double check here to avoid a double copy if not optimizing 
-  // for MAP (this check happens again in base class map_pre_solve()). 
+  // doing a double check here to avoid a double copy if not optimizing
+  // for MAP (this check happens again in base class map_pre_solve()).
   if (!mapOptimizer) return;
   NonDBayesCalibration::map_pre_solve();
 
-  // propagate MAP to paramInitials for starting point of MCMC chain.  
+  // propagate MAP to paramInitials for starting point of MCMC chain.
   // Note: specify_prior() happens once per calibrate(),
   // upstream of map_pre_solve()
   //copy_gsl(map_c_vars, *paramInitials);
@@ -141,7 +141,7 @@ void NonDQUESOBayesCalibration::run_chain()
       Cout << "QUESO: Updating proposal covariance every "
 	   << propCovUpdatePeriod << " samples." << std::endl;
   }
-  run_queso_solver(); // solve inverse problem with MCMC 
+  run_queso_solver(); // solve inverse problem with MCMC
 
   // always update bestSamples with highest posterior probability points
   log_best();
@@ -152,8 +152,8 @@ void NonDQUESOBayesCalibration::run_chain()
 
 void NonDQUESOBayesCalibration::init_queso_environment()
 {
-  // NOTE:  for now we are assuming that DAKOTA will be run with 
-  // mpiexec to call MPI_Init.  Eventually we need to generalize this 
+  // NOTE:  for now we are assuming that DAKOTA will be run with
+  // mpiexec to call MPI_Init.  Eventually we need to generalize this
   // and send QUESO the proper MPI subenvironments.
 
   // NOTE: To make this function re-entrant, have to free quesoEnv
@@ -215,9 +215,9 @@ void NonDQUESOBayesCalibration::init_queso_environment()
 
 void NonDQUESOBayesCalibration::init_precond_request_value()
 {
-  // TNP 11/23/20 - seems like could be moved to the base class entirely, 
+  // TNP 11/23/20 - seems like could be moved to the base class entirely,
   // if MUQ would use this too
-  
+
   // Gauss-Newton approximate Hessian requires gradients of residuals (rv=2)
   // full Hessian requires values/gradients/Hessians of residuals (rv=7)
   precondRequestValue = 0;
@@ -258,7 +258,7 @@ void NonDQUESOBayesCalibration::init_bayesian_solver()
   // Sets proposal covariance options, ip options, mh options.
   tk_factory_dipc.set_callback(nonDQUESOInstance);
   tk_factory_dipclogit.set_callback(nonDQUESOInstance);
-  
+
   // initialize the ASV request value for preconditioning and
   // construct a Response for use in residual computation
   if (proposalCovarType == "derivatives")
@@ -285,8 +285,8 @@ void NonDQUESOBayesCalibration::init_bayesian_solver()
 
 void NonDQUESOBayesCalibration::specify_posterior(){
   // Create a pointer for the posterior RV and generate a QUESO IP
-  // Must have called init_bayesian_solver at least once. 
- 
+  // Must have called init_bayesian_solver at least once.
+
   // Instantiate the inverse problem
   postRv =
     std::make_shared<QUESO::GenericVectorRV<QUESO::GslVector,QUESO::GslMatrix>>
@@ -313,9 +313,9 @@ void NonDQUESOBayesCalibration::precondition_proposal(unsigned int chain_index)
   if (chain_index == 0)
     curr_params = *paramInitials;
   else {
-    const QUESO::BaseVectorSequence<QUESO::GslVector,QUESO::GslMatrix>& 
+    const QUESO::BaseVectorSequence<QUESO::GslVector,QUESO::GslMatrix>&
       mcmc_chain = inverseProb->chain();
-   
+
     if (chain_index >= mcmc_chain.subSequenceSize()) {
       Cerr << "\nError: QUESO precondition_proposal index out of bounds\n";
       abort_handler(METHOD_ERROR);
@@ -331,7 +331,7 @@ void NonDQUESOBayesCalibration::precondition_proposal(unsigned int chain_index)
   // chain position)
   copy_gsl_partial
     (curr_params, 0,
-     residualModel->current_variables().continuous_variables_view());
+     residualModel->current_variables()->continuous_variables_view());
   // update request vector values
   const Response& residual_resp = residualModel->current_response();
   ActiveSet set = residual_resp.active_set(); // copy
@@ -368,7 +368,7 @@ void NonDQUESOBayesCalibration::precondition_proposal(unsigned int chain_index)
   if (!proposalCovMatrix) {
     proposalCovMatrix = std::make_shared<QUESO::GslMatrix>
       (paramSpace->zeroVector());
-    if (paramSpace->dimGlobal() != nv || 
+    if (paramSpace->dimGlobal() != nv ||
 	paramSpace->dimGlobal() != nv+numFunctions) {
       Cerr << "Error: Queso vector space is not consistent with proposal "
 	   << "covariance dimension." << std::endl;
@@ -392,7 +392,7 @@ void NonDQUESOBayesCalibration::run_queso_solver()
   Cout << "Running Bayesian Calibration with QUESO " << mcmcType << " using "
        << calIpMhOptionsValues->m_rawChainSize << " MCMC samples." << std::endl;
   if (outputLevel > NORMAL_OUTPUT && numHyperparams > 0)
-    Cout << "\n  Calibrating " << numHyperparams << " error hyperparameters." 
+    Cout << "\n  Calibrating " << numHyperparams << " error hyperparameters."
 	 << std::endl;
 
   ////////////////////////////////////////////////////////
@@ -402,7 +402,7 @@ void NonDQUESOBayesCalibration::run_queso_solver()
     inverseProb->solveWithBayesMLSampling();
   else
     inverseProb->solveWithBayesMetropolisHastings(calIpMhOptionsValues.get(),
-						  *paramInitials, 
+						  *paramInitials,
 						  proposalCovMatrix.get());
 
   Cout << "QUESO MCMC chain completed.  MCMC details are concatenated within "
@@ -413,15 +413,15 @@ void NonDQUESOBayesCalibration::run_queso_solver()
 	 << "standardized probability space.\n";
   else
     Cout << "  Matlab files contain the chain values.\n";
-  //   << "The files to load in Matlab are\nfile_cal_ip_raw.m (the actual " 
-  //   << "chain) or file_cal_ip_filt.m (the filtered chain,\nwhich contains " 
+  //   << "The files to load in Matlab are\nfile_cal_ip_raw.m (the actual "
+  //   << "chain) or file_cal_ip_filt.m (the filtered chain,\nwhich contains "
   //   << "every 20th step in the chain.\n"
-  //   << "NOTE:  the chain values in these Matlab files are currently " 
+  //   << "NOTE:  the chain values in these Matlab files are currently "
   //   << "in scaled space. \n  You will have to transform them back to "
   //   << "original space by:\n"
   //   << "lower_bounds + chain_values * (upper_bounds - lower_bounds)\n"
   //   << "The rejection rate is in the tgaCalOutput file.\n"
-  //   << "We hope to improve the postprocessing of the chains by the " 
+  //   << "We hope to improve the postprocessing of the chains by the "
   //   << "next Dakota release.\n";
 }
 
@@ -436,7 +436,7 @@ void NonDQUESOBayesCalibration::cache_chain()
 
   // temporaries for evals/lookups
   // the MCMC model omits the hyper params and residual transformations...
-  Variables lookup_vars = mcmcModel->current_variables().copy();
+  Variables lookup_vars = mcmcModel->current_variables()->copy();
   String   interface_id = mcmcModel->interface_id();
   Response  lookup_resp = mcmcModel->current_response().copy();
   ActiveSet   lookup_as = lookup_resp.active_set();
@@ -484,11 +484,11 @@ void NonDQUESOBayesCalibration::cache_chain()
       // A view that includes calibration params and Dakota-managed
       // hyper-parameters, to facilitate copying from the longer qv
       // into acceptanceChain:
-      RealVector theta_hp(Teuchos::View, acceptanceChain[i], 
+      RealVector theta_hp(Teuchos::View, acceptanceChain[i],
 			  numContinuousVars + numHyperparams);
       copy_gsl_partial(qv, 0, theta_hp);
       // lookup vars only need the calibration parameters
-      RealVector x_rv(Teuchos::View, acceptanceChain[i], 
+      RealVector x_rv(Teuchos::View, acceptanceChain[i],
 		      numContinuousVars);
       lookup_vars.continuous_variables(x_rv);
     }
@@ -528,7 +528,7 @@ void NonDQUESOBayesCalibration::cache_chain()
 
   }
   if (lookup_failures > 0 && outputLevel > SILENT_OUTPUT)
-    Cout << "Warning: could not retrieve function values for " 
+    Cout << "Warning: could not retrieve function values for "
 	 << lookup_failures << " MCMC chain points." << std::endl;
 }
 
@@ -552,13 +552,13 @@ void NonDQUESOBayesCalibration::log_best()
     = inverseProb->logLikelihoodValues();
   unsigned int num_mcmc = mcmc_chain.subSequenceSize();
   if (num_mcmc != loglike_vals.subSequenceSize()) {
-    Cerr << "Error (NonDQUESO): final mcmc chain has length " << num_mcmc 
+    Cerr << "Error (NonDQUESO): final mcmc chain has length " << num_mcmc
 	 << "\n                 but likelihood set has length"
 	 << loglike_vals.subSequenceSize() << std::endl;
     abort_handler(METHOD_ERROR);
   }
 
-  // TO DO: want to keep different samples with same likelihood, but not 
+  // TO DO: want to keep different samples with same likelihood, but not
   // replicate samples with same likelihood (from rejection); for now, use
   // a std::map since the latter is unlikely.
   QUESO::GslVector mcmc_sample(paramSpace->zeroVector());
@@ -650,7 +650,7 @@ void NonDQUESOBayesCalibration::specify_prior()
     = mcmcModel->multivariate_distribution().distribution_bounds(); // all RV
   // Use SVD to convert active CV index (calibration params) to all index (RVs)
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   for (size_t i=0; i<numContinuousVars; ++i) {
     const RealRealPair& bnds_i = bnds[svd.cv_index_to_all_index(i)];
     paramMins[i] = bnds_i.first;  paramMaxs[i] = bnds_i.second;
@@ -679,7 +679,7 @@ void NonDQUESOBayesCalibration::specify_prior()
 	 << ":\nparamMins " << paramMins << "\nparamMaxs " << paramMaxs << '\n';
 
   // new approach supports arbitrary priors:
-  priorRv = std::make_shared<QuesoVectorRV<QUESO::GslVector,QUESO::GslMatrix>> 
+  priorRv = std::make_shared<QuesoVectorRV<QUESO::GslVector,QUESO::GslMatrix>>
   ("prior_", *paramDomain, nonDQUESOInstance);
 }
 
@@ -696,7 +696,7 @@ void NonDQUESOBayesCalibration::init_proposal_covariance()
     Real alpha;
     for (int i=0; i<numHyperparams; ++i) {
       invGammaDists[i].pull_parameter(Pecos::IGA_ALPHA, alpha);
-      (*proposalCovMatrix)(numContinuousVars + i, numContinuousVars + i) = 
+      (*proposalCovMatrix)(numContinuousVars + i, numContinuousVars + i) =
 	(alpha > 2.) ? invGammaDists[i].variance() :
 	std::pow(0.05*(*paramInitials)[numContinuousVars + i], 2.);
     }
@@ -723,7 +723,7 @@ void NonDQUESOBayesCalibration::prior_proposal_covariance()
   // diagonal covariance from variance of prior marginals
   RealVector dist_var = mcmcModel->multivariate_distribution().variances();
   // SVD index conversion is more general, but not required for current uses
-  //const SharedVariablesData& svd= mcmcModel->current_variables().shared_data();
+  //const SharedVariablesData& svd= mcmcModel->current_variables()->shared_data();
   for (int i=0; i<numContinuousVars; ++i)
     (*proposalCovMatrix)(i,i) = priorPropCovMult * dist_var[i];
       //* dist_var[svd.cv_index_to_active_index(i)];
@@ -733,13 +733,13 @@ void NonDQUESOBayesCalibration::prior_proposal_covariance()
     //Cout << "Diagonal elements of the proposal covariance sent to QUESO";
     //if (standardizedSpace) Cout << " (scaled space)";
     //Cout << '\n' << covDiag << '\n';
-    Cout << "QUESO ProposalCovMatrix"; 
+    Cout << "QUESO ProposalCovMatrix";
     if (standardizedSpace) Cout << " (scaled space)";
-    Cout << '\n'; 
+    Cout << '\n';
     for (size_t i=0; i<numContinuousVars; ++i) {
-      for (size_t j=0; j<numContinuousVars; ++j) 
-	Cout <<  (*proposalCovMatrix)(i,j) << "  "; 
-      Cout << '\n'; 
+      for (size_t j=0; j<numContinuousVars; ++j)
+	Cout <<  (*proposalCovMatrix)(i,j) << "  ";
+      Cout << '\n';
     }
   }
 
@@ -751,7 +751,7 @@ void NonDQUESOBayesCalibration::prior_proposal_covariance()
     "matrix" data from either cov_data or cov_filename and populate a
     full QUESO::GslMatrix* in proposalCovMatrix with the covariance. */
 void NonDQUESOBayesCalibration::
-user_proposal_covariance(const String& input_fmt, const RealVector& cov_data, 
+user_proposal_covariance(const String& input_fmt, const RealVector& cov_data,
 			 const String& cov_filename)
 {
   // TODO: transform user covariance for use in standardized probability space
@@ -774,11 +774,11 @@ user_proposal_covariance(const String& input_fmt, const RealVector& cov_data,
   //proposalCovMatrix.reset(new QUESO::GslMatrix(paramSpace->zeroVector()));
 
   // Sanity check
-  /*if( (proposalCovMatrix->numRowsLocal()  != numContinuousVars) || 
-      (proposalCovMatrix->numRowsGlobal() != numContinuousVars) || 
+  /*if( (proposalCovMatrix->numRowsLocal()  != numContinuousVars) ||
+      (proposalCovMatrix->numRowsGlobal() != numContinuousVars) ||
       (proposalCovMatrix->numCols()       != numContinuousVars)   )
     throw std::runtime_error("Queso vector space is not consistent with parameter dimension.");
-  */      
+  */
   // Read in a general way and then check that the data is consistent
   RealVectorArray values_from_file;
   if( use_file )
@@ -796,7 +796,7 @@ user_proposal_covariance(const String& input_fmt, const RealVector& cov_data,
       bool row_data = false;
       // Sanity checks
       if( values_from_file.size() != 1 ) {
-        if( values_from_file.size() == numContinuousVars ) 
+        if( values_from_file.size() == numContinuousVars )
           row_data = true;
         else
           throw std::runtime_error("\"diagonal\" Queso covariance file data should have either 1 column (or row) and "
@@ -828,7 +828,7 @@ user_proposal_covariance(const String& input_fmt, const RealVector& cov_data,
   {
     if( use_file ) {
       // Sanity checks
-      if( values_from_file.size() != numContinuousVars ) 
+      if( values_from_file.size() != numContinuousVars )
         throw std::runtime_error("\"matrix\" Queso covariance file data should have "
                                  +convert_to_string(numContinuousVars)+" columns.  Found "
                                  +convert_to_string(values_from_file.size())+" columns.");
@@ -860,8 +860,8 @@ user_proposal_covariance(const String& input_fmt, const RealVector& cov_data,
 void NonDQUESOBayesCalibration::validate_proposal()
 {
   // validate that provided data is a valid covariance matrix
-  
-  if (outputLevel > NORMAL_OUTPUT ) { 
+
+  if (outputLevel > NORMAL_OUTPUT ) {
     Cout << "Proposal Covariance " << '\n';
     proposalCovMatrix->print(Cout);
     Cout << std::endl;
@@ -882,7 +882,7 @@ void NonDQUESOBayesCalibration::validate_proposal()
 
 
 /// set inverse problem options common to all solvers
-void NonDQUESOBayesCalibration::set_ip_options() 
+void NonDQUESOBayesCalibration::set_ip_options()
 {
   // Construct with default options
   calIpOptionsValues = std::make_shared<QUESO::SipOptionsValues>();
@@ -903,7 +903,7 @@ void NonDQUESOBayesCalibration::set_ip_options()
 }
 
 
-void NonDQUESOBayesCalibration::set_mh_options() 
+void NonDQUESOBayesCalibration::set_mh_options()
 {
   // Construct with default options
   calIpMhOptionsValues = std::make_shared<QUESO::MhOptionsValues>();
@@ -1022,14 +1022,14 @@ print_results(std::ostream& s, short results_state)
   Real half_nr_log2pi = num_total_calib_terms * HALF_LOG_2PI;
   RealVector hyper_params(numHyperparams);
   copy_gsl_partial(qv, numContinuousVars, hyper_params);
-  Real half_log_det = 
+  Real half_log_det =
     expData.half_log_cov_determinant(hyper_params, obsErrorMultiplierMode);
   // misfit = -log(L) - 1/2*Nr*log(2*pi) - 1/2*log(det(Cov))
   Real misfit = (log_prior - log_post) - half_nr_log2pi - half_log_det;
 
   s <<   "<<<<< Best misfit              ="
     << "\n                     " << std::setw(wpp7) << misfit
-    << "\n<<<<< Best log prior           =" 
+    << "\n<<<<< Best log prior           ="
     << "\n                     " << std::setw(wpp7) << log_prior
     << "\n<<<<< Best log posterior       ="
     << "\n                     " << std::setw(wpp7) << log_post << std::endl;
@@ -1052,8 +1052,8 @@ print_results(std::ostream& s, short results_state)
     s << "=\n                     " << std::setw(wpp7) << it->first << '\n';
   }
   */
-  
-  // Print final stats for variables and responses 
+
+  // Print final stats for variables and responses
   NonDBayesCalibration::print_results(s, results_state);
 }
 
@@ -1067,25 +1067,25 @@ dakotaLogLikelihood(const QUESO::GslVector& paramValues,
   // The GP/KRIGING/NO EMULATOR may use an unstandardized space (original)
   // and the PCE or SC cases always use standardized space.
   //
-  // We had discussed having QUESO search in the original space:  this may 
-  // difficult for high dimensional spaces depending on the scaling, 
-  // because QUESO calculates the volume of the hypercube in which it is 
-  // searching and will stop if it is too small (e.g. if one input is 
+  // We had discussed having QUESO search in the original space:  this may
+  // difficult for high dimensional spaces depending on the scaling,
+  // because QUESO calculates the volume of the hypercube in which it is
+  // searching and will stop if it is too small (e.g. if one input is
   // of small magnitude, searching in the original space will not be viable).
 
   // Set the calibration variables and hyperparams in the outer
   // residualModel: note that this won't update the Variables object
   // in any inner models.
   RealVector& all_params = nonDQUESOInstance->
-    residualModel->current_variables().continuous_variables_view();
+    residualModel->current_variables()->continuous_variables_view();
   nonDQUESOInstance->copy_gsl(paramValues, all_params);
 
   nonDQUESOInstance->residualModel->evaluate();
-  
-  const RealVector& residuals = 
+
+  const RealVector& residuals =
     nonDQUESOInstance->residualModel->current_response().function_values();
   double log_like = nonDQUESOInstance->log_likelihood(residuals, all_params);
-  
+
   if (nonDQUESOInstance->outputLevel >= DEBUG_OUTPUT) {
     Cout << "Log likelihood is " << log_like << " Likelihood is "
          << std::exp(log_like) << '\n';
@@ -1094,9 +1094,9 @@ dakotaLogLikelihood(const QUESO::GslVector& paramValues,
     LogLikeOutput.open("NonDQUESOLogLike.txt", std::ios::out | std::ios::app);
     // Note: parameter values are in scaled space, if scaling is
     // active; residuals may be scaled by covariance
-    size_t num_total_params = 
-      nonDQUESOInstance->numContinuousVars + nonDQUESOInstance->numHyperparams; 
-    for (size_t i=0; i<num_total_params; ++i) 
+    size_t num_total_params =
+      nonDQUESOInstance->numContinuousVars + nonDQUESOInstance->numHyperparams;
+    for (size_t i=0; i<num_total_params; ++i)
       LogLikeOutput << paramValues[i] << ' ' ;
     for (size_t i=0; i<residuals.length(); ++i)
       LogLikeOutput << residuals[i] << ' ' ;

@@ -700,7 +700,7 @@ void Analyzer::read_variables_responses(int num_evals, size_t num_vars)
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   // This reader will either get the eval ID from the file, or number
   // the IDs starting from 1
-  TabularIO::read_data_tabular(filename, "post-run input", *vars, resp,
+  TabularIO::read_data_tabular(filename, "post-run input", vars, resp,
 			       import_prp_list, tabular_format, verbose,
 			       active_only);
   size_t num_imported = import_prp_list.size();

@@ -82,8 +82,8 @@ int main()
   std::cout << "Constructing DI study components...\n";
   std::cout << "Configured output precision: "
             << study.output_manager()->write_precision() << '\n';
-  Variables variables = study.variables(variables_json);
-  Response response = study.responses(responses_json, variables);
+  auto variables = study.variables(variables_json);
+  Response response = study.responses(responses_json, *variables);
   auto interface = study.interface(interface_json);
   auto model = study.model().single(
     model_json, variables, interface, response);

@@ -38,7 +38,7 @@ PRPArray generate_minimal_prps(const int num_evals, RestartWriter &rst_writer)
   vc_totals[0] = 1;
   std::pair<short, short> view(MIXED_ALL, EMPTY_VIEW);
   SharedVariablesData svd(view, vc_totals);
-  Variables vars(svd);
+  auto vars = Variables::temp_create(svd);
 
   // Mock up a single response
   // active set with 1 var / 1 resp
@@ -51,7 +51,7 @@ PRPArray generate_minimal_prps(const int num_evals, RestartWriter &rst_writer)
 
   PRPArray prps_out;
   for (int eval_id = 1; eval_id <= num_evals; ++eval_id) {
-    vars.continuous_variable(M_LOG2E + (Real) (eval_id-1), 0);
+    vars->continuous_variable(M_LOG2E + (Real) (eval_id-1), 0);
     resp.function_value(M_PI + (Real) (eval_id-1), 0);
     // TODO: code is not robust to writing empty PRP (seg fault)
     // NOTE: This makes a deep copy of vars/resp by default:
@@ -71,15 +71,15 @@ PRPArray generate_and_write_prps(const int num_evals, RestartWriter &rst_writer)
     vc_totals.assign(NUM_VC_TOTALS, 1);
     std::pair<short, short> view(MIXED_ALL, EMPTY_VIEW);
     SharedVariablesData svd(view, vc_totals);
-    Variables vars(svd);
-    for (size_t i=0; i<vars.acv(); ++i)
-      vars.all_continuous_variable(M_LOG2E + (Real) i, i);
-    for (size_t i=0; i<vars.adiv(); ++i)
-      vars.all_discrete_int_variable(i, i);
-    for (size_t i=0; i<vars.adsv(); ++i)
-      vars.all_discrete_string_variable(String("sv") + std::to_string(i), i);
-    for (size_t i=0; i<vars.adrv(); ++i)
-      vars.all_discrete_real_variable(100.0 + (Real) i, i);
+    auto vars = Variables::temp_create(svd);
+    for (size_t i=0; i<vars->acv(); ++i)
+      vars->all_continuous_variable(M_LOG2E + (Real) i, i);
+    for (size_t i=0; i<vars->adiv(); ++i)
+      vars->all_discrete_int_variable(i, i);
+    for (size_t i=0; i<vars->adsv(); ++i)
+      vars->all_discrete_string_variable(String("sv") + std::to_string(i), i);
+    for (size_t i=0; i<vars->adrv(); ++i)
+      vars->all_discrete_real_variable(100.0 + (Real) i, i);
 
     // active set with 12 var / 2 resp, including gradients, Hessians
     int num_resp = 2;
@@ -125,7 +125,7 @@ PRPArray generate_and_write_prps(const int num_evals, RestartWriter &rst_writer)
 
     for (int eval_id = 1; eval_id <= num_evals; ++eval_id) {
       // For now this just make a small tweak so variables/resp are unique
-      vars.continuous_variable(M_LOG2E + (Real) (eval_id-1), 0);
+      vars->continuous_variable(M_LOG2E + (Real) (eval_id-1), 0);
       resp.function_value(M_PI + (Real) (eval_id-1), 0);
       // NOTE: This makes a deep copy of vars/resp by default:
       ParamResponsePair prp_out(vars, iface_id, resp, eval_id);
@@ -233,7 +233,7 @@ TEST(restart_test_tests, test_io_restart_read_oldfile)
 
     RestartVersion rst_ver;
     inarch & rst_ver;
-  
+
     std::cout << "Reading pre-Dakota " << rst_ver.firstSupportedDakotaVersion()
 	      << " restart file with assumed version "
 	      << rst_ver.friendly_rst_version() << "; " << rst_ver.dakotaRelease

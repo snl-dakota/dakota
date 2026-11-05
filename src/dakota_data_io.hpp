@@ -233,7 +233,7 @@ void read_config_vars_multifile(const std::string& basename,
 void read_config_vars_singlefile(const std::string& basename,
                                  int num_expts,
                                  int ncv,
-				 std::vector<Variables>& config_vars);
+				 std::vector<std::shared_ptr<Variables>>& config_vars);
 
 /// file reader for vector field (response) data
 void read_field_values(const std::string& basename,

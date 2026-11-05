@@ -234,7 +234,7 @@ NonDSampling(unsigned short method_name, std::shared_ptr<Model> model,
   subIteratorFlag = true; // suppress some output
 
   // override default epistemicStats setting from NonD ctor
-  const Variables& vars = iteratedModel->current_variables();
+  const Variables& vars = *iteratedModel->current_variables();
   const SizetArray& ac_totals = vars.shared_data().active_components_totals();
   bool euv = (ac_totals[TOTAL_CEUV]  || ac_totals[TOTAL_DEUIV] ||
 	      ac_totals[TOTAL_DEUSV] || ac_totals[TOTAL_DEURV]);
@@ -376,7 +376,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
   switch (samplingVarsMode) {
   case ACTIVE_UNIFORM:  case ALL_UNIFORM:  case UNCERTAIN_UNIFORM:
   case ALEATORY_UNCERTAIN_UNIFORM:  case EPISTEMIC_UNCERTAIN_UNIFORM: {
-    short model_view = model->current_variables().view().first;
+    short model_view = model->current_variables()->view().first;
     // Use LHSDriver::generate_uniform_samples() between lower/upper bounds
     RealSymMatrix corr; // uncorrelated samples
     if ( samplingVarsMode == ACTIVE_UNIFORM ||
@@ -413,7 +413,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
       // with model using a non-corresponding view (corresponding views
       // handled in first case above)
       size_t start_acv, num_acv, dummy;
-      mode_counts(model->current_variables(), start_acv, num_acv,
+      mode_counts(*model->current_variables(), start_acv, num_acv,
 		  dummy, dummy, dummy, dummy, dummy, dummy);
       if (!num_acv) {
 	Cerr << "Error: no active continuous variables for sampling in "
@@ -451,7 +451,7 @@ get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
   case UNCERTAIN: case STATE: case ALL: {
     // override active model view to sample alternate subset/superset
     BitArray active_vars, active_corr;
-    mode_bits(model->current_variables(), active_vars, active_corr);
+    mode_bits(*model->current_variables(), active_vars, active_corr);
     Pecos::MultivariateDistribution& mv_dist
       = model->multivariate_distribution();
     if (backfillDuplicates)
@@ -509,7 +509,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
   short vars_mode;
   switch (samplingVarsMode) {
   case ACTIVE:
-    switch (vars.view().first) {
+    switch (vars->view().first) {
     case RELAXED_ALL:       case MIXED_ALL:       vars_mode = ALL;        break;
     case RELAXED_DESIGN:    case MIXED_DESIGN:    vars_mode = DESIGN;     break;
     case RELAXED_UNCERTAIN: case MIXED_UNCERTAIN: vars_mode = UNCERTAIN;  break;
@@ -521,7 +521,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     }
     break;
   case ACTIVE_UNIFORM:
-    switch (vars.view().first) {
+    switch (vars->view().first) {
     case RELAXED_ALL:     case MIXED_ALL:    vars_mode = ALL_UNIFORM;     break;
     case RELAXED_DESIGN:  case MIXED_DESIGN:
       vars_mode = DESIGN/*_UNIFORM*/;                                     break;
@@ -544,7 +544,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
   case DESIGN:
     cv_index = div_index = dsv_index = drv_index = 0;
     svd.design_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   //case DESIGN_UNIFORM:
@@ -558,7 +558,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     svd.design_counts(cv_index, div_index, dsv_index, drv_index);
     // aleatory uncertain vars define counts
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   case ALEATORY_UNCERTAIN_UNIFORM:
@@ -566,7 +566,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     svd.design_counts(cv_index, div_index, dsv_index, drv_index);
     // continuous aleatory uncertain vars define counts
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     break;
   case EPISTEMIC_UNCERTAIN:
@@ -576,7 +576,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     cv_index  += num_cv;   div_index += num_div;
     dsv_index += num_dsv;  drv_index += num_drv;
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   case EPISTEMIC_UNCERTAIN_UNIFORM:
@@ -586,29 +586,29 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     cv_index  += num_cv;   div_index += num_div;
     dsv_index += num_dsv;  drv_index += num_drv;
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     break;
   case UNCERTAIN:
     // aleatory
     svd.design_counts(cv_index, div_index, dsv_index, drv_index);
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     // epistemic
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   case UNCERTAIN_UNIFORM:
     // aleatory
     svd.design_counts(cv_index, div_index, dsv_index, drv_index);
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     // epistemic
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     break;
   case STATE:
@@ -620,7 +620,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     cv_index  += num_cv;  div_index += num_div;
     dsv_index += num_dsv; drv_index += num_drv;
     svd.state_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   //case STATE_UNIFORM:
@@ -639,38 +639,38 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
     // design
     cv_index = div_index = dsv_index = drv_index = 0;
     svd.design_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     // aleatory
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     // epistemic
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     // state
     svd.state_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		   dsv_index, num_dsv, drv_index, num_drv, samp_index, model);
     break;
   case ALL_UNIFORM:
     // design
     cv_index = div_index = dsv_index = drv_index = 0;
     svd.design_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     // aleatory
     svd.aleatory_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     // epistemic
     svd.epistemic_uncertain_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     // state
     svd.state_counts(num_cv, num_div, num_dsv, num_drv);
-    sample_to_cv_type(sample_vars, vars, cv_index, num_cv, div_index, num_div,
+    sample_to_cv_type(sample_vars, *vars, cv_index, num_cv, div_index, num_div,
 		      dsv_index, num_dsv, drv_index, num_drv, samp_index);
     break;
   }
@@ -1073,7 +1073,7 @@ compute_statistics(const RealMatrix&     vars_samples,
     adrv_labels = ModelUtils::all_discrete_real_variable_labels(*iteratedModel);
   size_t cv_start, num_cv, div_start, num_div, dsv_start, num_dsv,
     drv_start, num_drv;
-  mode_counts(iteratedModel->current_variables(), cv_start, num_cv,
+  mode_counts(*iteratedModel->current_variables(), cv_start, num_cv,
 	      div_start, num_div, dsv_start, num_dsv, drv_start, num_drv);
   StringMultiArrayConstView
     cv_labels  =
@@ -1942,7 +1942,7 @@ void NonDSampling::print_statistics(std::ostream& s) const
   }
 
   if (!subIteratorFlag) {
-    nonDSampCorr.print_correlations(s, iteratedModel->current_variables().ordered_labels(ACTIVE_VARS), ModelUtils::response_labels(*iteratedModel));
+    nonDSampCorr.print_correlations(s, iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS), ModelUtils::response_labels(*iteratedModel));
   }
 
   if (wilksFlag) {
@@ -1958,7 +1958,7 @@ void NonDSampling::print_statistics(std::ostream& s) const
       Cerr << "Warning: std regression coefficients printing requested in conjunction with epstemic variables" << std::endl;
     }
 
-    nonDSampCorr.print_std_regress_coeffs(s, iteratedModel->current_variables().ordered_labels(ACTIVE_VARS), ModelUtils::response_labels(*iteratedModel));
+    nonDSampCorr.print_std_regress_coeffs(s, iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS), ModelUtils::response_labels(*iteratedModel));
   }
 
   if (toleranceIntervalsFlag) {

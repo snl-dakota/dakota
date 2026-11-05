@@ -126,7 +126,7 @@ void DOTOptimizer::initialize()
   intCntlParmArray[2] = maxIterations; // IPRM(3)=ITMAX, p.3-8 DOT V4.20
   intCntlParmArray[7] = maxIterations; // IPRM(8)=JTMAX, p.3-8 DOT V4.20
 
-  // assign a nondefault constraint tolerance if a valid value has been 
+  // assign a nondefault constraint tolerance if a valid value has been
   // set in dakota.in; otherwise utilize the DOT default.
   if (constraintTol > 0.0) {
     realCntlParmArray[1] = constraintTol;
@@ -147,10 +147,10 @@ void DOTOptimizer::initialize()
   const String& grad_type     = iteratedModel->gradient_type();
   const String& method_src    = iteratedModel->method_source();
   const String& interval_type = iteratedModel->interval_type();
-  if ( grad_type == "analytic" || grad_type == "mixed" || 
+  if ( grad_type == "analytic" || grad_type == "mixed" ||
        ( grad_type == "numerical" && method_src == "dakota" ) )
     // p. 3-12 DOT V4.20: Set IPRM(1)=1 before calling DOT. This invokes
-    // user-supplied gradient mode which DAKOTA uses for analytic, dakota 
+    // user-supplied gradient mode which DAKOTA uses for analytic, dakota
     // numerical, or mixed analytic/dakota numerical gradients.
     intCntlParmArray[0] = 1;
   else if (grad_type == "none") {
@@ -168,7 +168,7 @@ void DOTOptimizer::initialize()
       // so correct for this by sending fdss/2 to DOT
       realCntlParmArray[8] = fd_grad_ss/2; // FDCH
     }
-    else 
+    else
       // DOT's forward differencing uses fdss*X_i as one would expect
       realCntlParmArray[8] = fd_grad_ss;   // FDCH
 
@@ -189,7 +189,7 @@ void DOTOptimizer::allocate_constraints()
   // of 1-sided inequalities to pass to DOT (numDotConstr) as well as the
   // mappings (indices, multipliers, offsets) between the DAKOTA constraints
   // and the DOT constraints.  TO DO: support for automatic constraint scaling.
-  size_t 
+  size_t
     num_nln_ineq = ModelUtils::num_nonlinear_ineq_constraints(*iteratedModel),
     num_nln_eq   = ModelUtils::num_nonlinear_eq_constraints(*iteratedModel),
     num_lin_ineq = ModelUtils::num_linear_ineq_constraints(*iteratedModel),
@@ -275,7 +275,7 @@ void DOTOptimizer::allocate_workspace()
 
   //Cout << "dot510 sizing: realWorkSpaceSize = " << realWorkSpaceSize
   //     << " intWorkSpaceSize = " << intWorkSpaceSize << std::endl;
-  
+
   // Size workspace (and initialize to be a good citizen)
 
   realWorkSpace.assign(realWorkSpaceSize, 0.); // wk[nrwk]
@@ -294,7 +294,7 @@ void DOTOptimizer::check_sub_iterator_conflict()
   // Run-time check since NestedModel::subIterator is constructed in init_comms
   std::shared_ptr<Iterator> sub_iterator;
   sub_iterator = iteratedModel->subordinate_iterator();
-  if (sub_iterator && 
+  if (sub_iterator &&
       ( ( sub_iterator->method_name() >= DOT_BFGS &&
 	  sub_iterator->method_name() <= DOT_SQP ) ||
 	sub_iterator->uses_method() == SUBMETHOD_DOT ) ) //_BFGS,_SQP, ...
@@ -302,7 +302,7 @@ void DOTOptimizer::check_sub_iterator_conflict()
   ModelList& sub_models = iteratedModel->subordinate_models();
   for (auto& sm : sub_models) {
     sub_iterator = sm->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
 	( ( sub_iterator->method_name() >= DOT_BFGS &&
 	    sub_iterator->method_name() <= DOT_SQP ) ||
 	  sub_iterator->uses_method() == SUBMETHOD_DOT ) ) //_BFGS,_SQP, ...
@@ -389,7 +389,7 @@ void DOTOptimizer::core_run()
     if (dotInfo==1 && dotFDSinfo==0) {
       // Initial analysis (once) or line search analyses: evaluate all fns.
       if (speculativeFlag && !vendorNumericalGradFlag) {
-        // Evaluate all function values and gradients (analytic or finite 
+        // Evaluate all function values and gradients (analytic or finite
 	// difference)
         Cout << "\nSpeculative optimization: evaluation augmented "
              << "with speculative gradients.";
@@ -408,7 +408,7 @@ void DOTOptimizer::core_run()
       for (i=0; i<numObjectiveFns; i++)
         activeSet.request_value(dotInfo, i); // objective function(s)
       for (i=0; i<ngt; i++) {
-        // IWK(1->NGT) = intWorkSpace[0->NGT-1] = active constraint #'s 
+        // IWK(1->NGT) = intWorkSpace[0->NGT-1] = active constraint #'s
 	// While DOT returns 1-based constraint id's, work in 0-based id's for
 	// indexing convenience.
         size_t dot_constr = intWorkSpace[i] - 1; // (0-based)
@@ -496,15 +496,15 @@ void DOTOptimizer::core_run()
     Cout << "Iteration terminated: max_function_evaluations limit has been "
          << "met.\n";
 
-  // Set best variables and response for use by strategy level.  If 
-  // dotInfo = 0, then optimization was complete and DOT contains the best 
-  // variables & responses data in the argument list data structures.  If 
+  // Set best variables and response for use by strategy level.  If
+  // dotInfo = 0, then optimization was complete and DOT contains the best
+  // variables & responses data in the argument list data structures.  If
   // dotInfo is not 0, then there was an abort (e.g., maxFunctionEvals) and it
   // is not clear how to return the best solution. For now, return the argument
   // list data (as if dotInfo = 0) which should be the last evaluation (?).
 
   // Set best data using DAKOTA constraint values (not DOT constraints):
-  bestVariablesArray.front().continuous_variables(designVars);
+  bestVariablesArray.front()->continuous_variables(designVars);
   RealVector best_fns(bestResponseArray.front().num_functions());
   if (!localObjectiveRecast) { // else local_objective_recast_retrieve()
                                // is used in Optimizer::post_run()

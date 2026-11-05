@@ -30,43 +30,43 @@ namespace Dakota {
 
 OptDartsOptimizer::OptDartsOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   Optimizer(problem_db, parallel_lib, model, std::shared_ptr<TraitsBase>(new OptDartsTraits()))
-{     
+{
      // load_parameters
      this->load_parameters(*model);
 
      // Set Rnd Seed
      randomSeed = probDescDB.get<int>("method.random_seed");
-          
+
      // Set Max # of BB Evaluations
      //maxBlackBoxEvals = probDescDB.get<size_t>("method.max_function_evaluations");
-          
+
      //maxIterations = probDescDB.get<size_t>("method.max_iterations");
-     if (methodName == GENIE_OPT_DARTS) 
+     if (methodName == GENIE_OPT_DARTS)
        use_DIRECT = false;
-     else 
+     else
        use_DIRECT = true;
 }
 
 OptDartsOptimizer::OptDartsOptimizer(const IRStore& method_store, std::shared_ptr<Model> model, std::shared_ptr<StudyServices> services):
   Optimizer(std::move(services), method_store, model, std::shared_ptr<TraitsBase>(new OptDartsTraits()))
-{     
+{
      // load_parameters
      this->load_parameters(*model);
 
      // Set Rnd Seed
      randomSeed = method_store.get<int>("random_seed");
-          
+
      // Set Max # of BB Evaluations
      //maxBlackBoxEvals = probDescDB.get<size_t>("method.max_function_evaluations");
-          
+
      //maxIterations = probDescDB.get<size_t>("method.max_iterations");
-     if (methodName == GENIE_OPT_DARTS) 
+     if (methodName == GENIE_OPT_DARTS)
        use_DIRECT = false;
-     else 
+     else
        use_DIRECT = true;
 }
 
-OptDartsOptimizer::OptDartsOptimizer(std::shared_ptr<Model> model): 
+OptDartsOptimizer::OptDartsOptimizer(std::shared_ptr<Model> model):
   Optimizer(GENIE_OPT_DARTS, model, std::shared_ptr<TraitsBase>(new OptDartsTraits()))
 {
      // load_parameters
@@ -76,54 +76,54 @@ OptDartsOptimizer::OptDartsOptimizer(std::shared_ptr<Model> model):
 
 void OptDartsOptimizer::core_run()
 {
-    
+
     Cout << "I am now computing best values! " << '\n';
-    
+
     size_t num_dim = numTotalVars;
-    
+
     size_t budget = maxFunctionEvals;//maxBlackBoxEvals;
-    
+
     double* xmin = new double[num_dim];
     double* xmax = new double[num_dim];
-    
+
     const RealVector&  lower_bounds = ModelUtils::continuous_lower_bounds(*iteratedModel);
     const RealVector&  upper_bounds = ModelUtils::continuous_upper_bounds(*iteratedModel);
-    
+
     // default domain is for the Herbie Function
     for (size_t idim = 0; idim < num_dim; idim++)
     {
         xmin[idim] = lower_bounds[idim];
         xmax[idim] = upper_bounds[idim];
     }
-    
+
     // to be deleted
     double TOL = 1E-6;
     size_t problem_index = 2;
     //bool use_DIRECT = false;
-    Cout << "use_DIRECT " << use_DIRECT << '\n'; 
+    Cout << "use_DIRECT " << use_DIRECT << '\n';
     double fw_MC = 1E6;
     double fb_MC = -1E6;
-    
+
     opt_darts_execute(num_dim, budget, xmin, xmax, TOL, problem_index, fw_MC, fb_MC);
-    
+
     delete[] xmin;
     delete[] xmax;
-    
-    
+
+
     //at the end, you need to return the best variables and corresponding responses
     //see NOMADOptimizer as an example
     // for example,
     Cout << " value of global minima =  " << _fb << '\n';
     Cout << " location of global minima: " << '\n';
-    
+
     RealVector contVars(numContinuousVars);
     for(size_t idim = 0; idim < _num_dim; idim++)
     {
         contVars[idim] = _x[_ib][idim]; // contVars was not declared in this scope
         Cout << _x[_ib][idim] << "," << '\n';
     }
-    bestVariablesArray.front().continuous_variables(contVars);
-    
+    bestVariablesArray.front()->continuous_variables(contVars);
+
     // at the end, need to return the bestResponseArray with the best
     // function values; unless DB lookup is needed
     if (!localObjectiveRecast) {
@@ -132,7 +132,7 @@ void OptDartsOptimizer::core_run()
       bestResponseArray.front().function_values(best_fns);
     }
     Cout << "In body of core_run\n";
-    
+
     opt_darts_terminate();
 }
 
@@ -141,13 +141,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
 {
      numTotalVars = numContinuousVars +
                     numDiscreteIntVars + numDiscreteRealVars;
-    
+
      // Define Input Types and Bounds
-     
+
      //NOMAD::Point _initial_point (numTotalVars);
      //NOMAD::Point _upper_bound (numTotalVars);
      //NOMAD::Point _lower_bound (numTotalVars);
-     
+
      const RealVector& initial_point_cont = ModelUtils::continuous_variables(model);
      const RealVector& lower_bound_cont = ModelUtils::continuous_lower_bounds(model);
      const RealVector& upper_bound_cont = ModelUtils::continuous_upper_bounds(model);
@@ -178,24 +178,24 @@ void OptDartsOptimizer::load_parameters(Model &model)
        = ModelUtils::nonlinear_eq_constraint_targets(*iteratedModel);
 
 }
-    
+
     double OptDartsOptimizer::opt_darts_f()
     {
 
         RealVector newX(_num_dim);
         for (size_t idim = 0; idim < _num_dim; idim++) newX[idim] = _dart[idim];
-        
+
         ModelUtils::continuous_variables(*iteratedModel, newX);
         iteratedModel->evaluate();
-        
-        
+
+
         double fval = 0.0;
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
             double f = iteratedModel->current_response().function_value(resp_fn_count);
             fval += f;
         }
-        
+
         return fval;
 
 
@@ -256,12 +256,12 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 double gi;
                 double xi = _dart[idim];
                 double ai = _alpha_Deceptive[idim];
-                
+
                 if      (xi < 0.8 * ai)           gi = -xi / ai + 0.8;
                 else if (xi < ai)                 gi = 5 * xi / ai - 4.0;
                 else if (xi < (1 + 4 * ai) / 5)   gi = 5 * (xi - ai) / (ai - 1.0);
                 else                              gi = (xi - 1) / (1 - ai);
-                
+
                 sum+= gi;
             }
             sum /= _num_dim;
@@ -304,21 +304,21 @@ void OptDartsOptimizer::load_parameters(Model &model)
         return 0.0;
     }
 
-    
-    
+
+
     void OptDartsOptimizer::opt_darts_execute(size_t num_dim, size_t budget, double* xmin, double* xmax, double TOL, size_t problem_index, double fw_MC, double fb_MC)
     {
         initiate_random_generator(randomSeed);
-        
+
         _num_dim = num_dim;
         _budget = budget;
         _problem_index = problem_index;
         _use_opt_darts = !use_DIRECT;
-        
+
         _estimate_K = false;
-        
+
         opt_darts_initiate(xmin, xmax);
-        
+
         if (problem_index == 0 || problem_index == 1 || problem_index == 6 || problem_index == 7)
         {
             for (size_t idim = 0; idim < _num_dim; idim++)
@@ -332,19 +332,19 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
             fb_MC = opt_darts_f();
         }
-        
+
         _fb_MC = fb_MC; _fw_MC = fw_MC;
-        
+
         double err;
         size_t count(0);
         while (_num_samples < _budget)
         {
             //err = fabs(_fb[0] - _fb_MC) / fabs(_fw_MC - _fb_MC);
             //if ( err < TOL) break;
-            
+
             // pick candidate
             size_t icandidate = opt_darts_pick_candidate(0);
-            
+
             count++;
             if (count == 100)
             {
@@ -360,53 +360,53 @@ void OptDartsOptimizer::load_parameters(Model &model)
                  */
                 count  = 0;
             }
-            
+
             if (icandidate == _budget)
             {
                 std::cout<< "No candidate is found .. quitting!" << std::endl;
                 break;
             }
-            
-            
+
+
             if (use_DIRECT)
             {
                 DIRECT_sample_from_candidate_neighborhood(icandidate);
                 continue;
             }
-            
+
             // sample from candidate neighborhood (Opt-dart)
             opt_darts_sample_from_candidate_neighborhood(icandidate, 0);
-            
+
         }
-        
+
         std::cout<< "Method has converged after " << _num_samples << " function evaluations" << std::endl;
         //std::cout<< "worst value (MC) = " << std::setprecision(10) << _fw_MC << std::endl;
         //std::cout<< "best value (MC) = " << std::setprecision(10) << _fb_MC << std::endl;
         std::cout<< "best value = " << _fb << std::endl;
         //std::cout<< "error = " << err << std::endl;
-        
+
         if (_problem_index == 4)
         {
             std::cout << "Deceptive alpha parameters: \n" << _alpha_Deceptive[0];
             for (size_t idim = 1; idim < _num_dim; idim++) std::cout << " , \n" << _alpha_Deceptive[idim];
         }
-        
-        if (_num_dim == 2) 
+
+        if (_num_dim == 2)
         {
             std::cout << "... plotting samples" << std::endl;
             opt_darts_plot_discs_2d(_num_samples);
         }
-        
-        
+
+
 
     }
-    
+
     void OptDartsOptimizer::opt_darts_initiate(double* xmin, double* xmax)
     {
-        
+
         _alpha_Deceptive = new double [_num_dim];
         for (size_t idim = 0; idim < _num_dim; idim++) _alpha_Deceptive[idim] = 0.699719487; //0.5 + 0.2 * generate_a_random_number();
-        
+
         _st = new double[_num_dim];
         _end = new double[_num_dim];
         _qH = new double[_num_dim];
@@ -414,13 +414,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
         _tmp_neighbors = new size_t[_budget];
         _ext_neighbors = new size_t[_budget];
         _tmp_point = new double[_num_dim];
-        
-        
+
+
         _epsilon = 0.001;
         _corner_index = 0;
         _num_corners = 0;
         _corners = new size_t[_budget];
-        
+
         _num_samples = 0;
         _xmin = new double[_num_dim];
         _xmax = new double[_num_dim];
@@ -431,7 +431,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         _K = new double*[_budget];
         _h = new double[_budget];
         _r = new double[_budget];
-        
+
         _xm = new double*[_budget];
         _xp = new double*[_budget];
         _neighbors = new size_t*[_budget];
@@ -443,12 +443,12 @@ void OptDartsOptimizer::load_parameters(Model &model)
             _K[i] = 0;
             _h[i] = 0.0;
             _r[i] = 0.0;
-            
+
             _xm[i] = new double[_num_dim];
             _xp[i] = new double[_num_dim];
             _neighbors[i] = 0;
         }
-        
+
         _diag = 0.0;
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -456,7 +456,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
             _diag += dx * dx;
         }
         _diag = sqrt(_diag);
-        
+
         // initiate sampling with a point in the domain
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -472,32 +472,32 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
             _dart[idim] = xmin[idim] + u * (xmax[idim] - xmin[idim]);
         }
-        
+
         _num_ext_neighbors = 0;
-        
+
         // Add first point
         opt_darts_add_dart();
         // update K and h based on Vornoi cells
         opt_darts_update_K_h_approximate_Voronoi(0);
     }
-    
+
     size_t OptDartsOptimizer::opt_darts_pick_candidate(size_t ifunc)
     {
-        
+
         if (_corner_index < _num_corners)
         {
             size_t cand = _corners[_corner_index];
             _corner_index++;
             return cand;
         }
-        
+
         // retrieve corners of convex hull
         _num_corners = 0;
         double ho = 0.0;
         double fo = _fb - _epsilon * fabs(_fb);
-        
+
         double dh(1E-10);
-        
+
         while (true)
         {
             double min_slope(DBL_MAX); size_t next_corner(_budget);
@@ -507,9 +507,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 double h = _h[isample];
                 if (h < ho + dh) continue;
                 double f = _f[isample][ifunc];
-                
+
                 size_t num_neighbors(_neighbors[isample][0]);
-                
+
                 if (_estimate_K && num_neighbors > 2 * _num_dim)
                 {
                     double hK = (f - _fb);
@@ -521,7 +521,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
                         if (u > 0.001) continue;
                     }
                 }
-                
+
                 double slope = (f - fo) / (h - ho);
                 if (slope < min_slope)
                 {
@@ -532,27 +532,27 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 }
             }
             if (!found) break;
-            
+
             _corners[_num_corners] = next_corner;
             _num_corners++;
             ho = hnext;
             fo = fnext;
         }
         if (_num_corners == 0) return _budget;
-        
-        
-        
+
+
+
         /*
          int bug(0);
          opt_darts_plot_hull_2d(_corners[0], 0);
          opt_darts_plot_discs_2d(_corners[0]);
          bug++;
          */
-        
+
         _corner_index = 1;
         return _corners[0];
     }
-    
+
     void OptDartsOptimizer::retrieve_extended_neighbors(size_t icandidate)
     {
         _num_ext_neighbors = 2;
@@ -562,13 +562,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
         for (size_t i = 1; i <= num_neighbors; i++)
         {
             size_t isample = _neighbors[icandidate][i];
-            
+
             size_t n = _neighbors[isample][0];
             for (size_t j = 0; j <= n; j++)
             {
                 size_t jsample =  _neighbors[isample][j];
                 if (j == 0) jsample = isample;
-                
+
                 bool found(false);
                 for (size_t k = 0; k < _num_ext_neighbors; k++)
                 {
@@ -586,21 +586,21 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
         }
     }
-    
+
     void OptDartsOptimizer::opt_darts_sample_from_candidate_neighborhood(size_t icandidate, size_t ifunc)
     {
-        
+
         // simply add furthest witness
         for (size_t idim = 0; idim < _num_dim; idim++) _dart[idim] =  _xc[icandidate][idim];
-		
+
         opt_darts_add_dart();
-        
+
         retrieve_extended_neighbors(icandidate);
-        
+
         opt_darts_update_K_h_approximate_Voronoi(_num_samples - 1);
-		
+
         opt_darts_update_K_h_approximate_Voronoi(icandidate);
-        
+
         size_t num_neighbors = _neighbors[_num_samples - 1][0];
         for (size_t i = 1; i <= num_neighbors; i++)
         {
@@ -609,7 +609,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
             opt_darts_update_K_h_approximate_Voronoi(isample);
         }
     }
-    
+
     void OptDartsOptimizer::DIRECT_sample_from_candidate_neighborhood(size_t icandidate)
     {
         double dx_max(0.0); size_t dir(0);
@@ -622,7 +622,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 dir = idim;
             }
         }
-        
+
         // add two samples in the direction of dir
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -633,7 +633,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         _dart[dir] -= dx_max / 3.0;
         _xp[_num_samples][dir] = _xm[_num_samples][dir] + dx_max / 3.0;
         _xm[icandidate][dir] = _xp[_num_samples][dir];
-        
+
         // update h and r for icandidate
         double diag(0.0), min_dx(DBL_MAX);
         for (size_t idim = 0; idim < _num_dim; idim++)
@@ -644,7 +644,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         }
         _r[icandidate] = 0.5 * min_dx;
         _h[icandidate] = 0.5 * sqrt(diag);
-        
+
         diag = 0.0; min_dx = DBL_MAX;
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -654,11 +654,11 @@ void OptDartsOptimizer::load_parameters(Model &model)
         }
         _r[_num_samples] = 0.5 * min_dx;
         _h[_num_samples] = 0.5 * sqrt(diag);
-        
+
         opt_darts_add_dart();
-        
+
         if (_num_samples == _budget) return;
-        
+
         // add two samples in the direction of dir
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -669,7 +669,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         _dart[dir] += dx_max / 3.0;
         _xm[_num_samples][dir] = _xp[_num_samples][dir] - dx_max / 3.0;
         _xp[icandidate][dir] = _xm[_num_samples][dir];
-        
+
         // update h and r for icandidate
         diag = 0.0; min_dx = DBL_MAX;
         for (size_t idim = 0; idim < _num_dim; idim++)
@@ -680,7 +680,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         }
         _r[icandidate] = 0.5 * min_dx;
         _h[icandidate] = 0.5 * sqrt(diag);
-        
+
         diag = 0.0; min_dx = DBL_MAX;
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
@@ -690,89 +690,89 @@ void OptDartsOptimizer::load_parameters(Model &model)
         }
         _r[_num_samples] = 0.5 * min_dx;
         _h[_num_samples] = 0.5 * sqrt(diag);
-        
+
         opt_darts_add_dart();
     }
-    
+
     void OptDartsOptimizer::opt_darts_add_dart()
     {
         // add new sample
         _x[_num_samples] = new double[_num_dim];
         _xc[_num_samples] = new double[_num_dim];
         for (size_t idim = 0; idim < _num_dim; idim++) _x[_num_samples][idim] = _dart[idim];
-        
+
         // evaluate function at sample
-        
+
         _fval = opt_darts_f();
-        
-        
+
+
         if (_num_samples == 0 || _fval < _fb)
         {
             _fb = _fval;
             _ib = _num_samples;
-                
-            
+
+
         }
         if (_num_samples == 0 || _fval > _fw) _fw = _fval;
-                
+
         _f[_num_samples] = new double[numFunctions];
         _K[_num_samples] = new double[numFunctions];
         _neighbors[_num_samples] = new size_t[1];
         _neighbors[_num_samples][0] = 0;
         _K[_num_samples][0] = 0.0001;
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
             _f[_num_samples][resp_fn_count] = iteratedModel->current_response().function_value(resp_fn_count);
         }
 
         _num_samples++;
-        
+
     }
-    
+
     void OptDartsOptimizer::opt_darts_update_K_h_approximate_Voronoi(size_t isample)
     {
-        
+
         for (size_t ifunc = 0; ifunc < numFunctions; ifunc++) _K[isample][ifunc] = 0.0;
-        
+
         _h[isample] = 0.0; _r[isample] = _diag;
-        
+
         size_t num_neighbors = 0;
         for (size_t j = 0; j < _num_ext_neighbors; j++)
         {
             size_t jsample = _ext_neighbors[j];
             if (jsample == isample) continue;
-            
+
             // retrieve mid-point
             for (size_t idim = 0; idim < _num_dim; idim++) _end[idim] = 0.5 * (_x[isample][idim] + _x[jsample][idim]);
-            
+
             // retrieve closest sample point to mid point
             double dmin(_diag * _diag); double dst_j(0.0);
             for (size_t k = 0; k < _num_ext_neighbors; k++)
             {
                 size_t ksample(_ext_neighbors[k]);
-                
+
                 double dst(0.0);
                 for (size_t idim = 0; idim < _num_dim; idim++)
                 {
                     double dx = _end[idim] - _x[ksample][idim];
                     dst += dx * dx;
                 }
-                
+
                 if (dst < dmin) dmin = dst;
-                
+
                 if (ksample == jsample) dst_j = dst;
             }
-            
+
             if (fabs(dmin - dst_j) < 1E-10)
             {
                 dmin = sqrt(dmin);
                 if (_r[isample] > dmin) _r[isample] = dmin; // update r
-                
+
                 // Add jsample to neighbors of isample
                 _tmp_neighbors[num_neighbors] = jsample;
                 num_neighbors++;
-                
+
                 if (_estimate_K)
                 {
                     double dst(0.0);
@@ -793,23 +793,23 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 }
             }
         }
-        
+
         for (size_t idim = 0; idim < _num_dim; idim++) _st[idim] = _x[isample][idim];
-        
+
         // throw a line dart from isample
         size_t num_successive_misses(0), max_sucessive_misses(200);
         double min_spoke_length_sq(_diag);
         while(true)
         {
             sample_uniformly_from_unit_sphere_surface(_end, _num_dim);
-            
+
             // scale line spoke to extend outside bounding box
             for (size_t idim = 0; idim < _num_dim; idim++)
             {
                 _end[idim] *= _diag;
                 _end[idim] += _st[idim];
             }
-            
+
             // trim line spoke with domain boundaries
             double t_end(1.0);
             for (size_t idim = 0; idim < _num_dim; idim++)
@@ -826,14 +826,14 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 }
             }
             for (size_t idim = 0; idim < _num_dim; idim++) _end[idim] = _st[idim] + t_end * (_end[idim] - _st[idim]);
-            
+
             bool boundary(true);
             size_t ineighbor(isample);
             for (size_t j = 0; j < _num_ext_neighbors; j++)
             {
                 size_t jsample= _ext_neighbors[j];
                 if (jsample == isample) continue;
-                
+
                 // trim line spoke via hyperplane between
                 double norm(0.0);
                 for (size_t idim = 0; idim < _num_dim; idim++)
@@ -844,14 +844,14 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 }
                 norm = 1.0 / sqrt(norm);
                 for (size_t idim = 0; idim < _num_dim; idim++) _nH[idim] *= norm;
-                
+
                 if (trim_line_using_Hyperplane(_num_dim, _st, _end, _qH, _nH))
                 {
                     ineighbor = jsample;
                     boundary = false;
                 }
             }
-            
+
             // isample and ineighbor are neighbors
             bool new_neighbor(true);
             for (size_t i = 0; i < num_neighbors; i++)
@@ -862,7 +862,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
                     break;
                 }
             }
-            
+
             // lenght of spoke
             double h(0.0);
             for (size_t idim = 0; idim < _num_dim; idim++)
@@ -877,13 +877,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 _h[isample] = h;
                 for (size_t idim = 0; idim < _num_dim; idim++) _xc[isample][idim] = _end[idim];
             }
-            
+
             if (new_neighbor && isample != ineighbor)
             {
                 _tmp_neighbors[num_neighbors] = ineighbor;
                 num_neighbors++;
                 num_successive_misses = 0;
-                
+
                 if (_estimate_K)
                 {
                     double dst(0.0);
@@ -893,7 +893,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
                         dst += dx * dx;
                     }
                     dst = sqrt(dst);
-                    
+
                     for (size_t ifunc = 0; ifunc < numFunctions; ifunc++)
                     {
                         double fo = _f[isample][ifunc];
@@ -905,10 +905,10 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 }
             }
             else num_successive_misses++;
-            
+
             if (num_successive_misses >= max_sucessive_misses) break;
         }
-        
+
         if (_neighbors[isample] != 0) delete[] _neighbors[isample];
         _neighbors[isample] = new size_t[num_neighbors + 1];
         _neighbors[isample][0] = num_neighbors;
@@ -938,13 +938,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
         }
     }
-    
-    
+
+
     void OptDartsOptimizer::opt_darts_terminate()
     {
-        
+
         delete[] _alpha_Deceptive;
-        
+
         delete[] _st;
         delete[] _end;
         delete[] _tmp_point;
@@ -952,10 +952,10 @@ void OptDartsOptimizer::load_parameters(Model &model)
         delete[] _nH;
         delete[] _tmp_neighbors;
         delete[] _ext_neighbors;
-        
+
         _num_corners = 0;
-        
-        
+
+
         delete[] _xmin;
         delete[] _xmax;
         delete[] _dart;
@@ -964,22 +964,22 @@ void OptDartsOptimizer::load_parameters(Model &model)
             delete[] _x[isample];
             delete[] _f[isample];
             delete[] _K[isample];
-            
+
             delete[] _xm[isample];
             delete[] _xp[isample];
-            
+
             if (_neighbors[isample] != 0) delete[] _neighbors[isample];
         }
         delete[] _xm;
         delete[] _xp;
-        
+
         delete[] _K;
         delete[] _h;
         delete[] _r;
         delete[] _neighbors;
     }
-    
-    
+
+
     void OptDartsOptimizer::opt_darts_plot_discs_2d(size_t icandidate)
     {
         size_t iflat = _num_samples;
@@ -989,16 +989,16 @@ void OptDartsOptimizer::load_parameters(Model &model)
         std::fstream file(ss.str().c_str(), std::ios::out);
         file << "%!PS-Adobe-3.0" << std::endl;
         file << "72 72 scale     % one unit = one inch" << std::endl;
-        
+
         double Lx(_xmax[0] - _xmin[0]);
         double Ly(_xmax[1] - _xmin[0]);
-        
+
         double scale_x, scale_y, scale;
         double shift_x, shift_y;
-        
+
         scale_x = 6.5 / Lx;
         scale_y = 9.0 / Ly;
-        
+
         if (scale_x < scale_y)
         {
             scale = scale_x;
@@ -1012,8 +1012,8 @@ void OptDartsOptimizer::load_parameters(Model &model)
             shift_y = 1.0 - _xmin[1] * scale;
         }
         file << shift_x << " " << shift_y << " translate" << std::endl;
-        
-        
+
+
         file << "/redseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1025,7 +1025,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1037,8 +1037,8 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/blueseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1050,7 +1050,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackseg      % stack: x1 y1 x2 y2" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1062,7 +1062,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackquad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1076,14 +1076,14 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/circ    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " 0.002 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1095,7 +1095,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/redfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1107,7 +1107,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bluefcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1119,7 +1119,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1131,7 +1131,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bgreenfcirc    % stack: x y r" << std::endl;
         file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
@@ -1143,7 +1143,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_white      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1155,7 +1155,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 1.0 setgray fill" << std::endl;
         file << " grestore" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_bold      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1166,7 +1166,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
         file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
@@ -1177,7 +1177,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         // plot filled circles
         for (size_t index = 0; index < _num_samples; index++)
         {
@@ -1185,20 +1185,20 @@ void OptDartsOptimizer::load_parameters(Model &model)
             file << _x[index][0] * scale << "  " << _x[index][1] * scale << "  " << _r[index] * scale << "  ";
             file << "greenfcirc"     << std::endl; // non-active disk
         }
-        
+
         if (icandidate < _num_samples)
         {
             file << _x[icandidate][0] * scale << "  " << _x[icandidate][1] * scale << "  " << _r[icandidate] * scale << "  ";
             file << "redfcirc"     << std::endl; // active disk
         }
-        
+
         // plot discs boundaries
         for (size_t index = 0; index < _num_samples; index++)
         {
             // filled discs
             file << _x[index][0] * scale << "  " << _x[index][1] * scale << "  " << _r[index] * scale << "  ";
             file << "circ"     << std::endl;
-            
+
             /*
              // K circles
              double h = (_f[index][0] - _fb[0]) / _K[index][0];
@@ -1209,25 +1209,25 @@ void OptDartsOptimizer::load_parameters(Model &model)
              }
              */
         }
-        
+
         for (size_t index = 0; index < _num_samples; index++)
         {
             // plot vertex
             file << _x[index][0] * scale << "  " << _x[index][1] * scale << "  " << _r[index] * 0.05 * scale << "  ";
             file << "blackfcirc"     << std::endl;
         }
-        
+
         file << _x[_ib][0] * scale << "  " << _x[_ib][1] * scale << "  " << 0.02 * scale << "  ";
         file << "bluefcirc"     << std::endl; // best answer
-        
-        
+
+
         double* st = new double[2];
         double* end = new double[2];
         double* nH = new double[2];
         double* qH = new double[2];
         for (size_t index = 0; index < _num_samples; index++)
         {
-            
+
             if (_neighbors[index] == 0)
             {
                 // plot boxes
@@ -1238,27 +1238,27 @@ void OptDartsOptimizer::load_parameters(Model &model)
                 file << "quad"      << std::endl;
                 continue;
             }
-            
+
             // plot Vornoi Diagram
             size_t num_neighbors(_neighbors[index][0]);
             for (size_t i = 1; i <= num_neighbors; i++)
             {
                 if (_neighbors[index][i] == index) continue;
                 size_t i_index = _neighbors[index][i];
-                
+
                 double xm = 0.5 * (_x[index][0] + _x[i_index][0]);
                 double ym = 0.5 * (_x[index][1] + _x[i_index][1]);
-                
+
                 double dy = _x[i_index][0] - _x[index][0];
                 double dx = -(_x[i_index][1] - _x[index][1]);
                 double dl = sqrt(dx * dx + dy * dy);
                 dx /= dl; dy /= dl;
-                
+
                 st[0] = xm + _diag * dx; st[1] = ym + _diag * dy;
                 end[0] = xm - _diag * dx; end[1] = ym - _diag * dy;
-                
+
                 //file << st[0] * scale << "  " << st[1] * scale << "  " << end[0] * scale << "  " << end[1] * scale << " blackseg" << std::endl;
-                
+
                 for (size_t j = 1; j <= num_neighbors; j++)
                 {
                     if (_neighbors[index][j] == index) continue;
@@ -1267,7 +1267,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
                     qH[1] = 0.5 * (_x[index][1] + _x[j_index][1]);
                     nH[0] = _x[j_index][0] - _x[index][0];
                     nH[1] = _x[j_index][1] - _x[index][1];
-                    
+
                     trim_line_using_Hyperplane(2, st, end, qH, nH);
                 }
                 file << st[0] * scale << "  " << st[1] * scale << "  " << end[0] * scale << "  " << end[1] * scale << " blackseg" << std::endl;
@@ -1277,17 +1277,17 @@ void OptDartsOptimizer::load_parameters(Model &model)
         delete[] end;
         delete[] qH;
         delete[] nH;
-        
+
         // dart
         if (false)
         {
             file << _dart[0] * scale << "  " << _dart[1] * scale << "  " << 0.02 * scale << "  ";
             file << "blackfcirc"     << std::endl;
         }
-        
+
         double DX = _xmax[0] - _xmin[0];
         double DY = _xmax[1] - _xmin[1];
-        
+
         if (true)
         {
             // plot domain boundaries
@@ -1296,37 +1296,37 @@ void OptDartsOptimizer::load_parameters(Model &model)
             file << (_xmax[0] + DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";
             file << (_xmin[0] - DX) * scale << "  "  << (_xmin[1] - DY) * scale << "  ";
             file << "quad_white"      << std::endl;
-            
+
             file << (_xmin[0] - DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";
             file << (_xmax[0] + DX) * scale << "  "  <<  _xmax[1]        * scale << "  ";
             file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file << "quad_white"      << std::endl;
-            
+
             file <<  _xmax[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
             file << (_xmax[0] + DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
             file << (_xmax[0] + DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file <<  _xmax[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file << "quad_white"      << std::endl;
-            
+
             file << (_xmin[0] - DX) * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
             file <<  _xmin[0]       * scale << "  "  <<  (_xmin[1] - DY) * scale << "  ";
             file <<  _xmin[0]       * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file << (_xmin[0] - DX) * scale << "  "  <<  (_xmax[1] + DY) * scale << "  ";
             file << "quad_white"      << std::endl;
         }
-        
+
         // plot domain boundaries
         file << _xmin[0] * scale << "  " << _xmin[1] * scale << "  ";
         file << _xmax[0] * scale << "  " << _xmin[1] * scale << "  ";
         file << _xmax[0] * scale << "  " << _xmax[1] * scale << "  ";
         file << _xmin[0] * scale << "  " << _xmax[1] * scale << "  ";
         file << "quad_bold"      << std::endl;
-        
+
         file << "showpage" << std::endl;
-        
+
     }
-    
+
     void OptDartsOptimizer::opt_darts_plot_hull_2d(size_t icandidate, size_t ifunc)
     {
         std::stringstream ss;
@@ -1334,8 +1334,8 @@ void OptDartsOptimizer::load_parameters(Model &model)
         std::fstream file(ss.str().c_str(), std::ios::out);
         file << "%!PS-Adobe-3.0" << std::endl;
         file << "72 72 scale     % one unit = one inch" << std::endl;
-        
-        
+
+
         double xmin(0.0), xmax(_h[0]);
         double ymin(_f[0][ifunc]), ymax(_f[0][ifunc]);
         for (size_t index = 0; index < _num_samples; index++)
@@ -1344,35 +1344,35 @@ void OptDartsOptimizer::load_parameters(Model &model)
             if (_f[index][ifunc] > ymax) ymax = _f[index][ifunc];
             if (_f[index][ifunc] < ymin) ymin = _f[index][ifunc];
         }
-        
+
         double Lx(xmax - xmin);
         double Ly(ymax - ymin);
-        
+
         double scale_x, scale_y, scale;
         double shift_x, shift_y;
-        
+
         scale_x = 6.5 / Lx;
         scale_y = 9.0 / Ly;
-        
+
         if (scale_x < scale_y)
         {
             scale = scale_x;
             shift_x = 1.0 - xmin * scale;
             shift_y = 0.5 * (11.0 - Ly * scale) - ymin * scale;
         }
-        else 
-        {    
-            scale = scale_y;        
+        else
+        {
+            scale = scale_y;
             shift_x = 0.5 * (8.5 - Lx * scale) - xmin * scale;
             shift_y = 1.0 - ymin * scale;
-        }    
+        }
         shift_x = 1.0 - xmin * scale_x;
         shift_y = 1.0 - ymin * scale_y;
         file << shift_x << " " << shift_y << " translate" << std::endl;
-        
-        
+
+
         file << "/redseg      % stack: x1 y1 x2 y2" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " closepath" << std::endl;
@@ -1382,9 +1382,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenseg      % stack: x1 y1 x2 y2" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " closepath" << std::endl;
@@ -1394,10 +1394,10 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
-        
+
+
         file << "/blueseg      % stack: x1 y1 x2 y2" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " closepath" << std::endl;
@@ -1407,9 +1407,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackseg_bold      % stack: x1 y1 x2 y2" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " closepath" << std::endl;
@@ -1419,9 +1419,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackseg      % stack: x1 y1 x2 y2" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " closepath" << std::endl;
@@ -1431,9 +1431,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackquad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " lineto" << std::endl;
@@ -1445,16 +1445,16 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.02 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/circ    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " 0.002 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/blackfcirc    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 0 0 0 setrgbcolor" << std::endl;
@@ -1464,9 +1464,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/redfcirc    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 1 0 0 setrgbcolor" << std::endl;
@@ -1476,9 +1476,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bluefcirc    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 0 0 1 setrgbcolor" << std::endl;
@@ -1488,9 +1488,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/greenfcirc    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 0 1 0 setrgbcolor" << std::endl;
@@ -1500,9 +1500,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/bgreenfcirc    % stack: x y r" << std::endl;
-        file << "{0 360 arc" << std::endl; 
+        file << "{0 360 arc" << std::endl;
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 0 1 1 setrgbcolor" << std::endl;
@@ -1512,9 +1512,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_white      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " lineto" << std::endl;
@@ -1522,11 +1522,11 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " closepath" << std::endl;
         file << " gsave" << std::endl;
         file << " 1.0 setgray fill" << std::endl;
-        file << " grestore" << std::endl;   
+        file << " grestore" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad_bold      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " lineto" << std::endl;
@@ -1535,9 +1535,9 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.01 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         file << "/quad      % stack: x1 y1 x2 y2 x3 y3 x4 y4" << std::endl;
-        file << "{newpath" << std::endl; 
+        file << "{newpath" << std::endl;
         file << " moveto" << std::endl;
         file << " lineto" << std::endl;
         file << " lineto" << std::endl;
@@ -1546,7 +1546,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
         file << " 0.0 setlinewidth" << std::endl;
         file << " stroke" << std::endl;
         file << "} def" << std::endl;
-        
+
         if (false)
         {
             // plot axis
@@ -1555,16 +1555,16 @@ void OptDartsOptimizer::load_parameters(Model &model)
             file << xmin * scale << "  " << ymin * scale << "  " << xmin * scale << "  " << ymax * scale << " blackseg_bold" << std::endl;
             file << xmax * scale << "  " << ymin * scale << "  " << xmax * scale << "  " << ymax * scale << " blackseg_bold" << std::endl;
         }
-        
+
         // plot small filled circles
         for (size_t index = 0; index < _num_samples; index++)
-        {		
+        {
             // filled discs
             file << _h[index] * scale_x << "  " << _f[index][ifunc] * scale_y << "  " << 0.2 * scale << "  ";
-            file << "greenfcirc"     << std::endl; // non-active disk		
+            file << "greenfcirc"     << std::endl; // non-active disk
         }
-        
-        double ho = 0.0; 
+
+        double ho = 0.0;
         double fo = _fb - _epsilon * fabs(_fb);
         for (size_t icorner = 0; icorner < _num_corners; icorner++)
         {
@@ -1573,43 +1573,43 @@ void OptDartsOptimizer::load_parameters(Model &model)
             double fn = _f[corner_index][ifunc];
             file << hn * scale_x << "  " << fn * scale_y << "  " << 0.2 * scale << "  ";
             file << "bluefcirc"     << std::endl; // non-active disk
-            
+
             file << ho * scale_x << "  " << fo * scale_y << "  " << hn * scale_x << "  " << fn * scale_y << " blackseg" << std::endl;
-            
+
             ho = hn; fo = fn;
         }
-        
+
         // candidate disc
         file << _h[icandidate] * scale_x << "  " << _f[icandidate][ifunc] * scale_y << "  " << 0.2 * scale << "  ";
         file << "redfcirc"     << std::endl; // non-active disk
-        
+
         file << "showpage" << std::endl;
-        
+
     }
 
-    
+
     /////////////////////////////////////////////////////////////////////
     // Random Methods
     /////////////////////////////////////////////////////////////////////
-    
+
     void OptDartsOptimizer::initiate_random_generator(unsigned long x)
     {
         //assert(sizeof (double) >= 54) ;
-        
+
         cc = 1.0 / 9007199254740992.0; // inverse of 2^53rd power
         size_t i;
         size_t qlen = indx = sizeof Q / sizeof Q[0];
         for (i = 0; i < qlen; i++) Q[i] = 0;
-        
+
         double c = 0.0, zc = 0.0,	/* current CSWB and SWB `borrow` */
         zx = 5212886298506819.0 / 9007199254740992.0,	/* SWB seed1 */
         zy = 2020898595989513.0 / 9007199254740992.0;	/* SWB seed2 */
-        
+
         size_t j;
         double s, t;	 /* Choose 32 bits for x, 32 for y */
         if (x == 0) x = 123456789; /* default seeds */
         unsigned long y = 362436069; /* default seeds */
-        
+
         /* Next, seed each Q[i], one bit at a time, */
         for (i = 0; i < qlen; i++)
         { /* using 9th bit from Cong+Xorshift */
@@ -1627,7 +1627,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
             Q[i] = s;
         } /* end i seed loop, Now generate 10^9 dUNI's: */
     }
-    
+
     double OptDartsOptimizer::generate_a_random_number()
     {
         /* Takes 14 nanosecs, Intel Q6600,2.40GHz */
@@ -1646,7 +1646,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
             zy = t;
             zc = 0.0;
         }
-        
+
         /* Then get t as the next lag-1220 CSWB value */
         if (indx < 1220)
             t = Q[indx++];
@@ -1671,8 +1671,8 @@ void OptDartsOptimizer::load_parameters(Model &model)
             indx = 1;
             t = Q[0]; /* set indx, exit 'else' with t=Q[0] */
         } /* end else segment; return t-zy mod 1 */
-        
-        return ((t < zy) ? 1.0 + (t - zy) : t - zy);	
+
+        return ((t < zy) ? 1.0 + (t - zy) : t - zy);
     }
 
     void OptDartsOptimizer::sample_uniformly_from_unit_sphere_surface(double* dart, size_t num_dim)
@@ -1704,13 +1704,13 @@ void OptDartsOptimizer::load_parameters(Model &model)
             dotv += dxv * nH[idim];
             dote += dxe * nH[idim];
         }
-        
+
         if (fabs(dote) < 1E-10) // cos theta_n < 1E-10
         {
             // line is either degenerate or parallel to Hyperplane
             return false;
         }
-        
+
         if (fabs(dote) < fabs(dotv))
         {
             // line lie on one side of the Hyperplane
@@ -1720,7 +1720,7 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
             return false;
         }
-        
+
         double u = dotv / dote;
         if (u > 0.0 && u < 1.0)
         {
@@ -1731,28 +1731,28 @@ void OptDartsOptimizer::load_parameters(Model &model)
             }
             return true;
         }
-        
+
         if (u < 0.0 && dote > 0.0)
         {
-            for (size_t idim = 0; idim < num_dim; idim++) end[idim] = st[idim];		
+            for (size_t idim = 0; idim < num_dim; idim++) end[idim] = st[idim];
             return false;
         }
-        
+
         if (u > 1.0 && dote < 0.0)
         {
             for (size_t idim = 0; idim < num_dim; idim++) end[idim] = st[idim];
             return false;
-        }					
+        }
         return false;
     }
 
 
 
 OptDartsOptimizer::~OptDartsOptimizer() {};
-    
+
 // Opt-dart/DIRECT methods start here
-    
-    
+
+
 
 }
 

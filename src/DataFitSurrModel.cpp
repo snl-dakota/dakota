@@ -2193,7 +2193,7 @@ import_points(unsigned short tabular_format, bool use_var_labels,
   bool verbose = (outputLevel > NORMAL_OUTPUT);
   String context_msg = "Surrogate model with id '" + model_id() +
     "' import_build_points";
-  TabularIO::read_data_tabular(importPointsFile, context_msg, *vars, resp,
+  TabularIO::read_data_tabular(importPointsFile, context_msg, vars, resp,
 			       import_prp_list, tabular_format, verbose,
 			       use_var_labels, active_only);
   if (outputLevel >= NORMAL_OUTPUT)

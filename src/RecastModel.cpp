@@ -689,7 +689,7 @@ transform_set(const Variables& recast_vars, const ActiveSet& recast_set,
   // For different views, we still want the same derivative component ids.
   // For variablesMapping, we will assume 1-to-1 at this level.
   //short active_view = recast_vars.view().first,
-  //   sm_active_view = subModel.current_variables().view().first;
+  //   sm_active_view = subModel.current_variables()->view().first;
   //if (active_view == sm_active_view)
   sub_model_set.derivative_vector(recast_set.derivative_vector());
   //else if ( (sm_active_view == RELAXED_ALL || sm_active_view == MIXED_ALL) &&

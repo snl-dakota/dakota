@@ -84,7 +84,7 @@ void NLSSOLLeastSq::
 least_sq_eval(int& mode, int& m, int& n, int& nrowfj, double* x, double* f,
               double* gradf, int& nstate)
 {
-  // NLSSOL computes constraints first, then the least squares terms.  However, 
+  // NLSSOL computes constraints first, then the least squares terms.  However,
   // Dakota assumes that the least square and constraint function values are
   // all computed in a single pass. A numNonlinearConstraints check is
   // therefore needed to ensure that 1 and only 1 mapping occurs.
@@ -122,7 +122,7 @@ least_sq_eval(int& mode, int& m, int& n, int& nrowfj, double* x, double* f,
 	   << "met." << std::endl;
     }
   }
-  
+
   const Response& local_response
     = nlssolInstance->iteratedModel->current_response();
   if (asv_request & 1) {
@@ -187,12 +187,12 @@ void NLSSOLLeastSq::core_run()
   allocate_workspace(numContinuousVars, numNonlinearConstraints,
                      numLinearConstraints, numLeastSqTerms);
 
-  // NLSSOL requires a non-zero array size.  Therefore, size the local 
+  // NLSSOL requires a non-zero array size.  Therefore, size the local
   // constraint arrays and matrices to a size of 1 if there are no nonlinear
   // constraints and to the proper size otherwise.
   RealVector local_c_vals(nlnConstraintArraySize);
 
-  // initialize local_des_vars with DB initial point.  Variables are updated 
+  // initialize local_des_vars with DB initial point.  Variables are updated
   // in constraint_eval/least_sq_eval
   RealVector local_des_vars;
   copy_data(ModelUtils::continuous_variables(*iteratedModel), local_des_vars);
@@ -231,12 +231,12 @@ void NLSSOLLeastSq::core_run()
   delete [] local_lsq_grads;
 
   // Set best variables and response for use at higher levels.
-  // local_des_vars, local_lsq_vals, & local_c_vals contain the optimal design 
-  // (not the final fn. eval) since NLSSOL performs this assignment internally 
+  // local_des_vars, local_lsq_vals, & local_c_vals contain the optimal design
+  // (not the final fn. eval) since NLSSOL performs this assignment internally
   // prior to exiting (see "Subroutine npsol" section of NPSOL manual).
 
   // Always populate bestVariables; DakotaLeastSq will unscale if needed
-  bestVariablesArray.front().continuous_variables(local_des_vars);
+  bestVariablesArray.front()->continuous_variables(local_des_vars);
 
   RealVector best_fns = bestResponseArray.front().function_values_view();
 

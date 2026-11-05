@@ -71,7 +71,7 @@ public:
   /// print best evaluation matching vars and set, or partial matches
   /// with matching variables only.
   static void print_best_eval_ids(const String& interface_id,
-				  const Variables& best_vars,
+				  std::shared_ptr<Variables> best_vars,
 				  const ActiveSet& active_set,
 				  std::ostream& s);
 
@@ -238,7 +238,7 @@ protected:
 
   /// infers MOO/NLS solution from the solution of a single-objective
   /// optimizer and returns true if lookup succeeds
-  bool local_recast_retrieve(const Variables& vars, Response& response) const;
+  bool local_recast_retrieve(std::shared_ptr<Variables> vars, Response& response) const;
 
   /// reshape input/output sizes within best{Variables,Response}Array
   void reshape_best(size_t num_cv, size_t num_fns);

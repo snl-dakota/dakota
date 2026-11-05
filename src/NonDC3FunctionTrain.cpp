@@ -95,7 +95,7 @@ NonDC3FunctionTrain(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, st
   String approx_type = "global_function_train";
   ActiveSet ft_set = g_u_model->current_response().active_set(); // copy
   ft_set.request_values(3); // stand-alone mode: surrogate grad evals at most
-  const ShortShortPair& ft_view = g_u_model->current_variables().view();
+  const ShortShortPair& ft_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, ft_set, ft_view, approx_type, start_orders, corr_type,
     corr_order, data_order, outputLevel, pt_reuse, importBuildPointsFile,
@@ -113,7 +113,7 @@ NonDC3FunctionTrain(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, st
     problem_db.get<unsigned short>("method.nond.integration_refinement"),
     problem_db.get<const IntVector>("method.nond.refinement_samples"),
     probDescDB.get<const String>("method.import_approx_points_file"),
-    probDescDB.get<unsigned short>("method.import_approx_format"), 
+    probDescDB.get<unsigned short>("method.import_approx_format"),
     probDescDB.get<bool>("method.import_approx_active_only"));
 }
 
@@ -609,7 +609,7 @@ sample_allocation_metric(Real& regress_metric, Real power)
    Overrides needed:
    > refine_expansion() --> {pre,core,post}_refinement()
 
-This function was used to perform the Model samples for purposes of 
+This function was used to perform the Model samples for purposes of
 adaptation (as opposed to the regression case).
 
 Rather than a grid increment inducing a batch of samples, the cross
@@ -674,7 +674,7 @@ void NonDC3FunctionTrain::print_moments(std::ostream& s)
   // Also handle numerical exception of negative variance in either exp or num
   bool exception = false, prev_exception = false;
 
-  std::vector<Approximation>& poly_approxs = uSpaceModel->approximations();  
+  std::vector<Approximation>& poly_approxs = uSpaceModel->approximations();
   for (size_t i=0; i<numFunctions; ++i) {
     std::shared_ptr<C3Approximation> poly_approx_i =
       std::static_pointer_cast<C3Approximation>(poly_approxs[i].approx_rep());
@@ -700,13 +700,13 @@ void print_c3_sobol_indices(double value, size_t ninteract,
     struct SPrintArgs * pa = (struct SPrintArgs *)arg;
 
     StringMultiArrayConstView cv_label = *(pa->cv_labels);
-    
+
     String label;
     for (size_t jj = 0; jj < ninteract; jj++)
       label += cv_label[interactions[jj]] + " ";
     *(pa->s) << "                     " << std::setw(write_precision+7)
 	     << value/pa->variance << ' ' << label << '\n';
-  } 
+  }
 }
 
 
@@ -725,11 +725,11 @@ void NonDC3FunctionTrain::print_sobol_indices(std::ostream& s)
   for (size_t i=0; i<numFunctions; ++i) {
     std::shared_ptr<C3Approximation> poly_approx_i =
       std::static_pointer_cast<C3Approximation>(poly_approxs[i].approx_rep());
-        
+
     // Print Main and Total effects
     s << fn_labels[i] << " Sobol' indices:\n" << std::setw(38) << "Main"
       << std::setw(19) << "Total\n";
-        
+
     RealVector moments = poly_approx_i->moments();
     Real var = moments(1);
     for (size_t j=0; j<numContinuousVars; ++j)
@@ -741,11 +741,11 @@ void NonDC3FunctionTrain::print_sobol_indices(std::ostream& s)
     // *** TO DO: integrate this into std NonDExpansion VBD workflow
 
     // Print Interaction effects
-    //if (vbdOrderLimit != 1) { 
+    //if (vbdOrderLimit != 1) {
       s << std::setw(39) << "Interaction\n";
       StringMultiArrayConstView cv_labels
         = ModelUtils::continuous_variable_labels(*iteratedModel);
-            
+
       struct SPrintArgs pa;
       pa.s = &s;
       pa.cv_labels = &cv_labels;

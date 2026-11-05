@@ -52,8 +52,8 @@ enum miAlg : unsigned short {MI_ALG_KSG1 = 0, MI_ALG_KSG2 = 1};
 // initialization of statics
 NonDBayesCalibration* NonDBayesCalibration::nonDBayesInstance(NULL);
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDBayesCalibration::
 NonDBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -63,7 +63,7 @@ NonDBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   mapOptAlgOverride(probDescDB.get<unsigned short>("method.nond.opt_subproblem_solver")),
   chainSamples(probDescDB.get<int>("method.nond.chain_samples")),
   randomSeed(probDescDB.get<int>("method.random_seed")),
-  mcmcDerivOrder(1), batchSize(1), 
+  mcmcDerivOrder(1), batchSize(1),
   adaptExpDesign(probDescDB.get<bool>("method.nond.adapt_exp_design")),
   initHifiSamples (probDescDB.get<int>("method.adapt_exp_design_samples")),
   scalarDataFilename(probDescDB.get<const String>("responses.scalar_data_filename")),
@@ -191,7 +191,7 @@ NonDBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
 
   if (adaptExpDesign) {
     if (!ensemble_model) {
-      Cerr << "\nError: Adaptive Bayesian experiment design requires an " 
+      Cerr << "\nError: Adaptive Bayesian experiment design requires an "
 	   << "ensemble surrogate model.\n";
       abort_handler(PARSE_ERROR);
     }
@@ -225,7 +225,7 @@ NonDBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   init_hyper_parameters();
 
   // expand initial point by numHyperparams for use in negLogPostModel
-  const Variables& orig_vars = iteratedModel->current_variables();
+  const Variables& orig_vars = *iteratedModel->current_variables();
   size_t i, orig_cv_start = orig_vars.cv_start(), num_orig_cv = orig_vars.cv(),
     num_augment_cv = num_orig_cv + numHyperparams;
   mapSoln.sizeUninitialized(num_augment_cv);
@@ -249,7 +249,7 @@ NonDBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
       ModelUtils::continuous_upper_bound(*residualModel, dbl_inf, numContinuousVars + i);
     }
   }
-  else if (orig_view == mcmcModel->current_variables().view())
+  else if (orig_view == mcmcModel->current_variables()->view())
     residualModel = mcmcModel;  // shallow copy
   else // convert back from surrogate view to iteratedModel view for use in MCMC
     residualModel = std::make_shared<RecastModel>(mcmcModel, orig_view);
@@ -277,7 +277,7 @@ void NonDBayesCalibration::construct_mcmc_model()
   // for adaptive experiment design, the surrogate model is the low-fi
   // model which should be calibrated
   // TODO: could avoid this lightweight copy entirely, but less clean
-  std::shared_ptr<Model> inbound_model = 
+  std::shared_ptr<Model> inbound_model =
     adaptExpDesign ? iteratedModel->surrogate_model() : iteratedModel;
 
   switch (emulatorType) {
@@ -367,7 +367,7 @@ void NonDBayesCalibration::construct_mcmc_model()
 	  exp_export_file);
       else { // regression PCE: LeastSq/CS, OLI
 	stochExpIterator = std::make_shared<NonDPolynomialChaos>(inbound_model,
-	  probDescDB.get<short>("method.nond.regression_type"), 
+	  probDescDB.get<short>("method.nond.regression_type"),
 	  probDescDB.get<unsigned short>("method.nond.expansion_order"), dim_pref,
 	  probDescDB.get<size_t>("method.nond.collocation_points"),
 	  probDescDB.get<const Real>("method.nond.collocation_ratio"), // single scalar
@@ -437,7 +437,7 @@ void NonDBayesCalibration::construct_mcmc_model()
         SizetArray seed_seq(1, randomSeed); // reuse bayes_calib scalar spec
         stochExpIterator = std::make_shared<NonDMultilevelPolynomialChaos>(
           MULTIFIDELITY_POLYNOMIAL_CHAOS, inbound_model,
-          probDescDB.get<short>("method.nond.regression_type"), 
+          probDescDB.get<short>("method.nond.regression_type"),
           probDescDB.get<const UShortArray>("method.nond.expansion_order_sequence"), dim_pref,
           probDescDB.get<const SizetArray>("method.nond.collocation_points_sequence"), // sequence
           probDescDB.get<const Real>("method.nond.collocation_ratio"), // scalar
@@ -527,7 +527,7 @@ void NonDBayesCalibration::construct_mcmc_model()
 
     ActiveSet gp_set = lhs_model->current_response().active_set(); // copy
     gp_set.request_values(mcmcDerivOrder); // for misfit Hessian
-    const ShortShortPair& gp_view = lhs_model->current_variables().view();
+    const ShortShortPair& gp_view = lhs_model->current_variables()->view();
     mcmcModel = std::make_shared<DataFitSurrModel>(lhs_iterator,
       lhs_model, gp_set, gp_view, approx_type, approx_order, corr_type,
       corr_order, data_order, outputLevel, sample_reuse, import_pts_file,
@@ -560,8 +560,8 @@ void NonDBayesCalibration::init_hyper_parameters()
 {
   // Initialize sizing for hyperparameters (observation error), not
   // currently part of a RecastModel
-  size_t num_resp_groups = 
-    mcmcModel->current_response().shared_data().num_response_groups(); 
+  size_t num_resp_groups =
+    mcmcModel->current_response().shared_data().num_response_groups();
   if (obsErrorMultiplierMode == CALIBRATE_ONE)
     numHyperparams = 1;
   else if (obsErrorMultiplierMode == CALIBRATE_PER_EXPER)
@@ -584,7 +584,7 @@ void NonDBayesCalibration::init_hyper_parameters()
     // alpha = (mean/std_dev)^2 + 2
     // beta = mean*(alpha-1)
     // default:
-    Real alpha = 102.0, beta = 103.0;  
+    Real alpha = 102.0, beta = 103.0;
     // however chosen to have mode = beta/(alpha+1) = 1.0 (initial point)
     //   mean = beta/(alpha-1) ~ 1.0
     //   s.d. ~ 0.1
@@ -606,10 +606,10 @@ void NonDBayesCalibration::init_hyper_parameters()
     Emulator:     on by default; can be overridden with "pre_solve none"
     No emulator: off by default; can be activated  with "pre_solve {sqp,nip}"
                  relies on mapOptimizer ctor to enforce min derivative support
-    Calculation of model evidence using Laplace approximation: 
-		 this requires a MAP solve. 
+    Calculation of model evidence using Laplace approximation:
+		 this requires a MAP solve.
 */
-void NonDBayesCalibration::init_map_optimizer() 
+void NonDBayesCalibration::init_map_optimizer()
 {
   switch (mapOptAlgOverride) {
   case SUBMETHOD_NPSOL:
@@ -645,17 +645,17 @@ void NonDBayesCalibration::init_map_optimizer()
   if (mapOptAlgOverride == SUBMETHOD_NONE) {
     if (calModelEvidLaplace) {
       Cout << "Error: You must specify a pre-solve method for the Laplace "
-	   << "approximation of model evidence." << std::endl; 
+	   << "approximation of model evidence." << std::endl;
       abort_handler(METHOD_ERROR);
     }
     if (emulatorType)
       Cerr << "\nWarning: this executable not configured with NPSOL or OPT++."
 	   << "\n         MAP pre-solve not available." << std::endl;
-  }      
+  }
 }
 
 
-void NonDBayesCalibration::construct_map_model() 
+void NonDBayesCalibration::construct_map_model()
 {
   if (mapOptAlgOverride == SUBMETHOD_NONE) return;
 
@@ -683,12 +683,12 @@ void NonDBayesCalibration::construct_map_model()
   // RecastModel for bound-constrained argmin(misfit - log prior)
   negLogPostModel = std::make_shared<RecastModel>(residualModel,
     vars_map_indices, recast_vc_totals, all_relax_di, all_relax_dr,
-    nonlinear_vars_map, iteratedModel->current_variables().view(), nullptr,
+    nonlinear_vars_map, iteratedModel->current_variables()->view(), nullptr,
     set_recast, primary_resp_map_indices, secondary_resp_map_indices, 0,
     nlp_resp_order, nonlinear_resp_map, neg_log_post_resp_mapping, nullptr);
 }
 
-void NonDBayesCalibration::construct_map_optimizer() 
+void NonDBayesCalibration::construct_map_optimizer()
 {
   // Note: this fn may get invoked repeatedly but assign_rep() manages the
   // outgoing pointer
@@ -725,7 +725,7 @@ void NonDBayesCalibration::pre_run()
   // now that vars/labels/bounds/targets have flowed down at run-time from
   // any higher level recursions, propagate them up local Model recursions
   // so that they are correct when they propagate back down.
-  // *** TO DO: count Model recursion layers on top of iteratedModel 
+  // *** TO DO: count Model recursion layers on top of iteratedModel
   if (negLogPostModel)
     negLogPostModel->update_from_subordinate_model(); // depth = max
   else
@@ -743,7 +743,7 @@ void NonDBayesCalibration::core_run()
   specify_prior();
   initialize_model();
   specify_likelihood();
-  specify_posterior();  
+  specify_posterior();
   init_bayesian_solver();
 
   if (adaptExpDesign) // use meta-iteration in this class
@@ -852,7 +852,7 @@ void NonDBayesCalibration::map_pre_solve()
   // Management of pre_solve spec options occurs in NonDBayesCalibration ctor,
   // manifesting here as a valid mapOptimizer instance.
   if (!mapOptimizer) return;
-  
+
   // Pre-solve for MAP point using optimization prior to MCMC.
 
   Cout << "\nInitiating pre-solve for maximum a posteriori probability (MAP)."
@@ -870,13 +870,13 @@ void NonDBayesCalibration::map_pre_solve()
   // TNP ? Why are we introducting this local variable instead of copying to
   // mapSoln?
   const RealVector& map_c_vars
-    = mapOptimizer->variables_results().continuous_variables();
+    = mapOptimizer->variables_results()->continuous_variables();
   print_variables(Cout, map_c_vars);
   Cout << std::endl;
 
   // TNP ? Switched to propagating to mapSoln no matter what--is that violating
   // some underlying assumption?
-  
+
   // if multiple pre-solves, propagate MAP as initial guess for next pre-solve
   //if (adaptPosteriorRefine || adaptExpDesign)
     copy_data(map_c_vars, mapSoln); // deep copy of view
@@ -884,10 +884,10 @@ void NonDBayesCalibration::map_pre_solve()
 }
 
 void NonDBayesCalibration::calibrate_with_adaptive_emulator(){
-  /// This method will perform a Bayesian calibration with an emulator, 
-  /// but periodically the emulator is updated with more sample points from the 
+  /// This method will perform a Bayesian calibration with an emulator,
+  /// but periodically the emulator is updated with more sample points from the
   /// original model in the high-posterior-density region of parameter space.
-  
+
   // TNP ? This seems like it maybe should be happening in ctor?
   if (!emulatorType) { // current spec prevents this
     Cerr << "Error: adaptive posterior refinement requires emulator model."
@@ -919,7 +919,7 @@ void NonDBayesCalibration::calibrate_with_adaptive_emulator(){
       filter_chain_by_conditioning();
     else
       best_to_all();
-    
+
     ++num_mcmc;
 
     // assess convergence of the posterior via sample-based K-L divergence:
@@ -1097,8 +1097,8 @@ void NonDBayesCalibration::calibrate_to_hifi()
   */
 
   // TODO? Make a struct?
-  const RealVector initial_pt(Teuchos::Copy, 
-			      ModelUtils::continuous_variables(*mcmcModel).values(), 
+  const RealVector initial_pt(Teuchos::Copy,
+			      ModelUtils::continuous_variables(*mcmcModel).values(),
 			      ModelUtils::continuous_variables(*mcmcModel).length());
   int random_seed = randomSeed;  // locally incremented
   int num_exp;
@@ -1112,21 +1112,21 @@ void NonDBayesCalibration::calibrate_to_hifi()
   int num_design_vars =
     ModelUtils::cv(*hifiModel) + ModelUtils::div(*hifiModel) + ModelUtils::dsv(*hifiModel) + ModelUtils::drv(*hifiModel);
   VariablesArray design_matrix, optimal_config_matrix;
-  size_and_fill(hifiModel->current_variables().shared_data(), numCandidates,
+  size_and_fill(hifiModel->current_variables()->shared_data(), numCandidates,
 		design_matrix);
-  size_and_fill(hifiModel->current_variables().shared_data(), batchEvals,
+  size_and_fill(hifiModel->current_variables()->shared_data(), batchEvals,
 		optimal_config_matrix);
 
   std::ofstream out_file("experimental_design_output.txt");
   RealMatrix mi_chain; // filtered chain used to computed mutual information
-  RealMatrix resp_matrix; // array that will contain new hifi model evals 
+  RealMatrix resp_matrix; // array that will contain new hifi model evals
   RealVector MI_vec(batchEvals); // mutual information for design point batches
 
   // Get initial set of hifi model evaluations
   add_lhs_hifi_data();
   num_exp = expData.num_experiments();
   apply_hifi_sim_error(random_seed, num_exp);
- 
+
   if (outputLevel >= DEBUG_OUTPUT)
     for (size_t i=0; i<initHifiSamples; i++) // TNP ? Why is this not num_exp?
       Cout << "Exp Data  i " << i << " value = " << expData.all_data(i);
@@ -1138,27 +1138,27 @@ void NonDBayesCalibration::calibrate_to_hifi()
     Cout << "Max high-fidelity model runs = " << max_hifi << "\n\n";
   }
 
-  const ShortShortPair& orig_view = iteratedModel->current_variables().view();
+  const ShortShortPair& orig_view = iteratedModel->current_variables()->view();
   while (!stop_metric) {
-    
-    eval_hi2lo_stop(stop_metric, prev_MI, MI_vec, 
+
+    eval_hi2lo_stop(stop_metric, prev_MI, MI_vec,
 		    num_hifi, max_hifi, design_matrix.size());
-    
+
     // TODO: Make function update_calibration_data() or something
     residualModel = std::make_shared<DataTransformModel>
 			     (mcmcModel, expData, orig_view, numHyperparams,
 			      obsErrorMultiplierMode, mcmcDerivOrder);
     construct_map_model();
-    construct_map_optimizer(); 
+    construct_map_optimizer();
 
     // BMA TODO: this doesn't permit use of hyperparameters (see main ctor)
     ModelUtils::continuous_variables(*mcmcModel, initial_pt);
-    // TNP TODO: expose opt_for_map() and run_chain() 
+    // TNP TODO: expose opt_for_map() and run_chain()
     calibrate();
 
     print_hi2lo_chain_moments();
 
-    // Compute batch points, either because the stop metric is still false, 
+    // Compute batch points, either because the stop metric is still false,
     // or because the user specified no hifi evaluations. This way they
     // are reported what evaluations would be done.
     if (!stop_metric || max_hifi == 0) {
@@ -1171,33 +1171,33 @@ void NonDBayesCalibration::calibrate_to_hifi()
       // Build optimal observations matrix, contains obsverations from
       // previously selected optimal designs
       //RealMatrix optimal_obs; // TNP ? This doesn't seem to be doing anything
- 
-      // After calibration is run, get the posterior values of the samples; 
+
+      // After calibration is run, get the posterior values of the samples;
       // loop through designs and pick batch with maximum mutual information
-      choose_batch_from_mutual_info( random_seed, num_it, max_hifi, num_hifi, 
+      choose_batch_from_mutual_info( random_seed, num_it, max_hifi, num_hifi,
           mi_chain, design_matrix, optimal_config_matrix, MI_vec );
 
       if (max_hifi > 0) {
         // TODO: Should be using new batch evaluators for this.
         run_hifi(optimal_config_matrix, resp_matrix);
-        apply_hifi_sim_error( random_seed, optimal_config_matrix.size(), 
+        apply_hifi_sim_error( random_seed, optimal_config_matrix.size(),
             num_exp+num_hifi);
 	      num_hifi += optimal_config_matrix.size();
       }
       num_it++;
 
       print_hi2lo_selected(num_it, optimal_config_matrix, MI_vec);
-      print_hi2lo_file(out_file, num_it, optimal_config_matrix, 
-          MI_vec, resp_matrix); 
+      print_hi2lo_file(out_file, num_it, optimal_config_matrix,
+          MI_vec, resp_matrix);
     } // end MI loop
   } // end while loop
 }
 
 void NonDBayesCalibration::eval_hi2lo_stop(bool& stop_metric, double& prev_MI,
-              const RealVector& MI_vec, int num_hifi, int max_hifi, 
+              const RealVector& MI_vec, int num_hifi, int max_hifi,
               int num_candidates)
 {
-  
+
   // check relative MI change
   double max_MI = MI_vec[ MI_vec.length()-1 ];
   if ( prev_MI != std::numeric_limits<Real>::infinity() ){
@@ -1206,18 +1206,18 @@ void NonDBayesCalibration::eval_hi2lo_stop(bool& stop_metric, double& prev_MI,
       stop_metric = true;
       Cout << "Experimental Design Stop Criteria met: "
            << "Relative change in mutual information is \n"
-           << "sufficiently small \n" 
+           << "sufficiently small \n"
            << '\n';
     }
     else
       prev_MI = max_MI;
   }
-  
+
   // check remaining number of candidates
   if (num_candidates == 0) {
     stop_metric = true;
     Cout << "Experimental Design Stop Criteria met: "
-         << "Design candidates have been exhausted \n" 
+         << "Design candidates have been exhausted \n"
          << '\n';
   }
 
@@ -1226,7 +1226,7 @@ void NonDBayesCalibration::eval_hi2lo_stop(bool& stop_metric, double& prev_MI,
     stop_metric = true;
     Cout << "Experimental Design Stop Criteria met: "
          << "Maximum number of hifi evaluations has \n"
-         << "been reached \n" 
+         << "been reached \n"
          << '\n';
   }
 }
@@ -1239,8 +1239,8 @@ void NonDBayesCalibration::print_hi2lo_begin(int num_it)
   Cout << "\n----------------------------------------------\n";
   }
 }
-	    
-void NonDBayesCalibration::print_hi2lo_status(int num_it, int i, 
+
+void NonDBayesCalibration::print_hi2lo_status(int num_it, int i,
     			   const Variables& xi_i, double MI)
 {
   Cout << "\n----------------------------------------------\n";
@@ -1248,46 +1248,46 @@ void NonDBayesCalibration::print_hi2lo_status(int num_it, int i,
   Cout << "\n----------------------------------------------\n";
   Cout << "Design candidate " << i << " :\n";
   xi_i.write(Cout, ACTIVE_VARS);
-  Cout << "Mutual Information = " << MI << '\n'; 
+  Cout << "Mutual Information = " << MI << '\n';
 }
-	    
+
 void NonDBayesCalibration::print_hi2lo_chain_moments()
 {
-  if (outputLevel < DEBUG_OUTPUT) 
+  if (outputLevel < DEBUG_OUTPUT)
     return;
 
   StringArray combined_labels;
-  copy_data(ModelUtils::continuous_variable_labels(*residualModel), 
+  copy_data(ModelUtils::continuous_variable_labels(*residualModel),
    	        combined_labels);
-  NonDSampling::print_moments(Cout, chainStats, RealMatrix(), 
-  "posterior variable", Pecos::STANDARD_MOMENTS, combined_labels, false); 
+  NonDSampling::print_moments(Cout, chainStats, RealMatrix(),
+  "posterior variable", Pecos::STANDARD_MOMENTS, combined_labels, false);
   // Print response moments
   StringArray resp_labels = ModelUtils::response_labels(*mcmcModel);
-  NonDSampling::print_moments(Cout, fnStats, RealMatrix(), 
-      "response function", Pecos::STANDARD_MOMENTS, resp_labels, false); 
+  NonDSampling::print_moments(Cout, fnStats, RealMatrix(),
+      "response function", Pecos::STANDARD_MOMENTS, resp_labels, false);
 }
 
-void NonDBayesCalibration::print_hi2lo_batch_status(int num_it, int batch_n, 
-    			   int batchEvals, const Variables& optimal_config, 
+void NonDBayesCalibration::print_hi2lo_batch_status(int num_it, int batch_n,
+    			   int batchEvals, const Variables& optimal_config,
 			   double max_MI)
 {
   Cout << "\n----------------------------------------------\n";
   Cout << "Experimental Design Iteration "<< num_it <<" Progress";
   Cout << "\n----------------------------------------------\n";
-  Cout << "Point " << batch_n << " of " << batchEvals 
+  Cout << "Point " << batch_n << " of " << batchEvals
        << " selected\n";
   Cout << "Optimal design:\n";
   optimal_config.write(Cout, ACTIVE_VARS);
   Cout << "Mutual information = " << max_MI << '\n';
   Cout << "\n";
 }
- 
-void NonDBayesCalibration::print_hi2lo_selected(int num_it, 
-    			   const VariablesArray& optimal_config_matrix, 
+
+void NonDBayesCalibration::print_hi2lo_selected(int num_it,
+    			   const VariablesArray& optimal_config_matrix,
              const RealVector& MI_vec)
 {
-  if (outputLevel < NORMAL_OUTPUT) 
-    return; 
+  if (outputLevel < NORMAL_OUTPUT)
+    return;
 
   int batch_evals = optimal_config_matrix.size();
   Cout << "\n----------------------------------------------\n";
@@ -1295,14 +1295,14 @@ void NonDBayesCalibration::print_hi2lo_selected(int num_it,
   Cout << "\n----------------------------------------------\n";
   if (batch_evals > 1)
     Cout << batch_evals << " optimal designs selected\n";
-  else 
+  else
     Cout << "Optimal design:\n";
-  
-  for (int batch_n = 0; batch_n < batch_evals; batch_n++) {
-    const Variables& col = optimal_config_matrix[batch_n];
 
-    //Cout << "Design point " << col; 
-    col.write(Cout, ACTIVE_VARS); 
+  for (int batch_n = 0; batch_n < batch_evals; batch_n++) {
+    const Variables& col = *optimal_config_matrix[batch_n];
+
+    //Cout << "Design point " << col;
+    col.write(Cout, ACTIVE_VARS);
     // TNP NOTE: This was printing just one MI even if there was
     // a batch. I had it print for each element in the vector.
   }
@@ -1310,53 +1310,53 @@ void NonDBayesCalibration::print_hi2lo_selected(int num_it,
   Cout << "\n";
 }
 
-void NonDBayesCalibration::print_hi2lo_file(std::ostream& out_file, int num_it, 
-    			   const VariablesArray& optimal_config_matrix, 
+void NonDBayesCalibration::print_hi2lo_file(std::ostream& out_file, int num_it,
+    			   const VariablesArray& optimal_config_matrix,
 			        const RealVector& MI_vec, RealMatrix& resp_matrix )
-{  
+{
 
   int batch_evals = optimal_config_matrix.size();
   // TNP: This output spec is just so it is compatible with the
   // old way
   out_file << "ITERATION " << num_it -1 << "\n";
-  if (batch_evals > 1) 
+  if (batch_evals > 1)
     out_file << batch_evals << " optimal designs selected\n\n";
   else
     out_file << "Optimal Design: ";
 
   for (int batch_n = 0; batch_n < batch_evals; batch_n++) {
-    const Variables& col = optimal_config_matrix[batch_n];
+    const Variables& col = *optimal_config_matrix[batch_n];
       if (batch_evals > 1){ out_file << "Design point "; }
       col.write(out_file, ACTIVE_VARS);
       out_file << "Mutual Information = " << MI_vec[batch_n] << '\n';
-      if (resp_matrix.numCols() > 0) { 
-        RealVector col = Teuchos::getCol(Teuchos::View, resp_matrix, 
+      if (resp_matrix.numCols() > 0) {
+        RealVector col = Teuchos::getCol(Teuchos::View, resp_matrix,
    	                                 batch_n);
         out_file << "Hifi Response = " << col << '\n';
       }
   }
 }
 
-void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed, 
+void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed,
                            int num_it, int max_hifi, int num_hifi,
-                           RealMatrix& mi_chain, VariablesArray& design_matrix, 
-                           VariablesArray& optimal_config_matrix, 
+                           RealMatrix& mi_chain, VariablesArray& design_matrix,
+                           VariablesArray& optimal_config_matrix,
                            RealVector& MI_vec)
 {
 
-  // Choose next optimal points to add.  Note that this optimization 
-  // is done for a batch of points.  The best point is chosen based on  
-  // mutual information between the model parameters and experimental data.  
-  // Then, conditional on adding this point, a next best point is added 
-  // based on conditional MI. 
- 
-  // If there are fewer designs or allowed model evaluations than the 
+  // Choose next optimal points to add.  Note that this optimization
+  // is done for a batch of points.  The best point is chosen based on
+  // mutual information between the model parameters and experimental data.
+  // Then, conditional on adding this point, a next best point is added
+  // based on conditional MI.
+
+  // If there are fewer designs or allowed model evaluations than the
   // batch size, resize arrays.
-  if (max_hifi != 0)  
-    if (design_matrix.size() < batchEvals || 
-        max_hifi - num_hifi < batchEvals){ 
+  if (max_hifi != 0)
+    if (design_matrix.size() < batchEvals ||
+        max_hifi - num_hifi < batchEvals){
       batchEvals = min(design_matrix.size(), max_hifi - num_hifi);
-      size_and_fill(hifiModel->current_variables().shared_data(), batchEvals,
+      size_and_fill(hifiModel->current_variables()->shared_data(), batchEvals,
 		    optimal_config_matrix);
       MI_vec.resize(batchEvals);
     }
@@ -1366,11 +1366,11 @@ void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed,
   int num_filtered = mi_chain.numCols();
   size_t optimal_ind;
   RealMatrix Xmatrix;
-  // For loop for batch MI 
+  // For loop for batch MI
   for (int batch_n = 1; batch_n < batchEvals+1; batch_n ++) {
     Xmatrix.reshape(numContinuousVars + batch_n * numFunctions,
                     num_filtered);
-	
+
     // Build simulation error matrix
     RealMatrix sim_error_matrix;
     const RealVector& sim_error_vec = mcmcModel->current_response().
@@ -1381,45 +1381,45 @@ void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed,
     }
 
     for (size_t i=0; i < design_matrix.size(); i++) {
-      const Variables& xi_i = design_matrix[i]; // active are config vars
-      mcmcModel->current_variables().active_to_inactive_variables(xi_i);
+      const Variables& xi_i = *design_matrix[i]; // active are config vars
+      mcmcModel->current_variables()->active_to_inactive_variables(xi_i);
 
       build_hi2lo_xmatrix(Xmatrix, batch_n, mi_chain, sim_error_matrix);
 
       // calculate the mutual information b/w post theta and lofi responses
       Real MI = knn_mutual_info(Xmatrix, numContinuousVars,
 			        batch_n * numFunctions, mutualInfoAlg);
-      if (outputLevel >= NORMAL_OUTPUT) 
+      if (outputLevel >= NORMAL_OUTPUT)
         print_hi2lo_status(num_it, i, xi_i, MI);
-    
+
       // Now track max MI:
       if (i == 0) {
         max_MI = MI;
         optimal_ind = i;
       }
-      else 
+      else
         if ( MI > max_MI) {
           max_MI = MI;
           optimal_ind = i;
         }
     } // end for over the number of candidates
-    
+
     MI_vec[batch_n-1] = max_MI;
 
     // store the optimal config and a convenience reference (active are config)
-    optimal_config_matrix[batch_n-1] = design_matrix[optimal_ind].copy();
-    const Variables& optimal_config = optimal_config_matrix[batch_n-1];
+    optimal_config_matrix[batch_n-1] = design_matrix[optimal_ind]->copy();
+    const Variables& optimal_config = *optimal_config_matrix[batch_n-1];
 
     // Update optimal_obs matrix
     if (batchEvals > 1) {
     // Evaluate lofi model at optimal design, update Xmatrix
       RealMatrix lofi_resp_matrix;
-      mcmcModel->current_variables().active_to_inactive_variables(optimal_config);
+      mcmcModel->current_variables()->active_to_inactive_variables(optimal_config);
       Model::evaluate(mi_chain, *mcmcModel, lofi_resp_matrix);
       if (sim_error_matrix.numRows() > 0)
         lofi_resp_matrix += sim_error_matrix;
 
-      // TNP ? What is this for? 
+      // TNP ? What is this for?
       // BMA: looks like it's saving the optimal responses
       // corresponding to optimal config var values?
       //RealMatrix optimal_obs
@@ -1431,9 +1431,9 @@ void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed,
     // update list of candidates
     design_matrix.erase(design_matrix.begin() + optimal_ind);
     //--num_candidates;
-    if (batchEvals > 1) 
-      if (outputLevel >= NORMAL_OUTPUT) 
-        print_hi2lo_batch_status(num_it, batch_n, batchEvals, 
+    if (batchEvals > 1)
+      if (outputLevel >= NORMAL_OUTPUT)
+        print_hi2lo_batch_status(num_it, batch_n, batchEvals,
 				 optimal_config, max_MI);
   } // end batch_n loop
 
@@ -1441,7 +1441,7 @@ void NonDBayesCalibration::choose_batch_from_mutual_info( int random_seed,
 
 void NonDBayesCalibration::add_lhs_hifi_data()
 {
-  // If #init hifi samples, do a no-op 
+  // If #init hifi samples, do a no-op
   if ( initHifiSamples <= expData.num_experiments() )
     return;
 
@@ -1456,8 +1456,8 @@ void NonDBayesCalibration::add_lhs_hifi_data()
     // BMA TODO: Once ExperimentData can be updated, post this into
     // expData directly
     ExperimentData exp_data(initHifiSamples,
-			    mcmcModel->current_variables().shared_data(),
-                            mcmcModel->current_response().shared_data(), 
+			    mcmcModel->current_variables()->shared_data(),
+                            mcmcModel->current_response().shared_data(),
                             all_variables, all_responses, outputLevel);
     expData = exp_data;
   }
@@ -1467,26 +1467,26 @@ void NonDBayesCalibration::add_lhs_hifi_data()
     IntRespMCIter responses_it = all_responses.begin();
     IntRespMCIter responses_end = all_responses.end();
     for (int i=0 ; responses_it != responses_end; ++responses_it, ++i) {
-      expData.add_data(mcmcModel->current_variables().shared_data(),
-		       all_variables[i], responses_it->second.copy());
+      expData.add_data(mcmcModel->current_variables()->shared_data(),
+		       *all_variables[i], responses_it->second.copy());
     }
   }
 }
 
-void NonDBayesCalibration::apply_hifi_sim_error(int& random_seed, 
+void NonDBayesCalibration::apply_hifi_sim_error(int& random_seed,
     int num_exp, int exp_offset){
   // Apply hifi error
   const RealVector& hifi_sim_error = hifiModel->current_response().
                                        shared_data().simulation_error();
   if (hifi_sim_error.length() > 0){
-    for (int i = 0; i < num_exp; i++) 
+    for (int i = 0; i < num_exp; i++)
       apply_error_vec(hifi_sim_error, random_seed, exp_offset+i);
   }
 }
 
 void NonDBayesCalibration::apply_error_vec(const RealVector& sim_error_vec,
     			   int &stoch_seed, int experiment)
-{ 
+{
   // TNP TODO: Seems like tests don't cover sim err length > 1
   //int num_exp = expData.num_experiments();
   RealVector error_vec(numFunctions);
@@ -1529,7 +1529,7 @@ void NonDBayesCalibration::build_error_matrix(const RealVector& sim_error_vec,
     rnumGenerator.seed(stoch_seed);
     stdev = std::sqrt(sim_error_vec[0]);
     boost::normal_distribution<> err_dist(0.0, stdev);
-    boost::variate_generator<boost::mt19937, 
+    boost::variate_generator<boost::mt19937,
                              boost::normal_distribution<> >
            err_gen(rnumGenerator, err_dist);
     for (int j = 0; j < num_filtered; j++) {
@@ -1574,7 +1574,7 @@ void NonDBayesCalibration::build_designs(VariablesArray& design_matrix)
     num_candidates_in = numin_havemore.first;
     if (numin_havemore.second && outputLevel >= VERBOSE_OUTPUT) {
       Cout << "\nWarning: Bayesian design of experiments only using the "
-	   << "first " << numCandidates << " candidates in " 
+	   << "first " << numCandidates << " candidates in "
 	   << importCandPtsFile << '\n';
     }
   }
@@ -1595,40 +1595,40 @@ void NonDBayesCalibration::build_designs(VariablesArray& design_matrix)
     // could skip this copy if the lhs_iterator2 doesn't share any other uses
     const auto& lhs_all_vars = lhs_iterator2->all_variables();
     for (size_t i=0; i<new_candidates; ++i)
-      design_matrix[num_candidates_in + i] = lhs_all_vars[i].copy();
+      design_matrix[num_candidates_in + i] = lhs_all_vars[i]->copy();
   }
 }
-	  
-void NonDBayesCalibration::build_hi2lo_xmatrix(RealMatrix& Xmatrix, int i, 
-    			   const RealMatrix& mi_chain, RealMatrix& 
+
+void NonDBayesCalibration::build_hi2lo_xmatrix(RealMatrix& Xmatrix, int i,
+    			   const RealMatrix& mi_chain, RealMatrix&
 			   sim_error_matrix)
 {
   // run the model at each posterior sample, with option to batch
   // evaluate the lo-fi model
- 
+
   // receive the evals in a separate matrix for safety
   RealMatrix lofi_resp_matrix;
   // BMA: I believe mi_chain should be the active calibration
   // parameters theta only, so the mcmcModel (DataTransformModel)
   // manages the config vars...
   Model::evaluate(mi_chain, *mcmcModel, lofi_resp_matrix);
- 
+
   //concatenate posterior_theta and lofi_resp_mat into Xmatrix
   RealMatrix xmatrix_theta(Teuchos::View, Xmatrix,
  		   numContinuousVars, Xmatrix.numCols());
   xmatrix_theta.assign(mi_chain);
- 
+
   RealMatrix xmatrix_curr_responses
     (Teuchos::View, Xmatrix, numFunctions, Xmatrix.numCols(),
      numContinuousVars + (i-1)*numFunctions, 0);
   xmatrix_curr_responses.assign(lofi_resp_matrix);
-  
+
   if (sim_error_matrix.numRows() > 0)
     xmatrix_curr_responses += sim_error_matrix;
 }
 
-void 
-NonDBayesCalibration::run_hifi(const VariablesArray& optimal_config_matrix, 
+void
+NonDBayesCalibration::run_hifi(const VariablesArray& optimal_config_matrix,
 			       RealMatrix& resp_matrix)
 {
   // batch evaluate hifiModel, populating resp_matrix
@@ -1638,8 +1638,8 @@ NonDBayesCalibration::run_hifi(const VariablesArray& optimal_config_matrix,
   RealMatrix::ordinalType col_ind;
   RealMatrix::ordinalType num_evals = optimal_config_matrix.size();
   for (col_ind = 0; col_ind < num_evals; ++col_ind) {
-    
-    const Variables& config_vars = optimal_config_matrix[col_ind];
+
+    const Variables& config_vars = *optimal_config_matrix[col_ind];
 
     // ExperimentData requires a new Response for each insertion
     RealVector hifi_fn_vals =
@@ -1647,11 +1647,11 @@ NonDBayesCalibration::run_hifi(const VariablesArray& optimal_config_matrix,
     Response hifi_resp = hifiModel->current_response().copy();
     hifi_resp.function_values(hifi_fn_vals);
 
-    expData.add_data(mcmcModel->current_variables().shared_data(),
+    expData.add_data(mcmcModel->current_variables()->shared_data(),
 		     config_vars, hifi_resp);
   }
 }
-    
+
 void NonDBayesCalibration::build_model_discrepancy()
 {
   size_t num_field_groups = expData.num_fields();
@@ -1674,9 +1674,9 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   RealMatrix acc_chain_transpose(acceptanceChain, Teuchos::TRANS);
   int num_cols = acc_chain_transpose.numCols();
   RealVector ave_params(num_cols);
-  compute_col_means(acc_chain_transpose, ave_params); 
+  compute_col_means(acc_chain_transpose, ave_params);
   ModelUtils::continuous_variables(*mcmcModel, ave_params);
-  
+
   int num_exp = expData.num_experiments();
   size_t num_configvars = expData.num_config_vars();
   std::vector<RealVector> config_vars = expData.config_vars_as_real();
@@ -1684,44 +1684,44 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   for (int i = 0; i < num_exp; i++) {
     const RealVector& config_vec = config_vars[i];
     Teuchos::setCol(config_vec, i, allConfigInputs);
-  } 
+  }
 
   // Initialize DiscrepancyCorrection class
   SizetSet fn_indices;
-  // Hardcode for now, call id_surrogates eventually? See SurrogateModel.cpp 
+  // Hardcode for now, call id_surrogates eventually? See SurrogateModel.cpp
   for (size_t i = 0; i < numFunctions; ++i)
     fn_indices.insert(i);
   DiscrepancyCorrection modelDisc;
   short corr_type = ADDITIVE_CORRECTION, corr_order = 0;
-  modelDisc.initialize(fn_indices, numFunctions, num_configvars, corr_type, 
+  modelDisc.initialize(fn_indices, numFunctions, num_configvars, corr_type,
        		       corr_order, discrepancyType, discrepPolyOrder);
 
   // Construct config var information
-  Variables vars_copy = mcmcModel->current_variables().copy();
+  auto vars_copy = mcmcModel->current_variables()->copy();
   ShortShortPair view(MIXED_STATE, EMPTY_VIEW);
   SizetArray vars_comps_totals(NUM_VC_TOTALS, 0);
-  vars_comps_totals = mcmcModel->current_variables().shared_data().
+  vars_comps_totals = mcmcModel->current_variables()->shared_data().
     		      inactive_components_totals();
   SharedVariablesData svd(view, vars_comps_totals);
-  Variables configvars(svd);
+  auto configvars = Variables::temp_create(svd);
   VariablesArray configvar_array(num_exp);
   for (int i=0; i<num_exp; i++) {
-    const RealVector& config_i = Teuchos::getCol(Teuchos::View, 
+    const RealVector& config_i = Teuchos::getCol(Teuchos::View,
 				 allConfigInputs, i);
-    Model::inactive_variables(config_i, *mcmcModel, vars_copy);
-    configvars.continuous_variables(vars_copy.inactive_continuous_variables());
-    configvars.discrete_int_variables(vars_copy.
-				      inactive_discrete_int_variables());
-    configvars.discrete_real_variables(vars_copy.
+    Model::inactive_variables(config_i, *mcmcModel, *vars_copy);
+    configvars->continuous_variables(vars_copy->inactive_continuous_variables());
+    configvars->discrete_int_variables(vars_copy->
+				        inactive_discrete_int_variables());
+    configvars->discrete_real_variables(vars_copy->
 				       inactive_discrete_real_variables());
-    configvar_array[i] = configvars.copy();
+    configvar_array[i] = configvars->copy();
   }
 
-  // Construct response information from expData and model 
+  // Construct response information from expData and model
   ResponseArray simresponse_array(num_exp);
   ResponseArray expresponse_array(num_exp);
   for (int i = 0; i<num_exp; i++){
-    RealVector config_vec = Teuchos::getCol(Teuchos::View, allConfigInputs, 
+    RealVector config_vec = Teuchos::getCol(Teuchos::View, allConfigInputs,
 		 	    i);
     Model::inactive_variables(config_vec, *mcmcModel);
     mcmcModel->evaluate();
@@ -1731,38 +1731,38 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   //Cout << "sim response array = " << simresponse_array << '\n';
   //Cout << "exp response array = " << expresponse_array << '\n';
   bool quiet_flag = (outputLevel < NORMAL_OUTPUT);
-  modelDisc.compute(configvar_array, expresponse_array, simresponse_array, 
+  modelDisc.compute(configvar_array, expresponse_array, simresponse_array,
       		    quiet_flag);
-  
-  // Construct config var information for prediction configs   
+
+  // Construct config var information for prediction configs
   int num_pred;
-  RealMatrix configpred_mat; 
+  RealMatrix configpred_mat;
   RealVector config(1); //KAM: currently assume only one config var
   VariablesArray configpred_array;
   if (!importPredConfigs.empty()) {
     TabularIO::read_data_tabular(importPredConfigs,
 				 "user-provided prediction configurations",
-				 configpred_mat, num_configvars, 
+				 configpred_mat, num_configvars,
 				 importPredConfigFormat, false);
     num_pred = configpred_mat.numCols();
     configpred_array.resize(num_pred);
     for (int i = 0; i < num_pred; i++) {
       config = Teuchos::getCol(Teuchos::View, configpred_mat, i);
-      configvars.continuous_variables(config);
-      configpred_array[i] = configvars.copy();
-    } 
+      configvars->continuous_variables(config);
+      configpred_array[i] = configvars->copy();
+    }
 
   }
   else if (!predictionConfigList.empty()) {
-    num_pred = predictionConfigList.length(); 
+    num_pred = predictionConfigList.length();
     configpred_array.resize(num_pred);
     configpred_mat.shapeUninitialized(num_configvars, num_pred);
     for (int i = 0; i < num_pred; i++) {
       config = predictionConfigList[i];
-      configvars.continuous_variables(config);
-      configpred_array[i] = configvars.copy();
+      configvars->continuous_variables(config);
+      configpred_array[i] = configvars->copy();
       Teuchos::setCol(config, i, configpred_mat);
-    } 
+    }
   }
   else {
     num_pred = ( numPredConfigs > 0) ? numPredConfigs : 10;
@@ -1775,8 +1775,8 @@ void NonDBayesCalibration::build_scalar_discrepancy()
       config_step = (configUpperBnds[0]-configLowerBnds[0])/(num_pred-1);
     for (int i = 0; i < num_pred; i++){
       config = configLowerBnds[0] + config_step*i;
-      configvars.continuous_variables(config);
-      configpred_array[i] = configvars.copy();
+      configvars->continuous_variables(config);
+      configpred_array[i] = configvars->copy();
       Teuchos::setCol(config, i, configpred_mat);
     }
   }
@@ -1786,13 +1786,13 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   discrepancyResponses.resize(num_pred);
   Response zero_response = mcmcModel->current_response().copy();
   for (int i = 0; i < num_pred; i++) {
-    for (size_t j = 0; j < numFunctions; j++) 
+    for (size_t j = 0; j < numFunctions; j++)
       zero_response.function_value(0,j);
     RealVector config_vec = Teuchos::getCol(Teuchos::View, configpred_mat, i);
     Model::inactive_variables(config_vec, *mcmcModel);
     ModelUtils::continuous_variables(*mcmcModel, ave_params); //KAM -delete later
     mcmcModel->evaluate();
-    Variables configpred = configpred_array[i];
+    auto configpred = configpred_array[i];
     Response simresponse_pred = mcmcModel->current_response();
     Cout << "Calculating model discrepancy";
     modelDisc.apply(configpred, zero_response, quiet_flag);
@@ -1800,9 +1800,9 @@ void NonDBayesCalibration::build_scalar_discrepancy()
     Cout << "Correcting model response";
     modelDisc.apply(configpred, simresponse_pred, quiet_flag);
     correctedResponses[i] = simresponse_pred.copy();
-  } 
-  
-  // Compute correction variance 
+  }
+
+  // Compute correction variance
   RealMatrix discrep_var(num_pred, numFunctions);
   correctedVariances.shapeUninitialized(num_pred, numFunctions);
   modelDisc.compute_variance(configpred_array, discrep_var, quiet_flag);
@@ -1812,7 +1812,7 @@ void NonDBayesCalibration::build_scalar_discrepancy()
     RealVector col_vec(num_pred);
     for (int i = 0; i < numFunctions; i++) {
       Real& max_var = exp_stddevs[0][i];
-      for (int j = 0; j < num_exp; j++) 
+      for (int j = 0; j < num_exp; j++)
        if (exp_stddevs[j][i] > max_var)
 	 max_var = exp_stddevs[j][i];
       RealVector discrep_varvec = Teuchos::getCol(Teuchos::View, discrep_var,i);
@@ -1824,12 +1824,12 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   }
   else {
     correctedVariances = discrep_var;
-    Cout << "\nWarning: No variance information was provided in " 
+    Cout << "\nWarning: No variance information was provided in "
          << scalarDataFilename << ".\n         Prediction variance computed "
-	 << "contains only variance information\n         from the " 
+	 << "contains only variance information\n         from the "
 	 << "discrepancy model.\n";
   }
-  
+
   export_discrepancy(configpred_mat);
 }
 
@@ -1839,7 +1839,7 @@ void NonDBayesCalibration::build_field_discrepancy()
   RealMatrix acc_chain_transpose(acceptanceChain, Teuchos::TRANS);
   int num_cols = acc_chain_transpose.numCols();
   RealVector ave_params(num_cols);
-  compute_col_means(acc_chain_transpose, ave_params); 
+  compute_col_means(acc_chain_transpose, ave_params);
   ModelUtils::continuous_variables(*mcmcModel, ave_params);
   //mcmcModel->evaluate();
 
@@ -1857,7 +1857,7 @@ void NonDBayesCalibration::build_field_discrepancy()
   // Read variables for discrepancy build points
   RealMatrix allvars_mat;
   RealVector col_vec;
-  for (int i = 0; i < num_field_groups; i++) { 
+  for (int i = 0; i < num_field_groups; i++) {
     for (int j = 0; j < num_exp; j++) {
       RealMatrix vars_mat = expData.field_coords_view(i,j);
       int num_indepvars = vars_mat.numRows();
@@ -1872,7 +1872,7 @@ void NonDBayesCalibration::build_field_discrepancy()
       // add to total matrix
       RealMatrix varsmat_trans(vars_mat, Teuchos::TRANS);
       int col = allvars_mat.numCols();
-      allvars_mat.reshape(vars_mat.numCols(), 
+      allvars_mat.reshape(vars_mat.numCols(),
                           allvars_mat.numCols() + num_indepvars);
       for (int k = 0; k < varsmat_trans.numCols(); k ++) {
         col_vec = Teuchos::getCol(Teuchos::Copy, varsmat_trans, k);
@@ -1906,15 +1906,15 @@ void NonDBayesCalibration::build_field_discrepancy()
       if (expData.interpolate_flag()) {
         const Response model_resp = mcmcModel->current_response().copy();
         Response interpolated_resp = expData.response(i).copy();
-        expData.interpolate_simulation_data(model_resp, i, exp_asv, 0, 
+        expData.interpolate_simulation_data(model_resp, i, exp_asv, 0,
                                             interpolated_resp);
         for (int k=0; k<field_lengths[j]; k++)
-          concat_disc[ind + k] = expData.all_data(i)[k] - 
+          concat_disc[ind + k] = expData.all_data(i)[k] -
                                  interpolated_resp.function_values()[k];
       }
       else {
         for (int k=0; k<field_lengths[j]; k++)
-          concat_disc[ind + k] = expData.all_data(i)[k] - 
+          concat_disc[ind + k] = expData.all_data(i)[k] -
                               mcmcModel->current_response().function_values()[k];
       }
       ind += field_lengths[j];
@@ -1940,7 +1940,7 @@ void NonDBayesCalibration::build_field_discrepancy()
     configpred_mat.shapeUninitialized(num_configvars, num_pred);
     RealVector config(num_configvars);
     for (int j = 0; j < num_pred; j++) {
-      for (int k = 0; k < num_configvars; k++) 
+      for (int k = 0; k < num_configvars; k++)
         config[k] = predictionConfigList[j*num_configvars + k];
       Teuchos::setCol(config, j, configpred_mat);
     }
@@ -1984,7 +1984,7 @@ void NonDBayesCalibration::build_field_discrepancy()
       }
       RealMatrix varsmat_trans(vars_mat, Teuchos::TRANS);
       int col = discrepvars_pred.numCols();
-      discrepvars_pred.reshape(vars_mat.numCols(), 
+      discrepvars_pred.reshape(vars_mat.numCols(),
                           discrepvars_pred.numCols() + num_indepvars);
       for (int k = 0; k < varsmat_trans.numCols(); k ++) {
         col_vec = Teuchos::getCol(Teuchos::Copy, varsmat_trans, k);
@@ -1997,13 +1997,13 @@ void NonDBayesCalibration::build_field_discrepancy()
   //Cout << "Pred vars matrix " << discrepvars_pred << '\n';
   discrepancyFieldResponses.resize(discrepvars_pred.numCols());
   correctedFieldVariances.resize(discrepvars_pred.numCols());
-  build_GP_field(allvars_mat, discrepvars_pred, concat_disc, 
+  build_GP_field(allvars_mat, discrepvars_pred, concat_disc,
                  discrepancyFieldResponses, correctedFieldVariances);
   //Cout << "disc_pred " << discrepancyFieldResponses;
   //Cout << "disc_var = " << correctedFieldVariances << '\n';
   //TODO: Currently, correctedFieldVariances contains only variance from
   //the discrepancy approx. This needs to be combined with the experimental
-  //variance 
+  //variance
 
   // Compute corrected response
   ind = 0;
@@ -2014,8 +2014,8 @@ void NonDBayesCalibration::build_field_discrepancy()
     Model::inactive_variables(config_vec, *mcmcModel);
     mcmcModel->evaluate();
     const RealVector sim_resp = mcmcModel->current_response().function_values();
-    for (int j = 0; j < sim_resp.length(); j ++) { 
-      correctedFieldResponses[ind + j] = sim_resp[j] 
+    for (int j = 0; j < sim_resp.length(); j ++) {
+      correctedFieldResponses[ind + j] = sim_resp[j]
                               + discrepancyFieldResponses[ind+j];
     }
     ind += sim_resp.length();
@@ -2033,16 +2033,16 @@ void NonDBayesCalibration::build_field_discrepancy()
   // if interpolation.
   //
   // Initialize newFnDiscClass
-  // newFnDiscClass.initialize(x, theta, t) 
-  // newFnDiscClass.build(vector t, vector responses, correction_term) 
-  // newFnDiscClass.apply(vector t_new, vector responses, corrected_responses) 
+  // newFnDiscClass.initialize(x, theta, t)
+  // newFnDiscClass.build(vector t, vector responses, correction_term)
+  // newFnDiscClass.apply(vector t_new, vector responses, corrected_responses)
   // One possibility is to use the GP construction from NonDLHSSampling, line 794
-  // Another is to use the DiscrepancyCorrection class 
-  
+  // Another is to use the DiscrepancyCorrection class
+
   export_field_discrepancy(discrepvars_pred);
 }
 
-void NonDBayesCalibration::build_GP_field(const RealMatrix& discrep_vars_mat, 
+void NonDBayesCalibration::build_GP_field(const RealMatrix& discrep_vars_mat,
                            RealMatrix& discrep_vars_pred,
 			   const RealVector& concat_disc, RealVector& disc_pred,
                            RealVector& disc_var)
@@ -2053,7 +2053,7 @@ void NonDBayesCalibration::build_GP_field(const RealMatrix& discrep_vars_mat,
   short data_order = 1;  // assume only function values
   short output_level = NORMAL_OUTPUT;
   SharedApproxData sharedData;
-  // if multiple independent coordinates and config vars, need to 
+  // if multiple independent coordinates and config vars, need to
   // change 1 to number of input parameters for GP
   int num_GP_inputs = discrep_vars_mat.numRows();
   sharedData = SharedApproxData(approx_type, approx_order, num_GP_inputs,
@@ -2072,84 +2072,84 @@ void NonDBayesCalibration::build_GP_field(const RealMatrix& discrep_vars_mat,
   }
 }
 
-void NonDBayesCalibration::export_discrepancy(RealMatrix& 
+void NonDBayesCalibration::export_discrepancy(RealMatrix&
     			   pred_config_mat)
 {
 
   // Calculate number of predictions
   int num_pred = pred_config_mat.numCols();
-  Variables output_vars = mcmcModel->current_variables().copy(); 
-  const StringArray& resp_labels = 
+  auto output_vars = mcmcModel->current_variables()->copy();
+  const StringArray& resp_labels =
     		     ModelUtils::response_labels(*mcmcModel);
   size_t wpp4 = write_precision+4;
 
   // Discrepancy responses file output
   unsigned short discrep_format = exportDiscrepFormat;
-  String discrep_filename = 
-    exportDiscrepFile.empty() ? "dakota_discrepancy_tabular.dat" : 
+  String discrep_filename =
+    exportDiscrepFile.empty() ? "dakota_discrepancy_tabular.dat" :
     exportDiscrepFile;
   std::ofstream discrep_stream;
-  TabularIO::open_file(discrep_stream, discrep_filename, 
+  TabularIO::open_file(discrep_stream, discrep_filename,
       		       "NonDBayesCalibration discrepancy response export");
 
-  TabularIO::write_header_tabular(discrep_stream, output_vars, resp_labels, 
+  TabularIO::write_header_tabular(discrep_stream, *output_vars, resp_labels,
       				  "config_id", "interface", discrep_format);
   discrep_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(discrep_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(discrep_stream, i+1,
+				     mcmcModel->interface_id(),
 				     discrep_format);
-    const RealVector& config_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& config_vec = Teuchos::getCol(Teuchos::View,
 						   pred_config_mat, i);
     Model::inactive_variables(config_vec, *mcmcModel);
-    output_vars = mcmcModel->current_variables().copy();
-    output_vars.write_tabular(discrep_stream);
+    output_vars = mcmcModel->current_variables()->copy();
+    output_vars->write_tabular(discrep_stream);
     const RealVector& resp_vec = discrepancyResponses[i].function_values();
-    for (size_t j = 0; j < numFunctions; ++j) 
+    for (size_t j = 0; j < numFunctions; ++j)
       discrep_stream << std::setw(wpp4) << resp_vec[j] << ' ';
     discrep_stream << '\n';
   }
-  TabularIO::close_file(discrep_stream, discrep_filename, 
+  TabularIO::close_file(discrep_stream, discrep_filename,
       	 		"NonDBayesCalibration discrepancy response export");
 
   // Corrected model (model+discrep) file output
   unsigned short corrmodel_format = exportCorrModelFormat;
-  String corrmodel_filename = 
-    exportCorrModelFile.empty() ? "dakota_corrected_model_tabular.dat" : 
+  String corrmodel_filename =
+    exportCorrModelFile.empty() ? "dakota_corrected_model_tabular.dat" :
     exportCorrModelFile;
   std::ofstream corrmodel_stream;
-  TabularIO::open_file(corrmodel_stream, corrmodel_filename, 
+  TabularIO::open_file(corrmodel_stream, corrmodel_filename,
       		       "NonDBayesCalibration corrected model response export");
 
-  TabularIO::write_header_tabular(corrmodel_stream, output_vars, resp_labels, 
+  TabularIO::write_header_tabular(corrmodel_stream, *output_vars, resp_labels,
       				  "config_id", "interface", corrmodel_format);
   corrmodel_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(corrmodel_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(corrmodel_stream, i+1,
+				     mcmcModel->interface_id(),
 				     corrmodel_format);
-    const RealVector& config_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& config_vec = Teuchos::getCol(Teuchos::View,
 						   pred_config_mat, i);
     Model::inactive_variables(config_vec, *mcmcModel);
-    output_vars = mcmcModel->current_variables().copy();
-    output_vars.write_tabular(corrmodel_stream);
+    output_vars = mcmcModel->current_variables()->copy();
+    output_vars->write_tabular(corrmodel_stream);
     const RealVector& resp_vec = correctedResponses[i].function_values();
-    for (size_t j = 0; j < numFunctions; ++j) 
+    for (size_t j = 0; j < numFunctions; ++j)
       corrmodel_stream << std::setw(wpp4) << resp_vec[j] << ' ';
     corrmodel_stream << '\n';
   }
-  TabularIO::close_file(corrmodel_stream, corrmodel_filename, 
+  TabularIO::close_file(corrmodel_stream, corrmodel_filename,
       	 		"NonDBayesCalibration corrected model response export");
 
   // Corrected model variances file output
   unsigned short discrepvar_format = exportCorrVarFormat;
-  String var_filename = exportCorrVarFile.empty() ? 
+  String var_filename = exportCorrVarFile.empty() ?
     		 "dakota_discrepancy_variance_tabular.dat" : exportCorrVarFile;
   //discrep_filename = "dakota_corrected_variances.dat";
   std::ofstream discrepvar_stream;
-  TabularIO::open_file(discrepvar_stream, var_filename, 
+  TabularIO::open_file(discrepvar_stream, var_filename,
       		       "NonDBayesCalibration corrected model variance export");
 
   RealMatrix corrected_var_transpose(correctedVariances, Teuchos::TRANS);
@@ -2159,26 +2159,26 @@ void NonDBayesCalibration::export_discrepancy(RealMatrix&
     s << resp_labels[i] << "_var";
     var_labels[i] = s.str();
   }
-  TabularIO::write_header_tabular(discrepvar_stream, output_vars, var_labels, 
+  TabularIO::write_header_tabular(discrepvar_stream, *output_vars, var_labels,
       				  "pred_config", "interface",discrepvar_format);
   discrepvar_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(discrepvar_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(discrepvar_stream, i+1,
+				     mcmcModel->interface_id(),
 				     discrepvar_format);
-    const RealVector& config_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& config_vec = Teuchos::getCol(Teuchos::View,
 						   pred_config_mat, i);
     Model::inactive_variables(config_vec, *mcmcModel);
-    output_vars = mcmcModel->current_variables().copy();
-    output_vars.write_tabular(discrepvar_stream);
-    const RealVector& var_vec = Teuchos::getCol(Teuchos::View, 
+    output_vars = mcmcModel->current_variables()->copy();
+    output_vars->write_tabular(discrepvar_stream);
+    const RealVector& var_vec = Teuchos::getCol(Teuchos::View,
 						corrected_var_transpose, i);
-    for (size_t j = 0; j < numFunctions; ++j) 
+    for (size_t j = 0; j < numFunctions; ++j)
       discrepvar_stream << std::setw(wpp4) << var_vec[j] << ' ';
     discrepvar_stream << '\n';
   }
-  TabularIO::close_file(discrepvar_stream, var_filename, 
+  TabularIO::close_file(discrepvar_stream, var_filename,
       	 		"NonDBayesCalibration corrected model variance export");
 }
 
@@ -2187,30 +2187,30 @@ void NonDBayesCalibration::export_field_discrepancy(RealMatrix& pred_vars_mat)
   // Calculate number of predictions
   int num_pred = pred_vars_mat.numCols()/numFunctions;
   size_t num_field_groups = expData.num_fields();
-  Variables output_vars = mcmcModel->current_variables().copy();
-  const StringArray& resp_labels = 
+  auto output_vars = mcmcModel->current_variables()->copy();
+  const StringArray& resp_labels =
     		     ModelUtils::response_labels(*mcmcModel);
   size_t wpp4 = write_precision+4;
 
   // Discrepancy responses file output
   unsigned short discrep_format = exportDiscrepFormat;
-  String discrep_filename = 
-    exportDiscrepFile.empty() ? "dakota_discrepancy_tabular.dat" : 
+  String discrep_filename =
+    exportDiscrepFile.empty() ? "dakota_discrepancy_tabular.dat" :
     exportDiscrepFile;
   std::ofstream discrep_stream;
-  TabularIO::open_file(discrep_stream, discrep_filename, 
+  TabularIO::open_file(discrep_stream, discrep_filename,
       		       "NonDBayesCalibration discrepancy response export");
 
-  TabularIO::write_header_tabular(discrep_stream, output_vars, resp_labels, 
+  TabularIO::write_header_tabular(discrep_stream, *output_vars, resp_labels,
       				  "config_id", "interface", discrep_format);
   discrep_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   int ind = 0;
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(discrep_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(discrep_stream, i+1,
+				     mcmcModel->interface_id(),
 				     discrep_format);
-    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View,
 					  pred_vars_mat, int(numFunctions)*i);
     for (int j = 0; j < num_field_groups; j++) {
       RealMatrix vars_mat = mcmcModel->current_response().field_coords_view(j);
@@ -2221,37 +2221,37 @@ void NonDBayesCalibration::export_field_discrepancy(RealMatrix& pred_vars_mat)
       for (int k = 0; k < config_length; k ++)
         config_vec[k] = pred_vec[indepvars_dim + k];
       Model::inactive_variables(config_vec, *mcmcModel);
-      output_vars = mcmcModel->current_variables().copy();
-      output_vars.write_tabular(discrep_stream);
-      for (int k = 0; k < field_length; k++) 
-        discrep_stream << std::setw(wpp4) << discrepancyFieldResponses[ind + k] 
+      output_vars = mcmcModel->current_variables()->copy();
+      output_vars->write_tabular(discrep_stream);
+      for (int k = 0; k < field_length; k++)
+        discrep_stream << std::setw(wpp4) << discrepancyFieldResponses[ind + k]
                        << ' ';
       ind += field_length;
     }
     discrep_stream << '\n';
   }
-  TabularIO::close_file(discrep_stream, discrep_filename, 
+  TabularIO::close_file(discrep_stream, discrep_filename,
       	 		"NonDBayesCalibration discrepancy response export");
 
   // Corrected model (model+discrep) file output
   unsigned short corrmodel_format = exportCorrModelFormat;
-  String corrmodel_filename = 
-    exportCorrModelFile.empty() ? "dakota_corrected_model_tabular.dat" : 
+  String corrmodel_filename =
+    exportCorrModelFile.empty() ? "dakota_corrected_model_tabular.dat" :
     exportCorrModelFile;
   std::ofstream corrmodel_stream;
-  TabularIO::open_file(corrmodel_stream, corrmodel_filename, 
+  TabularIO::open_file(corrmodel_stream, corrmodel_filename,
       		       "NonDBayesCalibration corrected model response export");
 
-  TabularIO::write_header_tabular(corrmodel_stream, output_vars, resp_labels, 
+  TabularIO::write_header_tabular(corrmodel_stream, *output_vars, resp_labels,
       				  "config_id", "interface", corrmodel_format);
   corrmodel_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   ind = 0;
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(corrmodel_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(corrmodel_stream, i+1,
+				     mcmcModel->interface_id(),
 				     corrmodel_format);
-    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View,
 					  pred_vars_mat, int(numFunctions)*i);
     for (int j = 0; j < num_field_groups; j++) {
       RealMatrix vars_mat = mcmcModel->current_response().field_coords_view(j);
@@ -2262,26 +2262,26 @@ void NonDBayesCalibration::export_field_discrepancy(RealMatrix& pred_vars_mat)
       for (int k = 0; k < config_length; k ++)
         config_vec[k] = pred_vec[indepvars_dim + k];
       Model::inactive_variables(config_vec, *mcmcModel);
-      output_vars = mcmcModel->current_variables().copy();
-      output_vars.write_tabular(corrmodel_stream);
-      for (int k = 0; k < field_length; k++) 
-        corrmodel_stream << std::setw(wpp4) << correctedFieldResponses[ind + k] 
+      output_vars = mcmcModel->current_variables()->copy();
+      output_vars->write_tabular(corrmodel_stream);
+      for (int k = 0; k < field_length; k++)
+        corrmodel_stream << std::setw(wpp4) << correctedFieldResponses[ind + k]
                        << ' ';
       ind += field_length;
     }
     corrmodel_stream << '\n';
   }
-  TabularIO::close_file(corrmodel_stream, corrmodel_filename, 
+  TabularIO::close_file(corrmodel_stream, corrmodel_filename,
       	 		"NonDBayesCalibration corrected model response export");
 
-  // Discrepancy variances file output 
+  // Discrepancy variances file output
   // TODO: Corrected model variances file output
   unsigned short discrepvar_format = exportCorrVarFormat;
-  String var_filename = exportCorrVarFile.empty() ? 
+  String var_filename = exportCorrVarFile.empty() ?
     		 "dakota_discrepancy_variance_tabular.dat" : exportCorrVarFile;
   //discrep_filename = "dakota_corrected_variances.dat";
   std::ofstream discrepvar_stream;
-  TabularIO::open_file(discrepvar_stream, var_filename, 
+  TabularIO::open_file(discrepvar_stream, var_filename,
       		       "NonDBayesCalibration corrected model variance export");
 
   //RealMatrix corrected_var_transpose(correctedVariances, Teuchos::TRANS);
@@ -2291,16 +2291,16 @@ void NonDBayesCalibration::export_field_discrepancy(RealMatrix& pred_vars_mat)
     s << resp_labels[i] << "_var";
     var_labels[i] = s.str();
   }
-  TabularIO::write_header_tabular(discrepvar_stream, output_vars, var_labels, 
+  TabularIO::write_header_tabular(discrepvar_stream, *output_vars, var_labels,
       				  "pred_config", "interface",discrepvar_format);
   discrepvar_stream << std::setprecision(write_precision)
     		 << std::resetiosflags(std::ios::floatfield);
   ind = 0;
   for (int i = 0; i < num_pred; ++i) {
-    TabularIO::write_leading_columns(discrepvar_stream, i+1, 
-				     mcmcModel->interface_id(), 
+    TabularIO::write_leading_columns(discrepvar_stream, i+1,
+				     mcmcModel->interface_id(),
 				     discrepvar_format);
-    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View, 
+    const RealVector& pred_vec = Teuchos::getCol(Teuchos::View,
 					  pred_vars_mat, int(numFunctions)*i);
     for (int j = 0; j < num_field_groups; j++) {
       RealMatrix vars_mat = mcmcModel->current_response().field_coords_view(j);
@@ -2311,16 +2311,16 @@ void NonDBayesCalibration::export_field_discrepancy(RealMatrix& pred_vars_mat)
       for (int k = 0; k < config_length; k ++)
         config_vec[k] = pred_vec[indepvars_dim + k];
       Model::inactive_variables(config_vec, *mcmcModel);
-      output_vars = mcmcModel->current_variables().copy();
-      output_vars.write_tabular(discrepvar_stream);
-      for (int k = 0; k < field_length; k++) 
-        discrepvar_stream << std::setw(wpp4) << correctedFieldVariances[ind + k] 
+      output_vars = mcmcModel->current_variables()->copy();
+      output_vars->write_tabular(discrepvar_stream);
+      for (int k = 0; k < field_length; k++)
+        discrepvar_stream << std::setw(wpp4) << correctedFieldVariances[ind + k]
                        << ' ';
       ind += field_length;
     }
     discrepvar_stream << '\n';
   }
-  TabularIO::close_file(discrepvar_stream, var_filename, 
+  TabularIO::close_file(discrepvar_stream, var_filename,
       	 		"NonDBayesCalibration corrected model variance export");
 }
 
@@ -2328,7 +2328,7 @@ void NonDBayesCalibration::
 extract_selected_posterior_samples(const std::vector<int> &points_to_keep,
 				   const RealMatrix &samples_for_posterior_eval,
 				   const RealVector &posterior_density,
-				   RealMatrix &posterior_data ) const 
+				   RealMatrix &posterior_data ) const
 {
 }
 
@@ -2354,13 +2354,13 @@ log_likelihood(const RealVector& residuals, const RealVector& all_params)
   // if needed, extract the trailing hyper-parameters
   RealVector hyper_params;
   if (numHyperparams > 0)
-    hyper_params = RealVector(Teuchos::View, 
-                              all_params.values() + numContinuousVars, 
+    hyper_params = RealVector(Teuchos::View,
+                              all_params.values() + numContinuousVars,
                               numHyperparams);
 
   size_t num_total_calib_terms = residuals.length();
   Real half_nr_log2pi = num_total_calib_terms * HALF_LOG_2PI;
-  Real half_log_det = 
+  Real half_log_det =
     expData.half_log_cov_determinant(hyper_params, obsErrorMultiplierMode);
 
   // misfit defined as 1/2 r^T (mult^2*Gamma_d)^{-1} r
@@ -2397,7 +2397,7 @@ void NonDBayesCalibration::prior_cholesky_factorization()
   else {
     // SVD index conversion is more general, but not required for current uses
     //const SharedVariablesData& svd
-    //  = mcmcModel->current_variables().shared_data();
+    //  = mcmcModel->current_variables()->shared_data();
     RealVector dist_stdevs  // u_dist (decorrelated)
       = mcmcModel->multivariate_distribution().std_deviations();
     for (i=0; i<numContinuousVars; ++i)
@@ -2464,7 +2464,7 @@ get_positive_definite_covariance_from_hessian(const RealSymMatrix &hessian,
 #endif
 
   /*
-  // Ensure hessian is positive definite by setting all negative eigenvalues 
+  // Ensure hessian is positive definite by setting all negative eigenvalues
   // to be positive.
   Real eigenval_tol = 1.e-4; // TO DO: tie to prior bounds?
   int i, j, num_neglect = 0;
@@ -2484,7 +2484,7 @@ get_positive_definite_covariance_from_hessian(const RealSymMatrix &hessian,
       scaled_eigenvectors(i,j) = eigenvectors(i,j) / eigenvalues[j];
   }
   covariance.shapeUninitialized( num_rows );
-  covariance.multiply( Teuchos::NO_TRANS, Teuchos::TRANS, 
+  covariance.multiply( Teuchos::NO_TRANS, Teuchos::TRANS,
 		       1., scaled_eigenvectors, eigenvectors, 0. );
   */
 
@@ -2541,7 +2541,7 @@ get_positive_definite_covariance_from_hessian(const RealSymMatrix &hessian,
 }
 
 
-/** Response mapping callback used by RecastModel for MAP pre-solve. Computes 
+/** Response mapping callback used by RecastModel for MAP pre-solve. Computes
 
       -log(post) = -log(like) - log(prior); where
       -log(like) = 1/2*Nr*log(2*pi) + 1/2*log(det(Cov)) + 1/2*r'(Cov^{-1})*r
@@ -2561,14 +2561,14 @@ neg_log_post_resp_mapping(const Variables& residual_vars,
   // if needed, extract the trailing hyper-parameters
   RealVector hyper_params;
   if (nonDBayesInstance->numHyperparams > 0)
-    hyper_params = 
-      RealVector(Teuchos::View, 
-		 c_vars.values() + nonDBayesInstance->numContinuousVars, 
+    hyper_params =
+      RealVector(Teuchos::View,
+		 c_vars.values() + nonDBayesInstance->numContinuousVars,
 		 nonDBayesInstance->numHyperparams);
 
   if (nlpost_req & 1) {
     const RealVector& residuals = residual_resp.function_values();
-    Real nlp = -nonDBayesInstance->log_likelihood(residuals, c_vars) - 
+    Real nlp = -nonDBayesInstance->log_likelihood(residuals, c_vars) -
       nonDBayesInstance->log_prior_density(c_vars);
     nlpost_resp.function_value(nlp, 0);
     if (output_flag)
@@ -2583,7 +2583,7 @@ neg_log_post_resp_mapping(const Variables& residual_vars,
       expData.build_gradient_of_sum_square_residuals(residual_resp, log_grad);
     // Add the contribution from 1/2*log(det(Cov))
     nonDBayesInstance->expData.half_log_cov_det_gradient
-      (hyper_params, nonDBayesInstance->obsErrorMultiplierMode, 
+      (hyper_params, nonDBayesInstance->obsErrorMultiplierMode,
        nonDBayesInstance->numContinuousVars, log_grad);
     // Add the contribution from -log(prior)
     nonDBayesInstance->augment_gradient_with_log_prior(log_grad, c_vars);
@@ -2599,7 +2599,7 @@ neg_log_post_resp_mapping(const Variables& residual_vars,
       expData.build_hessian_of_sum_square_residuals(residual_resp, log_hess);
     // Add the contribution from 1/2*log(det(Cov))
     nonDBayesInstance->expData.half_log_cov_det_hessian
-      (hyper_params, nonDBayesInstance->obsErrorMultiplierMode, 
+      (hyper_params, nonDBayesInstance->obsErrorMultiplierMode,
        nonDBayesInstance->numContinuousVars, log_hess);
     // Add the contribution from -log(prior)
     nonDBayesInstance->augment_hessian_with_log_prior(log_hess, c_vars);
@@ -2626,12 +2626,12 @@ void NonDBayesCalibration::compute_statistics()
   }
   else {
 
-    filtered_chain = 
-      RealMatrix(Teuchos::View, acceptanceChain.values(), 
-		 acceptanceChain.stride(), 
+    filtered_chain =
+      RealMatrix(Teuchos::View, acceptanceChain.values(),
+		 acceptanceChain.stride(),
 		 acceptanceChain.numRows(), acceptanceChain.numCols());
 
-    filteredFnVals = 
+    filteredFnVals =
       RealMatrix(Teuchos::View, acceptedFnVals.values(), acceptedFnVals.stride(),
 		 acceptedFnVals.numRows(), acceptedFnVals.numCols());
 
@@ -2654,7 +2654,7 @@ void NonDBayesCalibration::compute_statistics()
     kl_post_prior(acceptanceChain);
   if (posteriorStatsMutual)
     mutual_info_buildX();
-  if (posteriorStatsKDE) 
+  if (posteriorStatsKDE)
     calculate_kde();
   if (calModelEvidence)
     calculate_evidence();
@@ -2735,14 +2735,14 @@ void NonDBayesCalibration::compute_intervals()
   size_t num_exp = expData.num_experiments();
   size_t num_concatenated = num_exp*num_filtered;
 
-  const StringArray& resp = ModelUtils::response_labels(*mcmcModel); 
+  const StringArray& resp = ModelUtils::response_labels(*mcmcModel);
   size_t width = write_precision+7;
-  
+
   // Calculate +/- 2sigma credibility intervals
   RealVector Fn_ave(numFunctions), Fn_stdevs(numFunctions),
-	     Cred_interval_minima(numFunctions), 
+	     Cred_interval_minima(numFunctions),
 	     Cred_interval_maxima(numFunctions);
-  compute_col_means(filtered_fn_vals_transpose, Fn_ave); 
+  compute_col_means(filtered_fn_vals_transpose, Fn_ave);
   compute_col_stdevs(filtered_fn_vals_transpose, Fn_ave, Fn_stdevs);
   interval_stream << "Function aves = " <<Fn_ave << '\n';
   interval_stream << "Function st devs = " <<Fn_stdevs << '\n';
@@ -2751,18 +2751,18 @@ void NonDBayesCalibration::compute_intervals()
     Cred_interval_minima[i] = Fn_ave[i] - 2*Fn_stdevs[i];
     Cred_interval_maxima[i] = Fn_ave[i] + 2*Fn_stdevs[i];
     interval_stream << std::setw(width) << resp[i] << " ";
-    interval_stream << Cred_interval_minima[i] << ", " << Cred_interval_maxima[i] 
+    interval_stream << Cred_interval_minima[i] << ", " << Cred_interval_maxima[i]
                << '\n';
-  }    
+  }
   interval_stream << "\n";
-  
+
   // Calculate +/- 2sigma prediction intervals
   predVals.shapeUninitialized(numFunctions, num_concatenated);
   if (expData.variance_active()) {
-    compute_prediction_vals(filteredFnVals, predVals, 
+    compute_prediction_vals(filteredFnVals, predVals,
     			    num_filtered, num_exp, num_concatenated);
     RealVector Pred_ave(numFunctions), Pred_stdevs(numFunctions),
-	       Pred_interval_minima(numFunctions), 
+	       Pred_interval_minima(numFunctions),
 	       Pred_interval_maxima(numFunctions);
     RealMatrix predVals_transpose(predVals, Teuchos::TRANS);
     compute_col_means(predVals_transpose, Pred_ave);
@@ -2782,7 +2782,7 @@ void NonDBayesCalibration::compute_intervals()
   for(int i = 0; i < numFunctions; ++i)
     num_levels += requestedProbLevels[i].length();
   if (num_levels > 0)
-    print_intervals_file(interval_stream, filtered_fn_vals_transpose, 
+    print_intervals_file(interval_stream, filtered_fn_vals_transpose,
       			   predVals, num_filtered, num_concatenated);
 
   interval_stream << "acceptedVals = " << acceptedFnVals << '\n';
@@ -2790,7 +2790,7 @@ void NonDBayesCalibration::compute_intervals()
 }
 
 void NonDBayesCalibration::compute_prediction_vals
-(RealMatrix& filtered_fn_vals, RealMatrix& predVals, 
+(RealMatrix& filtered_fn_vals, RealMatrix& predVals,
 int num_filtered, size_t num_exp, size_t num_concatenated)
 {
   // Read std_dev and correl matrices if specified for experiments
@@ -2800,13 +2800,13 @@ int num_filtered, size_t num_exp, size_t num_concatenated)
   expData.cov_std_deviation(std_deviations);
   expData.cov_as_correlation(correl_matrices);
   //}
-  
+
   // Augment function values with experimental uncertainty for prediction ints
   // Generate normal errors using LHS
   /*int num_res = ModelUtils::response_size(residualModel);
     RealVector means_vec(num_res), lower_bnds(num_res), upper_bnds(num_res);
     */
-  RealVector means_vec(numFunctions), lower_bnds(numFunctions), 
+  RealVector means_vec(numFunctions), lower_bnds(numFunctions),
 	     upper_bnds(numFunctions);
   means_vec.putScalar(0.0);
   Real dbl_inf = std::numeric_limits<Real>::infinity();
@@ -2833,7 +2833,7 @@ int num_filtered, size_t num_exp, size_t num_concatenated)
 void NonDBayesCalibration::
 export_chain(RealMatrix& filtered_chain, RealMatrix& filtered_fn_vals)
 {
-  String mcmc_filename = 
+  String mcmc_filename =
     exportMCMCFilename.empty() ? "dakota_mcmc_tabular.dat" : exportMCMCFilename;
   std::ofstream export_mcmc_stream;
   TabularIO::open_file(export_mcmc_stream, mcmc_filename,
@@ -2841,16 +2841,16 @@ export_chain(RealMatrix& filtered_chain, RealMatrix& filtered_fn_vals)
 
   // Use a Variables object for proper tabular formatting.
   // The residual model includes hyper-parameters, if present
-  Variables output_vars = residualModel->current_variables().copy();
+  auto output_vars = residualModel->current_variables()->copy();
 
   // When outputting only chain responses
-  const StringArray& resp_labels = 
+  const StringArray& resp_labels =
     ModelUtils::response_labels(*mcmcModel);
   // When outputting experimental responses
   /*
   size_t num_exp = expData.num_experiments();
   StringArray resp_labels;
-  const StringArray& resp = ModelUtils::response_labels(mcmcModel); 
+  const StringArray& resp = ModelUtils::response_labels(mcmcModel);
   for (size_t i=0; i<num_exp+1; ++i){
     for (size_t k=0; k<numFunctions; ++k){
       resp_labels.push_back(resp[k]);
@@ -2858,11 +2858,11 @@ export_chain(RealMatrix& filtered_chain, RealMatrix& filtered_fn_vals)
   }
   */
 
-  TabularIO::write_header_tabular(export_mcmc_stream, output_vars, resp_labels,
+  TabularIO::write_header_tabular(export_mcmc_stream, *output_vars, resp_labels,
 				  "mcmc_id", "interface", exportMCMCFormat);
 
   size_t wpp4 = write_precision+4;
-  export_mcmc_stream << std::setprecision(write_precision) 
+  export_mcmc_stream << std::setprecision(write_precision)
 		     << std::resetiosflags(std::ios::floatfield);
 
   int num_filtered = filtered_chain.numCols();
@@ -2871,20 +2871,20 @@ export_chain(RealMatrix& filtered_chain, RealMatrix& filtered_fn_vals)
 				     mcmcModel->interface_id(),
 				     exportMCMCFormat);
     RealVector accept_pt = Teuchos::getCol(Teuchos::View, filtered_chain, i);
-    output_vars.continuous_variables(accept_pt);
-    output_vars.write_tabular(export_mcmc_stream);
+    output_vars->continuous_variables(accept_pt);
+    output_vars->write_tabular(export_mcmc_stream);
     // Write function values to filtered_tabular
     RealVector col_vec = Teuchos::getCol(Teuchos::View, filtered_fn_vals, i);
     for (size_t j=0; j<numFunctions; ++j){
       export_mcmc_stream << std::setw(wpp4) << col_vec[j] << ' ';
-    }      
+    }
     // Write predicted values to filtered_tabular
-    // When outputting experimental responses 
+    // When outputting experimental responses
     /*
     for (size_t j =0; j<num_exp; ++j){
       for (size_t k = 0; k<numFunctions; ++k){
 	int col_index = j*num_filtered+i;
-        const RealVector& col_vec = Teuchos::getCol(Teuchos::View, 
+        const RealVector& col_vec = Teuchos::getCol(Teuchos::View,
       				    predVals, col_index);
   	export_mcmc_stream << std::setw(wpp4) << col_vec[k] << ' ';
       }
@@ -2908,17 +2908,17 @@ calculate_kde()
   size_t wpp4 = write_precision+4;
   StringArray var_labels;
   copy_data(ModelUtils::continuous_variable_labels(*residualModel),var_labels);
-  const StringArray& resp_labels = 
+  const StringArray& resp_labels =
     		     ModelUtils::response_labels(*mcmcModel);
   TabularIO::open_file(export_kde, "kde_posterior.dat",
 			"NonDBayesCalibration kde posterior export");
-  
+
   int num_rows = acceptanceChain.numCols();
   int num_vars = acceptanceChain.numRows();
   RealMatrix current_var;
   current_var.shapeUninitialized(1,num_rows);
   for (int i=0; i<num_vars; ++i){
-    for (int j=0; j<num_rows; j++) 
+    for (int j=0; j<num_rows; j++)
       current_var(0,j)=acceptanceChain(i,j);
     //Cout << current_var;
     kde.initialize(current_var,Teuchos::TRANS);
@@ -2927,7 +2927,7 @@ calculate_kde()
     export_kde << var_labels[i] << "  KDE PDF estimate  " << '\n';
     //TabularIO::
     //  write_header_tabular(export_kde, output_vars(i), "KDE PDF estimate");
-    for (int j=0; j<num_rows; j++) 
+    for (int j=0; j<num_rows; j++)
       export_kde <<  current_var(0,j) << "    " << pdf_results(j) << '\n';
     export_kde << '\n';
   }
@@ -2935,7 +2935,7 @@ calculate_kde()
   RealMatrix current_resp;
   current_resp.shapeUninitialized(1,num_rows);
   for (int i=0; i<num_responses; ++i){
-    for (int j=0; j<num_rows; j++) 
+    for (int j=0; j<num_rows; j++)
       current_resp(0,j)=acceptedFnVals(i,j);
     //Cout << current_resp;
     //RealMatrix& col_resp = Teuchos::getCol(Teuchos::View, acceptedFnVals, i);
@@ -2946,13 +2946,13 @@ calculate_kde()
     export_kde << resp_labels[i] << "  KDE PDF estimate  " << '\n';
     //TabularIO::
     //  write_header_tabular(export_kde, resp_labels(i), "KDE PDF estimate");
-    for (int j=0; j<num_rows; j++) 
+    for (int j=0; j<num_rows; j++)
       export_kde <<  current_resp(0,j) << "    " << pdf_results(j) << '\n';
     export_kde << '\n';
   }
   TabularIO::close_file(export_kde, "kde_posterior.dat",
 			"NonDBayesCalibration kde posterior export");
-  
+
 }
 
 void NonDBayesCalibration::calculate_evidence()
@@ -2964,7 +2964,7 @@ void NonDBayesCalibration::calculate_evidence()
     //int num_prior_samples = chainSamples; //KAM: replace later
     int num_prior_samples = (evidenceSamples>0) ? evidenceSamples : chainSamples;
     int num_params = numContinuousVars + numHyperparams;
-    // Draw samples from prior distribution 
+    // Draw samples from prior distribution
     RealMatrix prior_dist_samples(num_params, num_prior_samples);
     prior_sample_matrix(prior_dist_samples);
     // Calculate likelihood for each sample
@@ -2972,7 +2972,7 @@ void NonDBayesCalibration::calculate_evidence()
     for (int i = 0; i < num_prior_samples; i++) {
       RealVector params = Teuchos::getCol(Teuchos::View, prior_dist_samples, i);
       RealVector cont_params = params;
-      cont_params.resize(numContinuousVars);  
+      cont_params.resize(numContinuousVars);
       ModelUtils::continuous_variables(*residualModel, cont_params);
       residualModel->evaluate();
       RealVector residual = residualModel->current_response().function_values();
@@ -2985,27 +2985,27 @@ void NonDBayesCalibration::calculate_evidence()
   }
   if (calModelEvidLaplace) {
     if (obsErrorMultiplierMode > CALIBRATE_NONE) {
-      Cout << "The Laplace approximation of model evidence currently " 
+      Cout << "The Laplace approximation of model evidence currently "
            << "does not work when error multipliers are specified."<< std::endl;
       abort_handler(METHOD_ERROR);
-    } 
+    }
     //if (mapOptAlgOverride == SUBMETHOD_NONE) {
-    //  Cout << "You must specify a pre-solve method for the Laplace " 
+    //  Cout << "You must specify a pre-solve method for the Laplace "
     //       << "approximation of model evidence." << std::endl;
     //  abort_handler(METHOD_ERROR);
-    //} 
-    Cout << "Starting Laplace approximation of model evidence, first " 
+    //}
+    Cout << "Starting Laplace approximation of model evidence, first "
          << "\nobtain MAP point from pre-solve.\n";
     const RealVector& map_c_vars
-      = mapOptimizer->variables_results().continuous_variables();
-    //estimate likelihood at MAP point: 
+      = mapOptimizer->variables_results()->continuous_variables();
+    //estimate likelihood at MAP point:
     ModelUtils::continuous_variables(*residualModel, map_c_vars);
     ActiveSet resAS = residualModel->current_response().active_set();
     resAS.request_values(7);
     residualModel->evaluate(resAS);
     RealVector residual = residualModel->current_response().function_values();
     Real laplace_like = log_likelihood(residual, map_c_vars);
-    //obtain prior density at MAP point: 
+    //obtain prior density at MAP point:
     Real laplace_prior =  nonDBayesInstance->log_prior_density(map_c_vars);
     if (outputLevel >= DEBUG_OUTPUT) {
       Cout << "Residual at MAP point" << residualModel->current_response() << '\n';
@@ -3016,7 +3016,7 @@ void NonDBayesCalibration::calculate_evidence()
     ActiveSet as2 = nlpost_resp.active_set();
     as2.request_values(7);
     nlpost_resp.active_set(as2);
-    neg_log_post_resp_mapping(mapOptimizer->variables_results(), mapOptimizer->variables_results(), 
+    neg_log_post_resp_mapping(*mapOptimizer->variables_results(), *mapOptimizer->variables_results(),
       residualModel->current_response(), nlpost_resp);
     if (outputLevel >= DEBUG_OUTPUT) {
       Cout << "Negative log posterior function values " << nlpost_resp.function_values() << '\n';
@@ -3028,13 +3028,13 @@ void NonDBayesCalibration::calculate_evidence()
       expData.build_hessian_of_sum_square_residuals(residualModel->current_response(), log_hess);
     // Add the contribution from 1/2*log(det(Cov))
     nonDBayesInstance->expData.half_log_cov_det_hessian
-      (0, nonDBayesInstance->obsErrorMultiplierMode, 
+      (0, nonDBayesInstance->obsErrorMultiplierMode,
       nonDBayesInstance->numContinuousVars, log_hess);
     // Add the contribution from -log(prior)
     nonDBayesInstance->augment_hessian_with_log_prior(log_hess, map_c_vars);
     Cout << "Laplace approximation: negative log posterior Hessian:\n"
          <<  log_hess << "\n";
-    CovarianceMatrix local_log_post_hess; 
+    CovarianceMatrix local_log_post_hess;
     // for now, the matrix passed to set_covariance is a RealMatrix, not RealSymMatrix
     RealMatrix clog_hess(numContinuousVars, numContinuousVars);
     for (int i=0; i<numContinuousVars; i++) {
@@ -3043,31 +3043,31 @@ void NonDBayesCalibration::calculate_evidence()
       }
     }
     try {
-      local_log_post_hess.set_covariance(const_cast<RealMatrix&>(clog_hess)); 
-      Cout << "log determinant post" << local_log_post_hess.log_determinant() <<std::endl; 
+      local_log_post_hess.set_covariance(const_cast<RealMatrix&>(clog_hess));
+      Cout << "log determinant post" << local_log_post_hess.log_determinant() <<std::endl;
       double lpres= laplace_prior+laplace_like+numContinuousVars*HALF_LOG_2PI-0.5*local_log_post_hess.log_determinant();
       Cout << "Model evidence (Laplace) = " << std::exp(lpres) <<  '\n';
     }
     catch (const std::runtime_error& re){
-      Cout << "Can't compute model evidence because the Hessian of the negative log posterior distribution " 
+      Cout << "Can't compute model evidence because the Hessian of the negative log posterior distribution "
            << "is not positive definite. " << re.what();
     }
   }
 }
 
 void NonDBayesCalibration::print_intervals_file
-(std::ostream& s, RealMatrix& filteredFnVals_transpose, 
+(std::ostream& s, RealMatrix& filteredFnVals_transpose,
  RealMatrix& predVals, int num_filtered, size_t num_concatenated)
 {
-  
-  const StringArray& resp = ModelUtils::response_labels(*mcmcModel); 
+
+  const StringArray& resp = ModelUtils::response_labels(*mcmcModel);
   size_t width = write_precision+7;
   double alpha;
   int lower_index;
   int upper_index;
   // Credibility Intervals
   for(int i = 0; i < numFunctions; ++i){
-    // Sort function values 
+    // Sort function values
     const RealVector& col_vec = Teuchos::getCol(Teuchos::View,
 				filteredFnVals_transpose, i);
     std::sort(col_vec.values(), col_vec.values() + num_filtered);
@@ -3082,11 +3082,11 @@ void NonDBayesCalibration::print_intervals_file
         alpha = requestedProbLevels[i][j];
         lower_index = floor(alpha/2*(num_filtered));
         upper_index = num_filtered - lower_index;
-        s << std::setw(width) << ' ' << std::setw(width) 
-	  << col_vec[lower_index] << ' ' << std::setw(width) 
+        s << std::setw(width) << ' ' << std::setw(width)
+	  << col_vec[lower_index] << ' ' << std::setw(width)
 	  << alpha << '\n'
-	  << std::setw(width) << ' ' << std::setw(width) 
-	  << col_vec[upper_index] << ' '<< std::setw(width) 
+	  << std::setw(width) << ' ' << std::setw(width)
+	  << col_vec[upper_index] << ' '<< std::setw(width)
 	  << 1-alpha << '\n'
 	  << std::setw(width) << ' ' <<  "        -----             -----\n";
       }
@@ -3096,8 +3096,8 @@ void NonDBayesCalibration::print_intervals_file
   if (expData.variance_active()) {
     RealMatrix predVals_transpose(predVals, Teuchos::TRANS);
     for(int i = 0; i < numFunctions; ++i){
-      // Sort function values 
-      const RealVector& col_vec1 = Teuchos::getCol(Teuchos::View, 
+      // Sort function values
+      const RealVector& col_vec1 = Teuchos::getCol(Teuchos::View,
 				   predVals_transpose, i);
       std::sort(col_vec1.values(), col_vec1.values() + num_concatenated);
       // Write intervals
@@ -3112,11 +3112,11 @@ void NonDBayesCalibration::print_intervals_file
           //s << "alpha = " << alpha << '\n';
           lower_index = floor(alpha/2*(num_concatenated));
           upper_index = num_concatenated - lower_index;
-          s << std::setw(width) << ' ' << std::setw(width) 
-	    << col_vec1[lower_index] << ' ' << std::setw(width) 
+          s << std::setw(width) << ' ' << std::setw(width)
+	    << col_vec1[lower_index] << ' ' << std::setw(width)
 	    << alpha << '\n'
-	    << std::setw(width) << ' ' << std::setw(width) 
-	    << col_vec1[upper_index] << ' '<< std::setw(width) 
+	    << std::setw(width) << ' ' << std::setw(width)
+	    << col_vec1[upper_index] << ' '<< std::setw(width)
 	    << 1-alpha << '\n'
 	    << std::setw(width) << ' ' <<  "        -----             -----\n";
         }
@@ -3126,10 +3126,10 @@ void NonDBayesCalibration::print_intervals_file
 }
 
 void NonDBayesCalibration::print_intervals_screen
-(std::ostream& s, RealMatrix& filteredFnVals_transpose, 
+(std::ostream& s, RealMatrix& filteredFnVals_transpose,
  RealMatrix& predVals_transpose, int num_filtered)
 {
-  const StringArray& resp = ModelUtils::response_labels(*mcmcModel); 
+  const StringArray& resp = ModelUtils::response_labels(*mcmcModel);
   size_t width = write_precision+7;
   double alpha;
   int lower_index;
@@ -3137,7 +3137,7 @@ void NonDBayesCalibration::print_intervals_screen
   s << "\n";
   // Credibility Intervals
   for(int i = 0; i < numFunctions; ++i){
-    // Sort function values 
+    // Sort function values
     const RealVector& col_vec = Teuchos::getCol(Teuchos::View,
 				filteredFnVals_transpose, i);
     std::sort(col_vec.values(), col_vec.values() + num_filtered);
@@ -3152,11 +3152,11 @@ void NonDBayesCalibration::print_intervals_screen
         alpha = requestedProbLevels[i][j];
         lower_index = floor(alpha/2*(num_filtered));
         upper_index = num_filtered - lower_index;
-        s << std::setw(width) << ' ' << std::setw(width) 
-	  << col_vec[lower_index] << ' ' << std::setw(width) 
+        s << std::setw(width) << ' ' << std::setw(width)
+	  << col_vec[lower_index] << ' ' << std::setw(width)
 	  << alpha << '\n'
-	  << std::setw(width) << ' ' << std::setw(width) 
-	  << col_vec[upper_index] << ' '<< std::setw(width) 
+	  << std::setw(width) << ' ' << std::setw(width)
+	  << col_vec[upper_index] << ' '<< std::setw(width)
 	  << 1-alpha << '\n';
 	  //<< std::setw(width) << ' ' <<  "        -----             -----\n";
       }
@@ -3167,8 +3167,8 @@ void NonDBayesCalibration::print_intervals_screen
     size_t num_exp = expData.num_experiments();
     size_t num_concatenated = num_exp*num_filtered;
     for(int i = 0; i < numFunctions; ++i){
-      // Sort function values 
-      const RealVector& col_vec1 = Teuchos::getCol(Teuchos::View, 
+      // Sort function values
+      const RealVector& col_vec1 = Teuchos::getCol(Teuchos::View,
 				   predVals_transpose, i);
       std::sort(col_vec1.values(), col_vec1.values() + num_concatenated);
       // Write intervals
@@ -3182,11 +3182,11 @@ void NonDBayesCalibration::print_intervals_screen
           alpha = requestedProbLevels[i][j];
           lower_index = floor(alpha/2*(num_concatenated));
           upper_index = num_concatenated - lower_index;
-          s << std::setw(width) << ' ' << std::setw(width) 
-	    << col_vec1[lower_index] << ' ' << std::setw(width) 
+          s << std::setw(width) << ' ' << std::setw(width)
+	    << col_vec1[lower_index] << ' ' << std::setw(width)
 	    << alpha << '\n'
-	    << std::setw(width) << ' ' << std::setw(width) 
-	    << col_vec1[upper_index] << ' '<< std::setw(width) 
+	    << std::setw(width) << ' ' << std::setw(width)
+	    << col_vec1[upper_index] << ' '<< std::setw(width)
 	    << 1-alpha << '\n';
 	  //<< std::setw(width) << ' ' <<  "        -----             -----\n";
         }
@@ -3200,13 +3200,13 @@ void NonDBayesCalibration::print_results(std::ostream& s, short results_state)
   // Print chain moments
   StringArray combined_labels;
   copy_data(ModelUtils::continuous_variable_labels(*residualModel), combined_labels);
-  NonDSampling::print_moments(s, chainStats, RealMatrix(), 
-      "posterior variable", Pecos::STANDARD_MOMENTS, combined_labels, false); 
+  NonDSampling::print_moments(s, chainStats, RealMatrix(),
+      "posterior variable", Pecos::STANDARD_MOMENTS, combined_labels, false);
   // Print response moments
   StringArray resp_labels = ModelUtils::response_labels(*mcmcModel);
-  NonDSampling::print_moments(s, fnStats, RealMatrix(), 
-      "response function", Pecos::STANDARD_MOMENTS, resp_labels, false); 
-  
+  NonDSampling::print_moments(s, fnStats, RealMatrix(),
+      "response function", Pecos::STANDARD_MOMENTS, resp_labels, false);
+
   // Print chain diagnostics for variables
   if (chainDiagnostics)
     print_chain_diagnostics(s);
@@ -3262,7 +3262,7 @@ void NonDBayesCalibration::kl_post_prior(RealMatrix& acceptanceChain)
   int burned_in_post = num_post_samples - burn_in_post;
   RealMatrix knn_post_samples;
   RealMatrix prior_dist_samples;
-  if (num_post_samples < 18750){ // Aiming for num_filtered = 5000 
+  if (num_post_samples < 18750){ // Aiming for num_filtered = 5000
     int num_skip = 3;
     int num_filtered = int(burned_in_post/num_skip);
     int num_prior_samples = num_filtered*125;
@@ -3298,7 +3298,7 @@ void NonDBayesCalibration::kl_post_prior(RealMatrix& acceptanceChain)
       }
     }
   }
-  
+
   // produce matrix of prior samples
   prior_sample_matrix(prior_dist_samples);
   // compute knn kl-div between prior and posterior
@@ -3309,7 +3309,7 @@ void NonDBayesCalibration::prior_sample_matrix(RealMatrix& prior_dist_samples)
 {
   // Create matrix containing samples from the prior distribution
   boost::mt19937 rnumGenerator;
-  int num_params = prior_dist_samples.numRows(); 
+  int num_params = prior_dist_samples.numRows();
   int num_samples = prior_dist_samples.numCols();
   RealVector vec(num_params);
   rnumGenerator.seed(randomSeed);
@@ -3326,17 +3326,17 @@ Real NonDBayesCalibration::knn_kl_div(RealMatrix& distX_samples,
 
   size_t NX = distX_samples.numCols();
   size_t NY = distY_samples.numCols();
-  //size_t dim = numContinuousVars; 
-  
+  //size_t dim = numContinuousVars;
+
   // k is recorded for each distance so that if it needs to be adapted
-  // (if kNN dist = 0), we can calculate the correction term 
+  // (if kNN dist = 0), we can calculate the correction term
   IntVector k_vec_XY(NX);
   k_vec_XY.putScalar(6); //k default set to 6
   IntVector k_vec_XX(NX);
   k_vec_XX.putScalar(7); //k default set to 6
   			 //1st neighbor is self, so need k+1 for XtoX
   double eps = 0.0; //default ann error
-   
+
   // Copy distX samples into ANN data types
   ANNpointArray dataX;
   dataX = annAllocPts(NX, dim);
@@ -3346,7 +3346,7 @@ Real NonDBayesCalibration::knn_kl_div(RealMatrix& distX_samples,
     for (int j = 0; j < dim; j++){
       dataX[i][j] = col[j];
     }
-  } 
+  }
   // Copy distY samples into ANN data types
   ANNpointArray dataY;
   dataY = annAllocPts(NY, dim);
@@ -3355,15 +3355,15 @@ Real NonDBayesCalibration::knn_kl_div(RealMatrix& distX_samples,
     for (int j = 0; j < dim; j++){
       dataY[i][j] = col[j];
     }
-  } 
-  
+  }
+
   // calculate vector of kNN distances from dist1 to dist2
   RealVector XtoYdistances(NX);
   ann_dist(dataX, dataY, XtoYdistances, NX, NY, dim, k_vec_XY, eps);
   // calculate vector of kNN distances from dist1 to itself
   RealVector XtoXdistances(NX);
   ann_dist(dataX, dataX, XtoXdistances, NX, NX, dim, k_vec_XX, eps);
-  
+
   double log_sum = 0;
   double digamma_sum = 0;
   double rat;
@@ -3512,7 +3512,7 @@ Real NonDBayesCalibration::knn_mutual_info(RealMatrix& Xmatrix, int dimX,
   int k = 6;
   k_vec.putScalar(k); // for self distances, need k+1
   double eps = 0.0;
-  ann_dist(dataXY, dataXY, XYdistances, XYindices, num_samples, num_samples, 
+  ann_dist(dataXY, dataXY, XYdistances, XYindices, num_samples, num_samples,
            dim, k_vec, eps);
 
   // Build marginals
@@ -3546,7 +3546,7 @@ Real NonDBayesCalibration::knn_mutual_info(RealMatrix& Xmatrix, int dimX,
   int n_x, n_y;
   for(int i = 0; i < num_samples; i++){
     if (alg == MI_ALG_KSG2) { //alg=1, ksg2
-      IntArray XYind_i = XYindices[i];	
+      IntArray XYind_i = XYindices[i];
       RealArray ex_vec(XYind_i.size()-1);
       RealArray ey_vec(XYind_i.size()-1);
       for(int j = 1; j < XYind_i.size(); j ++) {
@@ -3564,7 +3564,7 @@ Real NonDBayesCalibration::knn_mutual_info(RealMatrix& Xmatrix, int dimX,
       n_y = kdTreeY->annkFRSearch(dataY[i], e_y, 0, NULL, NULL, eps);
     }
     else { //alg=0, ksg1
-      n_x = kdTreeX->annkFRSearch(dataX[i], XYdistances[i], 0, NULL, 
+      n_x = kdTreeX->annkFRSearch(dataX[i], XYdistances[i], 0, NULL,
   				    NULL, eps);
       n_y = kdTreeY->annkFRSearch(dataY[i], XYdistances[i], 0, NULL,
   				    NULL, eps);
@@ -3608,8 +3608,8 @@ Real NonDBayesCalibration::knn_mutual_info(RealMatrix& Xmatrix, int dimX,
 
 }
 
-void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1, 
-     const ANNpointArray matrix2, RealVector& distances, int NX, int NY, 
+void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1,
+     const ANNpointArray matrix2, RealVector& distances, int NX, int NY,
      int dim2, IntVector& k_vec, double eps)
 {
 
@@ -3626,7 +3626,7 @@ void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1,
       ANNdistArray knn_dist_i = new ANNdist[NY];
       ANNidxArray knn_ind_i = new ANNidx[NY];
       //calc distances for whole array
-      kdTree->annkSearch(matrix1[ i ], NY, knn_ind_i, knn_dist_i, eps); 
+      kdTree->annkSearch(matrix1[ i ], NY, knn_ind_i, knn_dist_i, eps);
       for (unsigned int j = k_i+1; j < NY; ++j){
 	if (knn_dist_i[j] > 0.0){
 	  dist = knn_dist_i[j];
@@ -3645,9 +3645,9 @@ void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1,
   annClose();
 }
 
-void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1, 
-     const ANNpointArray matrix2, RealVector& distances, Int2DArray& indices, 
-     int NX, int NY, int dim2, IntVector& k_vec, 
+void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1,
+     const ANNpointArray matrix2, RealVector& distances, Int2DArray& indices,
+     int NX, int NY, int dim2, IntVector& k_vec,
      double eps)
 {
   ANNkd_tree* kdTree;
@@ -3660,18 +3660,18 @@ void NonDBayesCalibration::ann_dist(const ANNpointArray matrix1,
     kdTree->annkSearch(matrix1[ i ], k_i+1, knn_ind, knn_dist, eps);
     double dist = knn_dist[k_i];
     IntArray ind(k_i+1);
-    for (int j = 0; j < k_i+1; j ++) 
+    for (int j = 0; j < k_i+1; j ++)
       ind[j] = knn_ind[j];
     if (dist == 0.0){
       ANNdistArray knn_dist_i = new ANNdist[NY];
       ANNidxArray knn_ind_i = new ANNidx[NY];
       //calc distances for whole array
-      kdTree->annkSearch(matrix1[ i ], NY, knn_ind_i, knn_dist_i, eps); 
+      kdTree->annkSearch(matrix1[ i ], NY, knn_ind_i, knn_dist_i, eps);
       for (unsigned int j = k_i+1; j < NY; ++j){
 	if (knn_dist_i[j] > 0.0){
 	  dist = knn_dist_i[j];
 	  ind.resize(j);
-	  for (int k = 0; k < j; k ++)  
+	  for (int k = 0; k < j; k ++)
 	    ind[k] = knn_ind_i[k];
 	  k_vec[i] = j;
 	  break;
@@ -3706,7 +3706,7 @@ void NonDBayesCalibration::print_batch_means_intervals(std::ostream& s)
 {
   size_t width = write_precision+7;
   Real alpha = 0.95;
-  
+
   int num_vars = acceptanceChain.numRows();
   StringArray var_labels;
   copy_data(ModelUtils::continuous_variable_labels(*residualModel),	var_labels);
@@ -3716,7 +3716,7 @@ void NonDBayesCalibration::print_batch_means_intervals(std::ostream& s)
   RealMatrix variables_var_interval_mat, variables_var_batch_means;
   batch_means_interval(acceptanceChain, variables_var_interval_mat,
                        variables_var_batch_means, 2, alpha);
-  
+
   int num_responses = acceptedFnVals.numRows();
   StringArray resp_labels = ModelUtils::response_labels(*mcmcModel);
   RealMatrix responses_mean_interval_mat, responses_mean_batch_means;
@@ -3747,7 +3747,7 @@ void NonDBayesCalibration::print_batch_means_intervals(std::ostream& s)
       s << mean_vec ;
       s << "\tBatch means of variance for response ";
       s << resp_labels[i] << '\n';
-      const RealVector var_vec = Teuchos::getCol(Teuchos::View, 
+      const RealVector var_vec = Teuchos::getCol(Teuchos::View,
                                  responses_var_batch_means, i);
       s << var_vec ;
     }

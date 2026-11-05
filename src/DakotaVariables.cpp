@@ -115,6 +115,11 @@ Variables::Variables()
 { /* empty ctor */ }
 #endif
 
+/** The default constructor: variablesRep is NULL in this case (a populated
+    problem_db is needed to build a meaningful Variables object). */
+Variables::Variables(temp_private)
+{ /* empty ctor */ }
+
 
 /** This is the primary envelope constructor which uses problem_db to
     build a fully populated variables object.  It only needs to

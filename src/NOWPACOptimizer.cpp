@@ -108,10 +108,10 @@ void NOWPACOptimizer::initialize_options()
   // NOWPAC stops if the Frobenius norm of the Hessian blows up, indicating
   // that the optimizer is now in the noise.
   //nowpacSolver.set_option("noise_termination"             , false);
-  // This is not tied to  the other BlackBoxBaseClass::evaluate() function 
+  // This is not tied to  the other BlackBoxBaseClass::evaluate() function
   // redefinition, but rather is tied to the Hessian of the computed local
   // surrogate.  Generally, this is only advisable in the deterministic
-  // optimization case.  There are additional parameters associated with 
+  // optimization case.  There are additional parameters associated with
   // termination from noise-detection (e.g., consecutive iterations...)
 
   // Required:
@@ -121,7 +121,7 @@ void NOWPACOptimizer::initialize_options()
 
   // NOWPAC trust region controls are not relative to global bounds; rather,
   // they are absolute values for a hyper-sphere of constant dimensional radius.
-  // Therefore, we present a scaled problem to NOWPAC as consistent with these 
+  // Therefore, we present a scaled problem to NOWPAC as consistent with these
   // trust region controls (see use of {un,}scale() within this file).
   const RealVector& tr_init
     = probDescDB.get<const RealVector>("method.trust_region.initial_size");
@@ -170,7 +170,7 @@ void NOWPACOptimizer::core_run()
 {
   //////////////////////////////////////////////////////////////////////////
   // Set bound constraints at run time to catch late updates
-  nowpacEvaluator.set_unscaled_bounds(ModelUtils::continuous_lower_bounds(*iteratedModel), 
+  nowpacEvaluator.set_unscaled_bounds(ModelUtils::continuous_lower_bounds(*iteratedModel),
 				      ModelUtils::continuous_upper_bounds(*iteratedModel));
 
   // allocate arrays passed to optimization solver
@@ -204,7 +204,7 @@ void NOWPACOptimizer::core_run()
 
   //////////////////////////////////////////////////////////////////////////
   // Publish optimal variables
-  RealVector c_vars = bestVariablesArray.front().continuous_variables_view();
+  RealVector c_vars = bestVariablesArray.front()->continuous_variables_view();
   nowpacEvaluator.unscale(x_star, c_vars);
   // Publish optimal response
   RealVector best_fns(bestResponseArray.front().num_functions());
@@ -326,7 +326,7 @@ evaluate(RealArray const &x, RealArray &vals, void *param)
   // NOWPACOptimizer enforces an embedded scaling: incoming x is scaled on [-1,1]
   // -->  unscale for posting to iteratedModel
   RealVector& c_vars
-    = iteratedModel->current_variables().continuous_variables_view();
+    = iteratedModel->current_variables()->continuous_variables_view();
   unscale(x, c_vars);
 
   iteratedModel->evaluate(); // no ASV control, use default
@@ -376,7 +376,7 @@ evaluate(RealArray const &x, RealArray &vals, RealArray &noise, void *param)
   // NOWPACOptimizer enforces an embedded scaling: incoming x is scaled on [0,1]
   // -->  unscale for posting to iteratedModel
   RealVector& c_vars
-    = iteratedModel->current_variables().continuous_variables_view();
+    = iteratedModel->current_variables()->continuous_variables_view();
   unscale(x, c_vars);
 
   iteratedModel->evaluate(); // no ASV control, use default

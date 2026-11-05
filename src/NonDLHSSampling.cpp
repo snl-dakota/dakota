@@ -41,8 +41,8 @@ namespace Dakota {
 // instance of static member variables
 RealArray NonDLHSSampling::rawData;
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDLHSSampling::NonDLHSSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   NonDSampling(problem_db, parallel_lib, model), numResponseFunctions(0),
@@ -65,7 +65,7 @@ NonDLHSSampling::NonDLHSSampling(ProblemDescDB& problem_db, ParallelLibrary& par
     numResponseFunctions = model->num_primary_fns();
 
   if (dOptimal) {
-    const SharedVariablesData& svd = model->current_variables().shared_data();
+    const SharedVariablesData& svd = model->current_variables()->shared_data();
     const SizetArray& ac_totals = svd.active_components_totals();
     if (ac_totals[TOTAL_CDV]   || ac_totals[TOTAL_DDIV]  ||
 	ac_totals[TOTAL_DDSV]  || ac_totals[TOTAL_DDRV]  ||
@@ -134,7 +134,7 @@ NonDLHSSampling::NonDLHSSampling(const IRStore& method_store,
     numResponseFunctions = model->num_primary_fns();
 
   if (dOptimal) {
-    const SharedVariablesData& svd = model->current_variables().shared_data();
+    const SharedVariablesData& svd = model->current_variables()->shared_data();
     const SizetArray& ac_totals = svd.active_components_totals();
     if (ac_totals[TOTAL_CDV]   || ac_totals[TOTAL_DDIV]  ||
 	ac_totals[TOTAL_DDSV]  || ac_totals[TOTAL_DDRV]  ||
@@ -190,7 +190,7 @@ NonDLHSSampling::NonDLHSSampling(const IRStore& method_store,
 NonDLHSSampling::
 NonDLHSSampling(std::shared_ptr<Model> model, unsigned short sample_type, int samples,
 		int seed, const String& rng, bool vary_pattern,
-		short sampling_vars_mode): 
+		short sampling_vars_mode):
   NonDSampling(RANDOM_SAMPLING, model, sample_type, samples, seed, rng,
 	       vary_pattern, sampling_vars_mode),
   numResponseFunctions(numFunctions), dOptimal(false), oversampleRatio(0.0),
@@ -205,14 +205,14 @@ NonDLHSSampling(std::shared_ptr<Model> model, unsigned short sample_type, int sa
     constructor and is designed to allow more flexibility in variables
     set definition (i.e., relax connection to a variables
     specification and allow sampling over parameter sets such as
-    multiobjective weights).  In this case, a Model is not used and 
+    multiobjective weights).  In this case, a Model is not used and
     the object must only be used for sample generation (no evaluation). */
 NonDLHSSampling::
 NonDLHSSampling(unsigned short sample_type, int samples, int seed,
 		const String& rng, const RealVector& lower_bnds,
-		const RealVector& upper_bnds): 
+		const RealVector& upper_bnds):
   NonDSampling(sample_type, samples, seed, rng, lower_bnds, upper_bnds),
-  numResponseFunctions(0), dOptimal(false), oversampleRatio(0.0), 
+  numResponseFunctions(0), dOptimal(false), oversampleRatio(0.0),
   pcaFlag(false)
 {
   // since there will be no late data updates to capture in this case
@@ -229,9 +229,9 @@ NonDLHSSampling(unsigned short sample_type, int samples, int seed,
     (no evaluation). */
 NonDLHSSampling::
 NonDLHSSampling(unsigned short sample_type, int samples, int seed,
-		const String& rng, const RealVector& means, 
+		const String& rng, const RealVector& means,
                 const RealVector& std_devs, const RealVector& lower_bnds,
-		const RealVector& upper_bnds, RealSymMatrix& correl): 
+		const RealVector& upper_bnds, RealSymMatrix& correl):
   NonDSampling(sample_type, samples, seed, rng, means, std_devs,
 	       lower_bnds, upper_bnds, correl),
   numResponseFunctions(0), dOptimal(false), oversampleRatio(0.0),
@@ -264,7 +264,7 @@ void NonDLHSSampling::pre_run()
   NonDSampling::pre_run();
 
   bool increm_lhs_active
-    = ( ( sampleType == SUBMETHOD_LHS || 
+    = ( ( sampleType == SUBMETHOD_LHS ||
             sampleType == SUBMETHOD_LOW_DISCREPANCY_SAMPLING ) &&
               !refineSamples.empty() );
 
@@ -278,7 +278,7 @@ void NonDLHSSampling::pre_run()
   // detect duplicates); probably this means this pre_run code
   // migrates to another get_parameter_sets variant that VBD can call
 
-  // Only need to create the pick-freeze samples for the 
+  // Only need to create the pick-freeze samples for the
   // Saltelli method.
   if (vbdFlag && vbdViaSamplingMethod==VBD_PICK_AND_FREEZE ) {
     get_vbd_parameter_sets(iteratedModel, numSamples);
@@ -293,7 +293,7 @@ void NonDLHSSampling::pre_run()
   }
 
   // DataFitSurrModel sets subIteratorFlag; if true it will manage
-  // batch increments 
+  // batch increments
   // BMA TODO: refactor to handle increments more gracefully
   bool sample_all_batches = !subIteratorFlag;
 
@@ -315,13 +315,13 @@ void NonDLHSSampling::pre_run()
   // variable counts suffice?
   size_t cv_start, num_cv, div_start, num_div, dsv_start, num_dsv,
     drv_start, num_drv;
-  mode_counts(iteratedModel->current_variables(), cv_start, num_cv, div_start,
+  mode_counts(*iteratedModel->current_variables(), cv_start, num_cv, div_start,
 	      num_div, dsv_start, num_dsv, drv_start, num_drv);
   size_t num_vars = num_cv + num_div + num_dsv + num_drv;
   int previous_samples = 0, total_samples = samples_vec.normOne();
-    
+
   // Initialize allSamples and all_ranks for total sample size
-  if (allSamples.numRows() != num_vars || 
+  if (allSamples.numRows() != num_vars ||
       allSamples.numCols() != total_samples)
     allSamples.shape(num_vars, total_samples);
   IntMatrix all_ranks;
@@ -339,8 +339,8 @@ void NonDLHSSampling::pre_run()
       // BMA TODO: allow each batch to be D-optimal w.r.t. previous batch
       if (batch_ind == 0)
 	initial_increm_lhs_set(new_samples, allSamples, all_ranks);
-      else 
-	increm_lhs_parameter_set(previous_samples, new_samples, 
+      else
+	increm_lhs_parameter_set(previous_samples, new_samples,
 				 allSamples, all_ranks);
     }
     else if (dOptimal) {
@@ -351,7 +351,7 @@ void NonDLHSSampling::pre_run()
     else {
       // CASES: random, incremental random, LHS
       // sub-matrix of allSamples to populate
-      RealMatrix batch_samples(Teuchos::View, allSamples, 
+      RealMatrix batch_samples(Teuchos::View, allSamples,
 			       num_vars, new_samples,  // num row/col
 			       0, previous_samples);   // start row/col
       get_parameter_sets(iteratedModel, new_samples, batch_samples);
@@ -362,14 +362,14 @@ void NonDLHSSampling::pre_run()
 
 
 void NonDLHSSampling::
-initial_increm_lhs_set(int new_samples, 
+initial_increm_lhs_set(int new_samples,
                        RealMatrix& full_samples, IntMatrix& full_ranks)
 {
-  int num_vars = numContinuousVars   + numDiscreteIntVars 
+  int num_vars = numContinuousVars   + numDiscreteIntVars
                + numDiscreteRealVars + numDiscreteStringVars;
 
   // sub-matrix to populate
-  RealMatrix batch_samples(Teuchos::View, full_samples, 
+  RealMatrix batch_samples(Teuchos::View, full_samples,
                            num_vars, new_samples, 0, 0);
   sampleRanksMode = GET_RANKS;
   get_parameter_sets(iteratedModel, new_samples, batch_samples);
@@ -397,22 +397,22 @@ increm_lhs_parameter_set(int previous_samples, int new_samples,
 
   // BMA TODO: are these sizes correct for cases where we are sampling inactive?
   // Should this be based on mode_counts instead of these? See DakotaNonD.cpp
-  const int num_vars = numContinuousVars   + numDiscreteIntVars 
+  const int num_vars = numContinuousVars   + numDiscreteIntVars
                      + numDiscreteRealVars + numDiscreteStringVars;
 
   const int total_samples = previous_samples + new_samples;
 
   // initial samples is a view of the first previous_samples columns
-  const RealMatrix initial_samples(Teuchos::View, full_samples, 
+  const RealMatrix initial_samples(Teuchos::View, full_samples,
 				   num_vars, previous_samples, 0, 0);
   // new samples to populate, Latin w.r.t. initial samples
-  RealMatrix increm_samples(Teuchos::View, full_samples, 
+  RealMatrix increm_samples(Teuchos::View, full_samples,
                             num_vars, new_samples, 0, previous_samples);
 
   if ( sampleType != SUBMETHOD_LOW_DISCREPANCY_SAMPLING ) {
 
   // ranks of the previous_samples are already cached here
-  const IntMatrix initial_ranks(Teuchos::View, full_ranks, 
+  const IntMatrix initial_ranks(Teuchos::View, full_ranks,
 				num_vars, previous_samples, 0 ,0);
   // ranks of the new (increment) samples will be cached here
   IntMatrix increm_ranks(Teuchos::View, full_ranks,
@@ -423,10 +423,10 @@ increm_lhs_parameter_set(int previous_samples, int new_samples,
 
   // initialize the matrix which identifies whether the sample 2 rank should
   // be switched or not.  The switch matrix is only for continuous variables
-  BoolDequeArray switch_ranks(numContinuousVars, 
+  BoolDequeArray switch_ranks(numContinuousVars,
                               BoolDeque(previous_samples, false));
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   const std::vector<Pecos::RandomVariable>& x_ran_vars
     = iteratedModel->multivariate_distribution().random_variables();
   for (int v=0; v<numContinuousVars; ++v) {
@@ -477,7 +477,7 @@ increm_lhs_parameter_set(int previous_samples, int new_samples,
   // The total range of the combined ranks should now be 1 to total_samples.
   // BMA TODO: may not need to store this as well as sampleRanks
   store_ranks(full_ranks);
-  
+
   // send LHS the full sampleRanks matrix for the combined set and get
   // back a sample that maintains the structure
 #ifdef DEBUG
@@ -498,7 +498,7 @@ increm_lhs_parameter_set(int previous_samples, int new_samples,
 
 #ifdef DEBUG
   Cout << "rank_combined\n" << sampleRanks << '\n';// updated by SET_GET_RANKS
-  Cout << "Full sample set allSamples\n" << allSamples; 
+  Cout << "Full sample set allSamples\n" << allSamples;
 #endif //DEBUG
   } else {
     get_parameter_sets(iteratedModel, new_samples, increm_samples);
@@ -555,7 +555,7 @@ void NonDLHSSampling::store_ranks(IntMatrix& full_ranks)
 
 
 void NonDLHSSampling::
-combine_discrete_ranks(const RealMatrix& initial_values, 
+combine_discrete_ranks(const RealMatrix& initial_values,
                        const RealMatrix& increm_values)
 {
   const int num_vars = initial_values.numRows();
@@ -571,7 +571,7 @@ combine_discrete_ranks(const RealMatrix& initial_values,
       rank_col[rank_count] = rank_count;
       rawData[rank_count] = initial_values[rank_count][v];
     }
-    for (size_t rank_count = previous_samples; rank_count < total_samples; 
+    for (size_t rank_count = previous_samples; rank_count < total_samples;
          rank_count++) {
       rank_col[rank_count] = rank_count;
       rawData[rank_count] = increm_values[rank_count-previous_samples][v];
@@ -581,7 +581,7 @@ combine_discrete_ranks(const RealMatrix& initial_values,
       final_rank[rank_col[s]] = s+1;
 #ifdef DEBUG
     Cout << "final ranks " << final_rank << '\n';
-    Cout << "rawData " << rawData << '\n'; 
+    Cout << "rawData " << rawData << '\n';
 #endif
     for (size_t s=0; s<total_samples; ++s) // can't be combined with loop above
       sampleRanks(v, s) = final_rank[s];
@@ -608,20 +608,20 @@ d_optimal_parameter_set(int previous_samples, int new_samples,
   // counts for more cases, but may not cover all use cases
   size_t cv_start, num_cv, div_start, num_div, dsv_start, num_dsv,
     drv_start, num_drv;
-  mode_counts(iteratedModel->current_variables(), cv_start, num_cv, div_start,
+  mode_counts(*iteratedModel->current_variables(), cv_start, num_cv, div_start,
 	      num_div, dsv_start, num_dsv, drv_start, num_drv);
   size_t num_vars = num_cv + num_div + num_dsv + num_drv;
 
   int total_samples = previous_samples + new_samples;
 
   // initial samples is a view of the first previous samples columns
-  RealMatrix initial_samples(Teuchos::View, full_samples, 
+  RealMatrix initial_samples(Teuchos::View, full_samples,
 			     num_vars, previous_samples, 0, 0);
 
   // downselect points, populating full_samples with the initial
   // points plus any new selected points; selected_samples is the
   // aggregate of initial_samples and new samples
-  RealMatrix selected_samples(Teuchos::View, full_samples, 
+  RealMatrix selected_samples(Teuchos::View, full_samples,
 			      num_vars, total_samples, 0, 0);
 
   const Pecos::MultivariateDistribution& x_dist
@@ -689,7 +689,7 @@ d_optimal_parameter_set(int previous_samples, int new_samples,
 
     // repeatedly generate a parameter set of size new_samples
     // the newly populated points go in this block of full_samples
-    RealMatrix curr_new_samples(Teuchos::View, full_samples, 
+    RealMatrix curr_new_samples(Teuchos::View, full_samples,
                                 num_vars, new_samples, 0, previous_samples);
     // the best design is tracked here:
     RealMatrix best_new_samples(num_vars, new_samples);
@@ -729,7 +729,7 @@ void NonDLHSSampling::post_input()
 {
   size_t cv_start, num_cv, div_start, num_div, dsv_start, num_dsv,
     drv_start, num_drv;
-  mode_counts(iteratedModel->current_variables(), cv_start, num_cv, div_start,
+  mode_counts(*iteratedModel->current_variables(), cv_start, num_cv, div_start,
 	      num_div, dsv_start, num_dsv, drv_start, num_drv);
   size_t num_vars = num_cv + num_div + num_dsv + num_drv;
   // call convenience function from Analyzer
@@ -745,9 +745,9 @@ void NonDLHSSampling::core_run()
   bool log_best_flag = !numResponseFunctions; // DACE mode w/ opt or NLS
   evaluate_parameter_sets(*iteratedModel, log_resp_flag, log_best_flag);
 
-  //Needed if we want to do bootstrapping for covariance of 
+  //Needed if we want to do bootstrapping for covariance of
   //scalarization term cov[mean,sigma]
-  //store_evaluations(); 
+  //store_evaluations();
 }
 
 void NonDLHSSampling::store_evaluations(){
@@ -788,9 +788,9 @@ Real NonDLHSSampling::bootstrap_covariance(const size_t qoi){
     mean_mean_bs += mean_bs[bs_resample];
     sigma_bs[bs_resample] = 0;
     for(int resample = 0; resample < numSamples; ++resample){
-      sigma_bs[bs_resample] += (bs_samples[resample] - mean_bs[bs_resample]) 
+      sigma_bs[bs_resample] += (bs_samples[resample] - mean_bs[bs_resample])
                                 * (bs_samples[resample] - mean_bs[bs_resample]);
-    }        
+    }
     sigma_bs[bs_resample] /= (numSamples - 1.);
     mean_sigma_bs += sigma_bs[bs_resample];
   }
@@ -798,7 +798,7 @@ Real NonDLHSSampling::bootstrap_covariance(const size_t qoi){
   mean_sigma_bs /= numSamples;
 
   for(int bs_resample = 0; bs_resample < nb_bs_samples; ++bs_resample){
-    covmeansigma += (mean_bs[bs_resample] - mean_mean_bs) 
+    covmeansigma += (mean_bs[bs_resample] - mean_mean_bs)
                     * (sigma_bs[bs_resample] - mean_sigma_bs);
   }
   covmeansigma /= (numSamples - 1.);
@@ -821,7 +821,7 @@ void NonDLHSSampling::post_run(std::ostream& s)
                                                   allResponses);
       nonDSampCorr.archive_sobol_indices(run_identifier(),
                                          resultsDB,
-                                         iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                         iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                          ModelUtils::response_labels(*iteratedModel),
                                          vbdDropTol); // set in DakotaAnalyzer constructor
     }
@@ -834,12 +834,12 @@ void NonDLHSSampling::post_run(std::ostream& s)
       // computed and results are still archived.
       compute_statistics(allSamples, allResponses);
       // JAS TODO
-      archive_results(numSamples); 
+      archive_results(numSamples);
     }
   }
 
   Analyzer::post_run(s);
- 
+
   if (pcaFlag)
     compute_pca(s);
 }
@@ -872,7 +872,7 @@ void NonDLHSSampling::update_final_statistics()
       if(outputLevel >= DEBUG_OUTPUT)
 	     Cout << "Estimator SE for mean = " << finalStatErrors(2*i, 2*i) << "\n";
       // standard error (estimator std-dev) for Monte Carlo std-deviation
-      // (Harding et al., 2014: assumes normally distributed population): 
+      // (Harding et al., 2014: assumes normally distributed population):
       //finalStatErrors[cntr++] = qoi_stdev / (sqrt2*sqrtnm1);
       // [fm] using Var of Var estimator from excess kurtosis following
       // https://stats.stackexchange.com/questions/29905/reference-for-mathrmvars2-sigma4-left-frac2n-1-frac-kappan/29945#29945
@@ -905,13 +905,13 @@ void NonDLHSSampling::update_final_statistics()
     case Pecos::CENTRAL_MOMENTS:
       qoi_var = momentStats(1,i); qoi_stdev = std::sqrt(qoi_var);
       qoi_cm4 = momentStats(3,i);
-   
+
       // standard error (estimator std-dev) for Monte Carlo mean
       finalStatErrors(2*i, 2*i) = qoi_stdev / sqrtn;
       if(outputLevel >= DEBUG_OUTPUT)
           Cout << "Estimator SE for mean = " << finalStatErrors(2*i, 2*i) << "\n";
       // standard error (estimator std-dev) for Monte Carlo variance
-      // (Harding et al., 2014: assumes normally distributed population): 
+      // (Harding et al., 2014: assumes normally distributed population):
       //finalStatErrors[cntr++] = qoi_var * sqrt2 / sqrtnm1;
       //[fm] Introduction to the Theory of Statistics, Var[Var] = bias correction * 1/N (cm4 - (N-3)/(N-1) cm2^2)
       finalStatErrors(2*i+1, 2*i+1) = std::sqrt( (ns - 1.)/(ns*ns - 2. * ns + 3.) * (qoi_cm4 - (ns - 3.)/(ns - 1.) * qoi_var * qoi_var ) );
@@ -936,7 +936,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
   RealMatrix responseMatrix;
   responseMatrix.reshape(numSamples,numFunctions);
   for (samp=0, r_it=allResponses.begin(); samp<numSamples; ++samp, ++r_it)
-    for (fn=0; fn<numFunctions; ++fn) 
+    for (fn=0; fn<numFunctions; ++fn)
       responseMatrix(samp,fn) = r_it->second.function_value(fn);
   s << "numFunctions " << numFunctions << "\nnumSamples " << numSamples << '\n';
   if (outputLevel == DEBUG_OUTPUT) {
@@ -949,14 +949,14 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
     s << std::endl;
   }
   // Compute the SVD (includes centering the matrix)
-  ReducedBasis pcaReducedBasis; 
+  ReducedBasis pcaReducedBasis;
   pcaReducedBasis.set_matrix(responseMatrix);
   pcaReducedBasis.update_svd();
 
   /*ReducedBasis::VarianceExplained trunc(0.99);
     RealVector sing_values = pcaReducedBasis.get_singular_values(trunc);
     int num_values = sing_values.length();
-    s << "num_values " << num_values << '\n'; 
+    s << "num_values " << num_values << '\n';
   */
 
   // Get the centered version of the original response matrix
@@ -970,7 +970,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
   // for now get the first factor score
   RealMatrix principal_comp
     = pcaReducedBasis.get_right_singular_vector_transpose();
-    
+
   std::ofstream myfile;
   myfile.open("princ_comp.txt");
   if (outputLevel == DEBUG_OUTPUT) {
@@ -986,11 +986,11 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
     }
     s << std::endl;
   }
-    
+
   RealMatrix factor_scores(numSamples, numFunctions);
-  int myerr = factor_scores.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1., 
+  int myerr = factor_scores.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.,
 				     centered_matrix, principal_comp, 0.);
- 
+
   RealMatrix
     f_scores(Teuchos::Copy, factor_scores, numSamples, numSamples, 0, 0);
   if (outputLevel == DEBUG_OUTPUT) {
@@ -1018,7 +1018,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
   s << "number of significant principal components " <<  num_signif_Pcomps
     << '\n' << std::endl;
 
-  String approx_type; 
+  String approx_type;
   approx_type = "global_kriging";  // Surfpack GP
   UShortArray approx_order;
   short data_order = 1;  // assume only function values
@@ -1032,7 +1032,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
   // build one GP for each Principal Component
   for (int i = 0; i < num_signif_Pcomps; ++i) {
     gpApproximations.push_back(Approximation(sharedData));
-  }           
+  }
   for (int i = 0; i < num_signif_Pcomps; ++i) {
     RealVector factor_i = Teuchos::getCol(Teuchos::View,f_scores,i);
     gpApproximations[i].add_array(allSamples, false, factor_i, true);
@@ -1046,7 +1046,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
   }
 
   // Now form predictions based on new input points
-   
+
   Real pca_coeff;
   RealVector this_pred(numFunctions);
   get_parameter_sets(iteratedModel); // NOTE:  allSamples is now different
@@ -1059,7 +1059,7 @@ void NonDLHSSampling::compute_pca(std::ostream& s)
         s << '\n';
       }
     s << std::endl;
-  } 
+  }
 
   RealMatrix predMatrix;
   predMatrix.reshape(numSamples, numFunctions);
@@ -1104,7 +1104,7 @@ void NonDLHSSampling::print_results(std::ostream& s, short results_state)
   if (statsFlag) {
     if (vbdFlag){
       nonDSampCorr.print_sobol_indices(s,
-                                       iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                       iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                        ModelUtils::response_labels(*iteratedModel),
                                        vbdDropTol); // set in DakotaAnalyzer constructor
     }
@@ -1133,7 +1133,7 @@ void NonDLHSSampling::print_results(std::ostream& s, short results_state)
           running_total += inc_size;
           RealMatrix inc_samples(Teuchos::View, allSamples,// block of samples for
               allSamples.numRows(), running_total);        // this increment
-          IntResponseMap::iterator end_resp = allResponses.find(running_total + 
+          IntResponseMap::iterator end_resp = allResponses.find(running_total +
               start_id);
           // Response copy ctor just copies a pointer, so this insert should be
           // cheap.
@@ -1175,14 +1175,14 @@ void NonDLHSSampling::archive_results(int num_samples, size_t inc_id) {
 
   // Archive correlations
   if (!subIteratorFlag) {
-    nonDSampCorr.archive_correlations(run_identifier(), resultsDB, iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+    nonDSampCorr.archive_correlations(run_identifier(), resultsDB, iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                       ModelUtils::response_labels(*iteratedModel),inc_id);
   }
 
   // Archive Standardized Regression Coefficients
   if (stdRegressionCoeffs) {
     nonDSampCorr.archive_std_regress_coeffs(run_identifier(), resultsDB,
-                                            iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                            iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                             ModelUtils::response_labels(*iteratedModel), inc_id);
   }
 
@@ -1191,16 +1191,16 @@ void NonDLHSSampling::archive_results(int num_samples, size_t inc_id) {
   }
 
   // Associate number of samples attribute with the increment for incremental samplee
-  AttributeArray ns_attr({ResultAttribute<int>("samples", num_samples)}); 
+  AttributeArray ns_attr({ResultAttribute<int>("samples", num_samples)});
   if(inc_id) {
     StringArray location({String("increment:") + std::to_string(inc_id)});
     resultsDB.add_metadata_to_object(run_identifier(), location, ns_attr);
   }
   // Associate number of samples with the execution on the final increment (or when
   // there are no increments). 1 must be added to the length of refineSamples to
-  // account for the initial samples 
+  // account for the initial samples
   if(inc_id == 0 || inc_id == refineSamples.length() + 1)
-    resultsDB.add_metadata_to_execution(run_identifier(), ns_attr); 
+    resultsDB.add_metadata_to_execution(run_identifier(), ns_attr);
 }
 
 } // namespace Dakota

@@ -43,7 +43,7 @@ Minimizer* Minimizer::minimizerInstance(NULL);
     squares branches and performs sanity checking on constraint settings. */
 Minimizer::
 Minimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model,
-	  std::shared_ptr<TraitsBase> traits): 
+	  std::shared_ptr<TraitsBase> traits):
   Iterator(problem_db, parallel_lib, traits),
   constraintTol(probDescDB.get<const Real>("method.constraint_tolerance")),
   bigRealBoundSize(BIG_REAL_BOUND), bigIntBoundSize(1000000000),
@@ -140,7 +140,7 @@ Minimizer(unsigned short method_name, size_t num_lin_ineq, size_t num_lin_eq,
   numLinearConstraints(num_lin_ineq + num_lin_eq),
   numConstraints(numNonlinearConstraints + numLinearConstraints),
   numUserPrimaryFns(1), numIterPrimaryFns(1), boundConstraintFlag(false),
-  speculativeFlag(false), optimizationFlag(true), 
+  speculativeFlag(false), optimizationFlag(true),
   calibrationDataFlag(false), numExperiments(0), numTotalCalibTerms(0),
   scaleFlag(false)
 { }
@@ -173,11 +173,11 @@ void Minimizer::update_from_model(const Model& model)
 	 << "within Minimizer branch." << std::endl;
     err_flag = true;
   }
-  
+
   // Check for active design variables and discrete variable support.
   // Include explicit checking for COLINOptimizer methods that are not
   // representative of the majority (i.e. other COLINOptimizer methods)
-  if(( traits()->supports_continuous_variables() && 
+  if(( traits()->supports_continuous_variables() &&
       traits()->supports_discrete_variables()) ||
     (methodName == COLINY_EA  ||  methodName == COLINY_BETA ))
   {
@@ -234,7 +234,7 @@ void Minimizer::update_from_model(const Model& model)
 
   numNonlinearIneqConstraints = ModelUtils::num_nonlinear_ineq_constraints(model);
   numNonlinearEqConstraints   = ModelUtils::num_nonlinear_eq_constraints(model);
-  numLinearIneqConstraints    = ModelUtils::num_linear_ineq_constraints(model); 
+  numLinearIneqConstraints    = ModelUtils::num_linear_ineq_constraints(model);
   numLinearEqConstraints      = ModelUtils::num_linear_eq_constraints(model);
   numNonlinearConstraints     = numNonlinearIneqConstraints
                               + numNonlinearEqConstraints;
@@ -316,7 +316,7 @@ void Minimizer::update_from_model(const Model& model)
   }
 
   // Configure the TPL data Transfer helper
-  dataTransferHandler.reset(new TPLDataTransfer()); 
+  dataTransferHandler.reset(new TPLDataTransfer());
   dataTransferHandler->configure_data_adapters( methodTraits, model );
 }
 
@@ -359,7 +359,7 @@ void Minimizer::initialize_run()
   prevMinInstance   = minimizerInstance;
   minimizerInstance = this;
 
-  if (subIteratorFlag) { 
+  if (subIteratorFlag) {
 
     // Catch any updates to all inactive vars.  For now, do this in
     // initialize because derived classes may elect to reimplement
@@ -372,13 +372,13 @@ void Minimizer::initialize_run()
     for (unsigned short i=1; i<=myModelLayers; ++i) {
       usermodel = usermodel->subordinate_model();
     }
-    
+
     // Could be lighter weight, but don't have a way to update only inactive
-    bestVariablesArray.front().all_continuous_variables(
+    bestVariablesArray.front()->all_continuous_variables(
       ModelUtils::all_continuous_variables(*usermodel));
-    bestVariablesArray.front().all_discrete_int_variables(
+    bestVariablesArray.front()->all_discrete_int_variables(
       ModelUtils::all_discrete_int_variables(*usermodel));
-    bestVariablesArray.front().all_discrete_real_variables(
+    bestVariablesArray.front()->all_discrete_real_variables(
       ModelUtils::all_discrete_real_variables(*usermodel));
   }
 }
@@ -435,7 +435,7 @@ void Minimizer::data_transform_model()
 {
   if (outputLevel >= DEBUG_OUTPUT)
     Cout << "Initializing calibration data transformation" << std::endl;
-  
+
   // TODO: need better validation of these sizes and data with error msgs
   numExperiments = probDescDB.get<size_t>("responses.num_experiments");
   if (numExperiments < 1) {
@@ -443,7 +443,7 @@ void Minimizer::data_transform_model()
       abort_handler(-1);
   }
   // TODO: verify: we don't want to weight by missing sigma: all = 1.0
-  expData.load_data("Least Squares", iteratedModel->current_variables());
+  expData.load_data("Least Squares", *iteratedModel->current_variables());
 
   if (numNonlinearConstraints > 0 && numExperiments > 1 &&
       expData.num_config_vars() > 0)
@@ -452,7 +452,7 @@ void Minimizer::data_transform_model()
 	 << " the same across\nconfigurations." << std::endl;
 
   iteratedModel = std::make_shared<DataTransformModel>(
-    iteratedModel, expData, iteratedModel->current_variables().view());
+    iteratedModel, expData, iteratedModel->current_variables()->view());
   ++myModelLayers;
   dataTransformModel = iteratedModel;
 
@@ -460,7 +460,7 @@ void Minimizer::data_transform_model()
   numIterPrimaryFns = numTotalCalibTerms = iteratedModel->num_primary_fns();
   numFunctions = ModelUtils::response_size(*iteratedModel);
   if (outputLevel > NORMAL_OUTPUT)
-    Cout << "Adjusted number of calibration terms: " << numTotalCalibTerms 
+    Cout << "Adjusted number of calibration terms: " << numTotalCalibTerms
 	 << std::endl;
 
   // adjust active set vector to reflect new residual size
@@ -548,7 +548,7 @@ objective(const RealVector& fn_vals, size_t num_fns,
 
 
 void Minimizer::
-objective_gradient(const RealVector& fn_vals, const RealMatrix& fn_grads, 
+objective_gradient(const RealVector& fn_vals, const RealMatrix& fn_grads,
 		   const BoolDeque& max_sense, const RealVector& primary_wts,
 		   RealVector& obj_grad) const
 {
@@ -567,7 +567,7 @@ objective_gradient(const RealVector& fn_vals, const RealMatrix& fn_grads,
     available when needed, based on nonlinearRespMapping settings. */
 void Minimizer::
 objective_gradient(const RealVector& fn_vals, size_t num_fns,
-		   const RealMatrix& fn_grads, const BoolDeque& max_sense, 
+		   const RealMatrix& fn_grads, const BoolDeque& max_sense,
 		   const RealVector& primary_wts, RealVector& obj_grad) const
 {
   if (obj_grad.length() != numContinuousVars)
@@ -614,12 +614,12 @@ objective_gradient(const RealVector& fn_vals, size_t num_fns,
 
 
 void Minimizer::
-objective_hessian(const RealVector& fn_vals, const RealMatrix& fn_grads, 
-		  const RealSymMatrixArray& fn_hessians, 
+objective_hessian(const RealVector& fn_vals, const RealMatrix& fn_grads,
+		  const RealSymMatrixArray& fn_hessians,
 		  const BoolDeque& max_sense, const RealVector& primary_wts,
 		  RealSymMatrix& obj_hess) const
 {
-  objective_hessian(fn_vals, numUserPrimaryFns, fn_grads, fn_hessians, 
+  objective_hessian(fn_vals, numUserPrimaryFns, fn_grads, fn_hessians,
 		    max_sense, primary_wts, obj_hess);
 }
 
@@ -636,8 +636,8 @@ objective_hessian(const RealVector& fn_vals, const RealMatrix& fn_grads,
     available when needed, based on nonlinearRespMapping settings. */
 void Minimizer::
 objective_hessian(const RealVector& fn_vals, size_t num_fns,
-		  const RealMatrix& fn_grads, 
-		  const RealSymMatrixArray& fn_hessians, 
+		  const RealMatrix& fn_grads,
+		  const RealSymMatrixArray& fn_hessians,
 		  const BoolDeque& max_sense, const RealVector& primary_wts,
 		  RealSymMatrix& obj_hess) const
 {
@@ -732,7 +732,7 @@ objective_hessian(const RealVector& fn_vals, size_t num_fns,
     Therfore, perform a search in data_pairs to extract the evalId for
     the best fn eval. */
 void Minimizer::print_best_eval_ids(const String& search_interface_id,
-				    const Variables& search_vars,
+				    std::shared_ptr<Variables> search_vars,
 				    const ActiveSet& search_set,
 				    std::ostream& s)
 {
@@ -796,19 +796,19 @@ void Minimizer::archive_best_variables(const bool active_only) const
   const StrStrSizet &iterator_id = run_identifier();
   const size_t num_points = bestVariablesArray.size();
 
-  
-  const auto & cv_labels = (active_only) ? 
-                           variables_results().continuous_variable_labels() :
-                           variables_results().all_continuous_variable_labels();
+
+  const auto & cv_labels = (active_only) ?
+                           variables_results()->continuous_variable_labels() :
+                           variables_results()->all_continuous_variable_labels();
   const auto & div_labels = (active_only) ?
-                           variables_results().discrete_int_variable_labels() :
-                           variables_results().all_discrete_int_variable_labels();
+                           variables_results()->discrete_int_variable_labels() :
+                           variables_results()->all_discrete_int_variable_labels();
   const auto & dsv_labels = (active_only) ?
-                           variables_results().discrete_string_variable_labels() :
-                           variables_results().all_discrete_string_variable_labels();
-  const auto & drv_labels = (active_only) ? 
-                           variables_results().discrete_real_variable_labels() :
-                           variables_results().all_discrete_real_variable_labels();
+                           variables_results()->discrete_string_variable_labels() :
+                           variables_results()->all_discrete_string_variable_labels();
+  const auto & drv_labels = (active_only) ?
+                           variables_results()->discrete_real_variable_labels() :
+                           variables_results()->all_discrete_real_variable_labels();
   // ##  legacy text output ##
   if(numContinuousVars) {
     // labels
@@ -817,11 +817,11 @@ void Minimizer::archive_best_variables(const bool active_only) const
     // best variables, with labels in metadata
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Best Sets");
-    md["Row Labels"] = 
-      make_metadatavalue(cv_labels); 
+    md["Row Labels"] =
+      make_metadatavalue(cv_labels);
     resultsDB.array_allocate<RealVector>
       (iterator_id, resultsNames.best_cv, num_points, md);
-  } 
+  }
   if (numDiscreteIntVars) {
      // labels
     resultsDB.insert
@@ -829,8 +829,8 @@ void Minimizer::archive_best_variables(const bool active_only) const
     // best variables, with labels in metadata
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Best Sets");
-    md["Row Labels"] = 
-      make_metadatavalue(div_labels); 
+    md["Row Labels"] =
+      make_metadatavalue(div_labels);
     resultsDB.array_allocate<IntVector>
       (iterator_id, resultsNames.best_div, num_points, md);
   }
@@ -841,30 +841,30 @@ void Minimizer::archive_best_variables(const bool active_only) const
     // best variables, with labels in metadata
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Best Sets");
-    md["Row Labels"] = 
-      make_metadatavalue(dsv_labels); 
+    md["Row Labels"] =
+      make_metadatavalue(dsv_labels);
     resultsDB.array_allocate<StringArray>
       (iterator_id, resultsNames.best_dsv, num_points, md);
   }
   if (numDiscreteRealVars) {
     // labels
     resultsDB.insert
-      (iterator_id, resultsNames.drv_labels, drv_labels); 
+      (iterator_id, resultsNames.drv_labels, drv_labels);
     // best variables, with labels in metadata
     MetaDataType md;
     md["Array Spans"] = make_metadatavalue("Best Sets");
-    md["Row Labels"] = 
+    md["Row Labels"] =
       make_metadatavalue(drv_labels);
     resultsDB.array_allocate<RealVector>
       (iterator_id, resultsNames.best_drv, num_points, md);
   }
 
   DimScaleMap cv_scale;
-  cv_scale.emplace(0, StringScale("variables", cv_labels)); 
+  cv_scale.emplace(0, StringScale("variables", cv_labels));
   DimScaleMap div_scale;
   div_scale.emplace(0, StringScale("variables", div_labels));
   DimScaleMap dsv_scale;
-  dsv_scale.emplace(0, StringScale("variables", dsv_labels)); 
+  dsv_scale.emplace(0, StringScale("variables", dsv_labels));
   DimScaleMap drv_scale;
   drv_scale.emplace(0, StringScale("variables", drv_labels));
 
@@ -884,56 +884,56 @@ void Minimizer::archive_best_variables(const bool active_only) const
       // coreDB backend which will likely be removed in the future - RWH
       resultsDB.array_insert<RealVector>
         (run_identifier(), resultsNames.best_cv, point_index,
-         best_vars.continuous_variables());
+         best_vars->continuous_variables());
 
       // hdf5DB backend
       location[r_index] = "continuous";
       if(active_only)
-        resultsDB.insert(iterator_id, location, best_vars.continuous_variables(), cv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->continuous_variables(), cv_scale);
       else
-        resultsDB.insert(iterator_id, location, best_vars.all_continuous_variables(), cv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->all_continuous_variables(), cv_scale);
     }
 
     if (numDiscreteIntVars) {
       // coreDB backend which will likely be removed in the future - RWH
       resultsDB.array_insert<IntVector>
         (run_identifier(), resultsNames.best_div, point_index,
-         best_vars.discrete_int_variables());
+         best_vars->discrete_int_variables());
 
       // hdf5DB backend
       location[r_index] = "discrete_integer";
       if(active_only)
-        resultsDB.insert(iterator_id, location, best_vars.discrete_int_variables(), div_scale);
+        resultsDB.insert(iterator_id, location, best_vars->discrete_int_variables(), div_scale);
       else
-        resultsDB.insert(iterator_id, location, best_vars.all_discrete_int_variables(), div_scale);
+        resultsDB.insert(iterator_id, location, best_vars->all_discrete_int_variables(), div_scale);
     }
 
     if (numDiscreteStringVars) {
       // coreDB backend which will likely be removed in the future - RWH
       resultsDB.array_insert<StringArray>
         (run_identifier(), resultsNames.best_dsv, point_index,
-         best_vars.discrete_string_variables());
+         best_vars->discrete_string_variables());
 
       // hdf5DB backend
       location[r_index] = "discrete_string";
       if(active_only)
-        resultsDB.insert(iterator_id, location, best_vars.discrete_string_variables(), dsv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->discrete_string_variables(), dsv_scale);
       else
-        resultsDB.insert(iterator_id, location, best_vars.all_discrete_string_variables(), dsv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->all_discrete_string_variables(), dsv_scale);
     }
 
     if (numDiscreteRealVars) {
       // coreDB backend which will likely be removed in the future - RWH
       resultsDB.array_insert<RealVector>
         (run_identifier(), resultsNames.best_drv, point_index,
-         best_vars.discrete_real_variables());
+         best_vars->discrete_real_variables());
 
       // hdf5DB backend
       location[r_index] = "discrete_real";
       if(active_only)
-        resultsDB.insert(iterator_id, location, best_vars.discrete_real_variables(), drv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->discrete_real_variables(), drv_scale);
       else
-        resultsDB.insert(iterator_id, location, best_vars.all_discrete_real_variables(), drv_scale);
+        resultsDB.insert(iterator_id, location, best_vars->all_discrete_real_variables(), drv_scale);
     }
     point_index++;
   }
@@ -952,7 +952,7 @@ archive_best_objective_functions() const
   // best functions, with labels in metadata
   MetaDataType md;
   md["Array Spans"] = make_metadatavalue("Best Sets");
-  md["Row Labels"] = 
+  md["Row Labels"] =
     make_metadatavalue(response_results().function_labels());
   resultsDB.array_allocate<RealVector>
     (iterator_id, resultsNames.best_fns, num_points, md);
@@ -963,7 +963,7 @@ archive_best_objective_functions() const
     location.push_back("");
   location.push_back("best_objective_functions");
   DimScaleMap scale;
-  scale.emplace(0, StringScale("responses", response_results().function_labels())); 
+  scale.emplace(0, StringScale("responses", response_results().function_labels()));
   for(const auto & best_resp : bestResponseArray) {
     if(num_points > 1)
       location[0] = String("set:") + std::to_string(point_index + 1);
@@ -977,7 +977,7 @@ archive_best_objective_functions() const
       resultsDB.insert(iterator_id,location, primary, scale);
     point_index++;
   }
-} 
+}
 
 
 /// Archive residuals when calibration terms are used
@@ -985,8 +985,8 @@ void Minimizer::
 archive_best_residuals() const
 {
   if(!resultsDB.active()) return;
-  
-  const RealVector& lsq_weights 
+
+  const RealVector& lsq_weights
       = original_model()->primary_response_fn_weights();
   const StrStrSizet &iterator_id = run_identifier();
   size_t num_points = bestResponseArray.size();
@@ -998,7 +998,7 @@ archive_best_residuals() const
   // best functions, with labels in metadata
   MetaDataType md;
   md["Array Spans"] = make_metadatavalue("Best Sets");
-  md["Row Labels"] = 
+  md["Row Labels"] =
     make_metadatavalue(response_results().function_labels());
   resultsDB.array_allocate<RealVector>
     (iterator_id, resultsNames.best_fns, num_points, md);
@@ -1021,8 +1021,8 @@ archive_best_residuals() const
     }
     const RealVector &best_terms = resp.function_values();
     Real wssr =  std::sqrt(sum_squared_residuals(numUserPrimaryFns, best_terms, lsq_weights));
-    Teuchos::SerialDenseVector<int, Real> residuals(Teuchos::View, 
-                                const_cast<Real*>(&best_terms[0]), 
+    Teuchos::SerialDenseVector<int, Real> residuals(Teuchos::View,
+                                const_cast<Real*>(&best_terms[0]),
                                 numUserPrimaryFns);
     resultsDB.insert(iterator_id, residuals_location, residuals);
     resultsDB.insert(iterator_id, norm_location, wssr);
@@ -1040,7 +1040,7 @@ archive_best_constraints() const {
   const size_t num_points = bestResponseArray.size();
   StrStrSizet iterator_id = run_identifier();
   StringArray location;
-  if(num_points > 1) 
+  if(num_points > 1)
     location.push_back("");
   location.push_back("best_constraints");
   DimScaleMap scales;
@@ -1051,8 +1051,8 @@ archive_best_constraints() const {
     if(num_points > 1)
       location[0] = String("set:") + std::to_string(point_index+1);
     const RealVector &fvals = best_resp.function_values();
-    Teuchos::SerialDenseVector<int, Real> secondary(Teuchos::View, 
-                                const_cast<Real*>(&fvals[numUserPrimaryFns]), 
+    Teuchos::SerialDenseVector<int, Real> secondary(Teuchos::View,
+                                const_cast<Real*>(&fvals[numUserPrimaryFns]),
                                 numNonlinearConstraints);
     resultsDB.insert(iterator_id, location, secondary, scales);
     point_index++;
@@ -1061,10 +1061,10 @@ archive_best_constraints() const {
 
 
 /** Uses data from the innermost model, should any Minimizer recasts be active.
-    Called by multipoint return solvers. Do not directly call resize on the 
-    bestVariablesArray object unless you intend to share the internal content 
+    Called by multipoint return solvers. Do not directly call resize on the
+    bestVariablesArray object unless you intend to share the internal content
     (letter) with other objects after assignment. */
-void Minimizer::resize_best_vars_array(size_t newsize) 
+void Minimizer::resize_best_vars_array(size_t newsize)
 {
   size_t curr_size = bestVariablesArray.size();
 
@@ -1077,21 +1077,21 @@ void Minimizer::resize_best_vars_array(size_t newsize)
     // Otherwise, we have to do the iteration ourselves so that we make use
     // of the model's current variables for envelope-letter requirements.
 
-    // Best point arrays have be sized and scaled in the original user space.  
+    // Best point arrays have be sized and scaled in the original user space.
     auto usermodel = original_model();
     bestVariablesArray.reserve(newsize);
     for(size_t i=curr_size; i<newsize; ++i)
-      bestVariablesArray.push_back(usermodel->current_variables().copy());
+      bestVariablesArray.push_back(usermodel->current_variables()->copy());
   }
   // else no size change
 }
 
 
 /** Uses data from the innermost model, should any Minimizer recasts be active.
-    Called by multipoint return solvers. Do not directly call resize on the 
-    bestResponseArray object unless you intend to share the internal content 
+    Called by multipoint return solvers. Do not directly call resize on the
+    bestResponseArray object unless you intend to share the internal content
     (letter) with other objects after assignment. */
-void Minimizer::resize_best_resp_array(size_t newsize) 
+void Minimizer::resize_best_resp_array(size_t newsize)
 {
   size_t curr_size = bestResponseArray.size();
 
@@ -1104,7 +1104,7 @@ void Minimizer::resize_best_resp_array(size_t newsize)
     // Otherwise, we have to do the iteration ourselves so that we make use
     // of the model's current response for envelope-letter requirements.
 
-    // Best point arrays have be sized and scaled in the original user space.  
+    // Best point arrays have be sized and scaled in the original user space.
     auto usermodel = original_model();
     bestResponseArray.reserve(newsize);
     for(size_t i=curr_size; i<newsize; ++i)
@@ -1115,7 +1115,7 @@ void Minimizer::resize_best_resp_array(size_t newsize)
 
 
 Real Minimizer::
-sum_squared_residuals(size_t num_pri_fns, const RealVector& residuals, 
+sum_squared_residuals(size_t num_pri_fns, const RealVector& residuals,
 		      const RealVector& weights)
 {
   if (!weights.empty() && num_pri_fns != weights.length()) {
@@ -1142,15 +1142,15 @@ void Minimizer::print_model_resp(size_t num_pri_fns, const RealVector& best_fns,
 				 size_t num_best, size_t best_index,
 				 std::ostream& s)
 {
-  if (num_pri_fns > 1) s << "<<<<< Best model responses "; 
-  else                 s << "<<<<< Best model response "; 
-  if (num_best > 1) s << "(set " << best_index+1 << ") "; s << "=\n"; 
-  write_data_partial(s, (size_t)0, num_pri_fns, best_fns); 
+  if (num_pri_fns > 1) s << "<<<<< Best model responses ";
+  else                 s << "<<<<< Best model response ";
+  if (num_best > 1) s << "(set " << best_index+1 << ") "; s << "=\n";
+  write_data_partial(s, (size_t)0, num_pri_fns, best_fns);
 }
 
 
-void Minimizer::print_residuals(size_t num_terms, const RealVector& best_terms, 
-				const RealVector& weights, 
+void Minimizer::print_residuals(size_t num_terms, const RealVector& best_terms,
+				const RealVector& weights,
 				size_t num_best, size_t best_index,
 				std::ostream& s)
 {
@@ -1168,7 +1168,7 @@ void Minimizer::print_residuals(size_t num_terms, const RealVector& best_terms,
   s << "<<<<< Best residual norm ";
   if (num_best > 1) s << "(set " << best_index+1 << ") ";
   s << "= " << std::setw(write_precision+7)
-    << std::sqrt(wssr) << "; 0.5 * norm^2 = " 
+    << std::sqrt(wssr) << "; 0.5 * norm^2 = "
     << std::setw(write_precision+7) << 0.5*wssr << '\n';
 }
 
@@ -1212,11 +1212,11 @@ void Minimizer::archive_best_results()
     else
       archive_best_variables();
     for (i=0; i<num_best; ++i) {
-      const Variables& best_vars = bestVariablesArray[i];
+      const Variables& best_vars = *bestVariablesArray[i];
       // output best response
-      const RealVector& best_fns = bestResponseArray[i].function_values(); 
+      const RealVector& best_fns = bestResponseArray[i].function_values();
       if (!optimizationFlag && calibrationDataFlag) {
-          dt_model_rep->archive_best_responses(resultsDB, iterator_id, 
+          dt_model_rep->archive_best_responses(resultsDB, iterator_id,
                                              best_vars, bestResponseArray[i],
                                              num_best, i);
       }
@@ -1230,12 +1230,12 @@ void Minimizer::archive_best_results()
     // directly because the optimizers track the best iterate internally and
     // return the best results after iteration completion.  Therfore, perform a
     // search in data_pairs to extract the evalId for the best fn eval.
-    const Variables& best_vars = bestVariablesArray[i];
+    auto best_vars = bestVariablesArray[i];
     PRPCacheHIter cache_it = lookup_by_val(data_pairs, interface_id,
                                            best_vars, search_set);
-    if (cache_it == data_pairs.get<hashed>().end()) 
+    if (cache_it == data_pairs.get<hashed>().end())
       eval_id = 0;
-    else 
+    else
       eval_id = cache_it->eval_id();
     AttributeArray attrs = {ResultAttribute<int>("evaluation_id", eval_id)};
     if(num_best > 1) {
@@ -1254,7 +1254,7 @@ void Minimizer::archive_best_results()
     objective. Always returns best data in the space of the original
     inbound Model. */
 bool Minimizer::
-local_recast_retrieve(const Variables& vars, Response& response) const
+local_recast_retrieve(std::shared_ptr<Variables> vars, Response& response) const
 {
   // TODO: could omit constraints for solvers populating them (there
   // may not exist a single DB eval with both functions, constraints)
@@ -1265,7 +1265,7 @@ local_recast_retrieve(const Variables& vars, Response& response) const
     Cerr << "Warning: failure in recovery of final values for locally recast "
 	 << "optimization." << std::endl;
     return false;
-  }    
+  }
   response.update(cache_it->response());
   return true;
 }

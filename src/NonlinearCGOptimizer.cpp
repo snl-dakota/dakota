@@ -40,7 +40,7 @@ private:
 
 
 NonlinearCGOptimizer::
-NonlinearCGOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model): 
+NonlinearCGOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   Optimizer(problem_db, parallel_lib, model, std::shared_ptr<TraitsBase>(new NonlinearCGTraits())),
   initialStep(0.01), linesearchTolerance(1.0e-2),
   linesearchType(CG_LS_SIMPLE), maxLinesearchIters(10), relFunctionTol(0.0),
@@ -60,7 +60,7 @@ NonlinearCGOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
 
 
 NonlinearCGOptimizer::
-NonlinearCGOptimizer(const IRStore& method_store, std::shared_ptr<Model> model, std::shared_ptr<StudyServices> services): 
+NonlinearCGOptimizer(const IRStore& method_store, std::shared_ptr<Model> model, std::shared_ptr<StudyServices> services):
   Optimizer(std::move(services), method_store, model, std::shared_ptr<TraitsBase>(new NonlinearCGTraits())),
   initialStep(0.01), linesearchTolerance(1.0e-2),
   linesearchType(CG_LS_SIMPLE), maxLinesearchIters(10), relFunctionTol(0.0),
@@ -113,10 +113,10 @@ void NonlinearCGOptimizer::core_run()
 
     // TODO: accumulate stats
     if (outputLevel >= NORMAL_OUTPUT) {
-      Cout << "INFO (NonlinearCG): iteration statistics\n"; 
+      Cout << "INFO (NonlinearCG): iteration statistics\n";
       Cout << "iter J                norm(g)          steplen\n";
       Cout << "---- ---------------- ---------------- ----------------\n";
-      Cout << setw(4) << iterCurr << " " << functionCurr << " " 
+      Cout << setw(4) << iterCurr << " " << functionCurr << " "
 	   << sqrt(gradDotGrad_curr) << " " << stepLength << "\n" << endl;
     }
     // check convergence: two-norm of gradient
@@ -133,7 +133,7 @@ void NonlinearCGOptimizer::core_run()
 	     << "within tolerance)." << endl;
 	break;
       }
-    if ( std::fabs(functionCurr - functionPrev) / 
+    if ( std::fabs(functionCurr - functionPrev) /
 	 std::max(1.0,std::fabs(functionPrev)) <
 	   relFunctionTol ) {
 	Cout << "INFO (NonlinearCG): convergence reached (function change "
@@ -164,7 +164,7 @@ void NonlinearCGOptimizer::core_run()
 
     // TODO: this is a duplicate copy in the linesearch case -- rework to avoid
     ModelUtils::continuous_variables(*iteratedModel, designVars);
-    
+
     // archive gradient and derived metric for next iteration
     functionPrev = functionCurr;
     gradPrev = response.function_gradient_copy(0);
@@ -173,12 +173,12 @@ void NonlinearCGOptimizer::core_run()
   }
 
   if (iterCurr == maxIterations)
-    Cout << "INFO (NonlinearCG): maxIterations = " << maxIterations 
-	 << " reached. Exiting." << endl; 
+    Cout << "INFO (NonlinearCG): maxIterations = " << maxIterations
+	 << " reached. Exiting." << endl;
 
 
   // return the optimal point in best*; should do DB lookup?
-  bestVariablesArray.front().continuous_variables(designVars);
+  bestVariablesArray.front()->continuous_variables(designVars);
   if (!localObjectiveRecast) // else local_objective_recast_retrieve() used
     bestResponseArray.front().function_value(functionCurr, 0);
 }
@@ -187,12 +187,12 @@ void NonlinearCGOptimizer::core_run()
 void NonlinearCGOptimizer::compute_direction()
 {
 
-  if (iterCurr == 0 || (iterCurr % restartIter == 0) || 
+  if (iterCurr == 0 || (iterCurr % restartIter == 0) ||
       updateType == CG_STEEPEST) {
 
     // choose steepest descent on first iteration or on reset
     if (outputLevel >= VERBOSE_OUTPUT && iterCurr > 0)
-      Cout << "INFO (NonlinearCG): Iteration = " << iterCurr 
+      Cout << "INFO (NonlinearCG): Iteration = " << iterCurr
 	   << ", resetting to steepest descent." << endl;
     searchDirection.putScalar(0.0);
     searchDirection -= gradCurr;
@@ -202,15 +202,15 @@ void NonlinearCGOptimizer::compute_direction()
 
     double beta = 0.0;
     if (updateType == CG_FLETCHER_REEVES)
-      beta = gradDotGrad_curr/gradDotGrad_prev;	
+      beta = gradDotGrad_curr/gradDotGrad_prev;
     else {
 
       // Polak-Ribiere or Hestenes-Stiefel
       gradDiff = iteratedModel->current_response().function_gradient_copy(0);
       gradDiff -= gradPrev;
-      Real gradCurr_dot_gradDiff = 
+      Real gradCurr_dot_gradDiff =
 	gradCurr.dot(gradDiff);
-      
+
       if (updateType == CG_POLAK_RIBIERE)
 	beta = gradCurr_dot_gradDiff / gradDotGrad_prev;
       else if (updateType == CG_POLAK_RIBIERE_PLUS)
@@ -218,7 +218,7 @@ void NonlinearCGOptimizer::compute_direction()
 	beta = std::max(gradCurr_dot_gradDiff / gradDotGrad_prev, 0.0);
       else if (updateType == CG_HESTENES_STIEFEL)
 	// use (gradCurr - gradPrev)'*searchDirection in denominator
-	beta = gradCurr_dot_gradDiff / 
+	beta = gradCurr_dot_gradDiff /
 	  gradDiff.dot(searchDirection);
     }
 
@@ -235,13 +235,13 @@ void NonlinearCGOptimizer::compute_direction()
 	 << searchDirection << endl;
 
 }
-  
+
 
 // returns whether a valid step was found
 bool NonlinearCGOptimizer::compute_step()
 {
 
-  // TODO: stepLength should be chosen based on descent direction and 
+  // TODO: stepLength should be chosen based on descent direction and
   // previous successful step
   if (resetStep)
     stepLength = initialStep;
@@ -262,7 +262,7 @@ bool NonlinearCGOptimizer::compute_step()
 
       if (linesearch_eval(stepLength) < functionCurr) {
 	if (outputLevel > NORMAL_OUTPUT)
-	  Cout << "INFO (NonlinearCG_LS): Simple decrease achieved; step = " 
+	  Cout << "INFO (NonlinearCG_LS): Simple decrease achieved; step = "
 	       << stepLength << "." << endl;
 	decrease = true;
       }
@@ -291,14 +291,14 @@ bool NonlinearCGOptimizer::compute_step()
     if (outputLevel > NORMAL_OUTPUT)
       Cout << "INFO (NonlinearCG_LS): Initiating Brent linesearch." << endl;
 
-    // first bracket the minimum, then use Brent's algorithm from Boost to 
+    // first bracket the minimum, then use Brent's algorithm from Boost to
     // hone in on the minimum
     Real xa, xb, xc, fa, fb, fc;
     xa = 0.0;
     fa = functionCurr;
 
     if (outputLevel > NORMAL_OUTPUT)
-      Cout << "INFO (NonlinearCG_LS): Evaluating at initial step = " 
+      Cout << "INFO (NonlinearCG_LS): Evaluating at initial step = "
 	   << stepLength << "." << endl;
     xb = stepLength;
     fb = linesearch_eval(xb);
@@ -321,7 +321,7 @@ bool NonlinearCGOptimizer::compute_step()
     int bits = 1 - exponent;
     boost::uintmax_t max_it = maxLinesearchIters;
 
-    pair<Real,Real> opt_len = 
+    pair<Real,Real> opt_len =
       boost::math::tools::brent_find_minima<boost_ls_eval,Real>
       (boost_ls_eval(*this), xa, xc, bits, max_it);
     stepLength = opt_len.first;
@@ -332,17 +332,17 @@ bool NonlinearCGOptimizer::compute_step()
 #endif
 
     if (outputLevel > NORMAL_OUTPUT)
-      Cout << "INFO (NonlinearCG_LS): Linesearch complete; step = " 
+      Cout << "INFO (NonlinearCG_LS): Linesearch complete; step = "
 	   << stepLength << "." << endl;
-    
+
     return(true);
-    
+
     break;
 
   }
 
   default:
-    Cerr << "ERROR (NonlinearCG_LS): Requested linesearch type not available." 
+    Cerr << "ERROR (NonlinearCG_LS): Requested linesearch type not available."
 	 << endl;
     abort_handler(-1);
     break;
@@ -355,12 +355,12 @@ bool NonlinearCGOptimizer::compute_step()
 
 
 void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
-				       Real& fa, Real& fb, Real& fc) 
+				       Real& fa, Real& fb, Real& fc)
 {
   // Repeatedly evaluate the function along the search direction until
   // we know we've bracketed a minimum.
 
-  
+
   const Real GOLDEN_RATIO = 1.618033988749895, SMALL_DIV = 1e-16,
     MAX_EXTRAP_FACTOR = 100.0;
   Real tmp, q, r, xm, xlim, fm = 0.0;
@@ -370,7 +370,7 @@ void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
   // swap the values of a and b if necessary
   // also, need to bound the search >= 0 when changing sign...
   if (fb > fa) {
-    Cout << "swapping points, fa = " << fa << "fb = " << fb << "diff " 
+    Cout << "swapping points, fa = " << fa << "fb = " << fb << "diff "
 	 << fb-fa << endl;
     tmp = xa;
     xa = xb;
@@ -389,7 +389,7 @@ void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
   }
 
   while (fb >= fc) {
-    
+
     if (outputLevel >= DEBUG_OUTPUT) {
       Cout << "Bracket:   [" << xa << ", " << xb << ", " << xc << "]" << endl;
       Cout << "Functions: [" << fa << ", " << fb << ", " << fc << "]" << endl;
@@ -409,9 +409,9 @@ void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
     // now detect which interval xm is in and act accordingly
     // [xb, xc]
     if ( (xb-xm)*(xm-xc) > 0.0 ) {
-      
+
       fm = linesearch_eval(xm);
-      if (fm < fc) { 
+      if (fm < fc) {
 	// use points [b, xm, c]
 	xa = xb;
 	fa = fb;
@@ -435,7 +435,7 @@ void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
 	xb = xc;
 	fb = fc;
 	xc = xm;
-	fc = fm;  
+	fc = fm;
 	xm = xc+GOLDEN_RATIO*(xc-xb);
 	fm = linesearch_eval(xm);
       }
@@ -464,7 +464,7 @@ void NonlinearCGOptimizer::bracket_min(Real& xa, Real& xb, Real& xc,
 }
 
 /** Perform 1-D minimization for the stepLength using Brent's method.
-    This is a C translation of fmin.f from Netlib. 
+    This is a C translation of fmin.f from Netlib.
 */
 Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
 {
@@ -475,7 +475,7 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
   // eps is approximately the square root of the relative machine
   // precision.
 
-  // initialization 
+  // initialization
   Real eps = std::numeric_limits<double>::epsilon();
   Real tol1 = eps+1.0;
   eps = sqrt(eps);
@@ -502,21 +502,21 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
     p = 0.0;
     q = 0.0;
     r = 0.0;
-    if ( std::fabs(e) > tol1 ) { 
+    if ( std::fabs(e) > tol1 ) {
 
       // fit parabola
       r = (x-w)*(fx-fv);
       q = (x-v)*(fx-fw);
       p = (x-v)*q-(x-w)*r;
       q = 2.0*(q-r);
-  
+
       if (q <= 0.0)
 	q = -q;
       else
 	p = -p;
       r = e;
       e = d;
-  
+
     }
 
     if ( (std::fabs(p) < std::fabs(0.5*q*r)) && (p > q*(a-x)) && (p < q*(b-x)) ) {
@@ -527,7 +527,7 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
       // f must not be evaluated too close to ax or bx
       if ( ((u-a) < t2) || ((b-u) < t2) ) {
 	d = tol1;
-	if (x >= xm) 
+	if (x >= xm)
 	  d = -d;
       }
     }
@@ -539,7 +539,7 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
       else
 	e = b-x;
       d = c*e;
-      
+
     }
 
     // f must not be evaluated too close to x
@@ -550,7 +550,7 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
 	u = x+tol1;
     else
       u = x+d;
-    
+
     fu = linesearch_eval(u);
 
     // update  a, b, v, w, and x
@@ -606,16 +606,16 @@ Real NonlinearCGOptimizer::brent_minimize(Real a, Real b, Real tol)
 
   return(x);
 
-} 
+}
 
 
 // Function evaluator to use in linesearches
-// Uses the current designVars and searchDirection 
+// Uses the current designVars and searchDirection
 // TODO: Support gradient-based evals, likely returning a const Response&
 Real NonlinearCGOptimizer::linesearch_eval(const Real& trial_step,
-					   short req_val) 
+					   short req_val)
 {
-  // evaluate function only 
+  // evaluate function only
   for (size_t i=0; i<numContinuousVars; i++)
     trialVars[i] = designVars[i] + trial_step * searchDirection[i];
   ModelUtils::continuous_variables(*iteratedModel, trialVars);
@@ -623,7 +623,7 @@ Real NonlinearCGOptimizer::linesearch_eval(const Real& trial_step,
   iteratedModel->evaluate(activeSet);
   const Response& response = iteratedModel->current_response();
   const RealVector& functions = response.function_values();
-  
+
   return(functions[0]);
 }
 
@@ -657,7 +657,7 @@ void NonlinearCGOptimizer::parse_options()
       String opt(*db_it, 0, distance(db_it->begin(), delim));
       String val(*db_it, distance(db_it->begin(), delim+1),
 		 distance(delim, db_it->end()));
-      
+
       if (opt == "initial_step")
 	initialStep = atof(val.c_str());
       else if (opt == "linesearch_tolerance")
@@ -696,7 +696,7 @@ void NonlinearCGOptimizer::parse_options()
       }
 
       if (outputLevel > NORMAL_OUTPUT)
-	Cout << "INFO (NonlinearCG): User parameter '" << opt << "': " << val 
+	Cout << "INFO (NonlinearCG): User parameter '" << opt << "': " << val
 	     << endl;
 
     }

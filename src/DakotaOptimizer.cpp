@@ -68,7 +68,7 @@ Optimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_
         break;
       }
   }
- 
+
   // Check for nongradient method with speculative flag set
   if ( speculativeFlag && methodName < NONLINEAR_CG ) {
     Cerr << "\nWarning: Speculative specification for a nongradient-based "
@@ -104,7 +104,7 @@ Optimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_
 
   // Initialize a best variables instance; bestVariablesArray should
   // be in calling context; so initialized before any recasts
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
 
   // Check for proper response function definition (optimization or
   // calibration) and manage local recasting (necessary if inbound
@@ -119,7 +119,7 @@ Optimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_
   else if (model->primary_fn_type() == OBJECTIVE_FNS) {
     // we allow SOGA to manage weighted multiple objectives where
     // possible, so we can better retrieve final results
-    if (numUserPrimaryFns > 1 && 
+    if (numUserPrimaryFns > 1 &&
 	(methodName != MOGA && methodName != SOGA))
       localObjectiveRecast = true;
   }
@@ -213,7 +213,7 @@ Optimizer(std::shared_ptr<StudyServices> services,
     }
   }
 
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
 
   if (have_lsq) {
     Cerr << "Warning: coercing least squares data set into optimization data "
@@ -263,7 +263,7 @@ Optimizer(unsigned short method_name, std::shared_ptr<Model> model,
   optimizationFlag = true;
 
   // Initialize a best variables instance
-  bestVariablesArray.push_back(model->current_variables().copy());
+  bestVariablesArray.push_back(model->current_variables()->copy());
 }
 
 
@@ -290,7 +290,7 @@ Optimizer(unsigned short method_name, size_t num_cv, size_t num_div,
   vc_totals[TOTAL_DDSV] = num_dsv; vc_totals[TOTAL_DDRV] = num_drv;
   BitArray all_relax_di, all_relax_dr; // empty: no relaxation of discrete
   SharedVariablesData svd(view, vc_totals, all_relax_di, all_relax_dr);
-  bestVariablesArray.push_back(Variables(svd));
+  bestVariablesArray.push_back(Variables::temp_create(svd));
 
   activeSet.reshape(numFunctions, numContinuousVars);
   activeSet.request_values(1); activeSet.derivative_start_value(1);
@@ -315,14 +315,14 @@ void Optimizer::print_results(std::ostream& s, short results_state)
   if (num_best != bestResponseArray.size()) {
     Cerr << "\nError: mismatch in lengths of bestVariables and bestResponses."
          << std::endl;
-    abort_handler(-1); 
-  } 
+    abort_handler(-1);
+  }
 
   // must search in the inbound Model's space (and even that may not
   // suffice if there are additional recastings underlying this
   // Optimizer's Model) to find the function evaluation ID number
   auto orig_model = original_model();
-  const String& interface_id = orig_model->interface_id(); 
+  const String& interface_id = orig_model->interface_id();
   // use asv = 1's
   ActiveSet search_set(ModelUtils::response_size(*orig_model), numContinuousVars);
   // -------------------------------------
@@ -330,7 +330,7 @@ void Optimizer::print_results(std::ostream& s, short results_state)
   // -------------------------------------
   for (i=0; i<num_best; ++i) {
     // output best variables
-    const Variables& best_vars = bestVariablesArray[i];
+    auto best_vars = bestVariablesArray[i];
     if (expData.num_config_vars() == 0) {
       s << "<<<<< Best parameters          ";
       if (num_best > 1) s << "(set " << i+1 << ") ";
@@ -342,18 +342,18 @@ void Optimizer::print_results(std::ostream& s, short results_state)
 	  << ", experiment config variables omitted) =\n";
       else
 	s << "<<<<< Best parameters (experiment config variables omitted) =\n";
-      best_vars.write(s, ACTIVE_VARS);
+      best_vars->write(s, ACTIVE_VARS);
     }
 
     // output best response
     // TODO: based on local_nls_recast due to SurrBasedMinimizer?
-    const RealVector& best_fns = bestResponseArray[i].function_values(); 
+    const RealVector& best_fns = bestResponseArray[i].function_values();
 
     if (optimizationFlag) {
-      if (numUserPrimaryFns > 1) s << "<<<<< Best objective functions "; 
-      else                       s << "<<<<< Best objective function  "; 
-      if (num_best > 1) s << "(set " << i+1 << ") "; s << "=\n"; 
-      write_data_partial(s, (size_t)0, numUserPrimaryFns, best_fns); 
+      if (numUserPrimaryFns > 1) s << "<<<<< Best objective functions ";
+      else                       s << "<<<<< Best objective function  ";
+      if (num_best > 1) s << "(set " << i+1 << ") "; s << "=\n";
+      write_data_partial(s, (size_t)0, numUserPrimaryFns, best_fns);
     }
     else {
       if (calibrationDataFlag) {
@@ -361,25 +361,25 @@ void Optimizer::print_results(std::ostream& s, short results_state)
         // not have recovered the correct best residuals
 	std::shared_ptr<DataTransformModel> dt_model_rep =
 	  std::static_pointer_cast<DataTransformModel>(dataTransformModel);
-        dt_model_rep->print_best_responses(s, best_vars, bestResponseArray[i],
+        dt_model_rep->print_best_responses(s, *best_vars, bestResponseArray[i],
                                            num_best, i);
       }
       else {
         // the original model had least squares terms
-        const RealVector& lsq_weights 
+        const RealVector& lsq_weights
           = orig_model->primary_response_fn_weights();
         StrStrSizet iterator_id = run_identifier();
-        print_residuals(numUserPrimaryFns, best_fns, lsq_weights,  
+        print_residuals(numUserPrimaryFns, best_fns, lsq_weights,
                         num_best, i, s); // the weights are only used to compute the norm
       }
     }
 
-    if (numNonlinearConstraints) { 
-      s << "<<<<< Best constraint values   "; 
-      if (num_best > 1) s << "(set " << i+1 << ") "; s << "=\n"; 
-      write_data_partial(s, numUserPrimaryFns, numNonlinearConstraints, 
+    if (numNonlinearConstraints) {
+      s << "<<<<< Best constraint values   ";
+      if (num_best > 1) s << "(set " << i+1 << ") "; s << "=\n";
+      write_data_partial(s, numUserPrimaryFns, numNonlinearConstraints,
                          best_fns);
-    } 
+    }
 
     print_best_eval_ids(interface_id, best_vars, search_set, s);
   }
@@ -393,7 +393,7 @@ void Optimizer::print_results(std::ostream& s, short results_state)
     double & conv_tol,
     double & min_var_chg,
     double & obj_target )
-{ 
+{
 max_fn_evals =  maxFunctionEvals;
 max_iters = maxIterations;
 conv_tol = convergenceTol;
@@ -417,8 +417,8 @@ void Optimizer::reduce_model(bool local_nls_recast, bool require_hessians)
   numFunctions = numObjectiveFns + numNonlinearConstraints;
 
   size_t i, num_recast_fns = numFunctions;
-  Sizet2DArray var_map_indices(numContinuousVars), 
-    primary_resp_map_indices(numObjectiveFns), 
+  Sizet2DArray var_map_indices(numContinuousVars),
+    primary_resp_map_indices(numObjectiveFns),
     secondary_resp_map_indices(numNonlinearConstraints);
   bool nonlinear_vars_map = false;
   BoolDequeArray nonlinear_resp_map(num_recast_fns);
@@ -492,7 +492,7 @@ void Optimizer::reduce_model(bool local_nls_recast, bool require_hessians)
 
   iteratedModel = std::make_shared<RecastModel>
     (iteratedModel, var_map_indices, recast_vars_comps_total, all_relax_di,
-     all_relax_dr, nonlinear_vars_map, iteratedModel->current_variables().view(),
+     all_relax_dr, nonlinear_vars_map, iteratedModel->current_variables()->view(),
      vars_recast, set_recast, primary_resp_map_indices,
      secondary_resp_map_indices, recast_secondary_offset, recast_resp_order,
      nonlinear_resp_map, pri_resp_recast, sec_resp_recast);
@@ -536,14 +536,14 @@ primary_resp_reducer(const Variables& full_vars, const Variables& reduced_vars,
   if (optimizerInstance->outputLevel > NORMAL_OUTPUT) {
     Cout << "\n--------------------------------------------------------";
     Cout << "\nPost-processing Function Evaluation: Objective Reduction";
-    Cout << "\n--------------------------------------------------------" 
+    Cout << "\n--------------------------------------------------------"
 	 << std::endl;
   }
 
   auto sub_model = optimizerInstance->iteratedModel->subordinate_model();
   optimizerInstance->
     objective_reduction(full_response, sub_model->primary_response_fn_sense(),
-			sub_model->primary_response_fn_weights(), 
+			sub_model->primary_response_fn_weights(),
 			reduced_response);
   // This is a hack to re-inflate until we specialize this RecastModel
   reduced_response.shared_data().metadata_labels
@@ -560,19 +560,19 @@ primary_resp_reducer(const Variables& full_vars, const Variables& reduced_vars,
     currently.  The weightings are used to scale function values,
     gradients, and Hessians as needed. */
 void Optimizer::objective_reduction(const Response& full_response,
-				    const BoolDeque& sense, 
-				    const RealVector& full_wts, 
+				    const BoolDeque& sense,
+				    const RealVector& full_wts,
 				    Response& reduced_response) const
 {
   if (outputLevel > NORMAL_OUTPUT)
     Cout << "Local single objective transformation:\n";
   // BMA TODO: review whether the model should provide all this information
-  
+
   size_t num_fns = full_response.num_functions() - numConstraints;
   short reduced_asv0 = reduced_response.active_set_request_vector()[0];
   if (reduced_asv0 & 1) { // build objective fn from full_response functions
     Real sum = objective(full_response.function_values(), num_fns, sense, full_wts);
-    reduced_response.function_value(sum, 0);    
+    reduced_response.function_value(sum, 0);
     if (outputLevel > NORMAL_OUTPUT)
       Cout << "                     " << std::setw(write_precision+7) << sum
 	   << " obj_fn\n";
@@ -617,11 +617,11 @@ void Optimizer::configure_constraint_maps()
       abort_handler(-1);
     }
 
-    Real scaling = 
+    Real scaling =
       (traits()->nonlinear_inequality_format() == NONLINEAR_INEQUALITY_FORMAT::ONE_SIDED_LOWER)
         ? 1.0 : -1.0;
 
-    numNonlinearIneqConstraintsFound = 
+    numNonlinearIneqConstraintsFound =
       configure_inequality_constraint_maps(
                                   *iteratedModel,
                                   bigRealBoundSize,
@@ -688,7 +688,7 @@ void Optimizer::post_run(std::ostream& s)
 
   for (size_t point_index = 0; point_index < num_points; ++point_index) {
 
-    Variables& best_vars = bestVariablesArray[point_index];
+    auto best_vars = bestVariablesArray[point_index];
     Response&  best_resp = bestResponseArray[point_index];
 
     // Reverse transformations on each point in best data: expand
@@ -699,13 +699,13 @@ void Optimizer::post_run(std::ostream& s)
     if (scaleFlag) {
       std::shared_ptr<ScalingModel> scale_model_rep =
         std::static_pointer_cast<ScalingModel>(scalingModel);
-      best_vars.continuous_variables
-        (scale_model_rep->cv_scaled2native(best_vars.continuous_variables()));
+      best_vars->continuous_variables
+        (scale_model_rep->cv_scaled2native(best_vars->continuous_variables()));
     }
 
     // transform primary responses back to user space via lookup for
     // local obj recast or simply via scaling transform
-    
+
     // retrieve the user space
     // primary functions via lookup and unscale constraints if needed
     // this will retrieve primary functions of size best (possibly
@@ -733,7 +733,7 @@ void Optimizer::post_run(std::ostream& s)
       // ScalingModel manages which transformations are needed
       std::shared_ptr<ScalingModel> scale_model_rep =
         std::static_pointer_cast<ScalingModel>(scalingModel);
-      scale_model_rep->resp_scaled2native(best_vars, best_resp);
+      scale_model_rep->resp_scaled2native(*best_vars, best_resp);
     }
   }
 

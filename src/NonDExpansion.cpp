@@ -812,7 +812,7 @@ void NonDExpansion::initialize_expansion()
     uSpaceModel->trans_X_to_U(ModelUtils::continuous_variables(*iteratedModel), initialPtU);
   RealVector u_means = uSpaceModel->multivariate_distribution().means();
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
   for (size_t i=startCAUV; i<numCAUV; ++i)
     initialPtU[i] = u_means[i];//[svd.cv_index_to_active_index(i)];
 

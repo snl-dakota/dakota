@@ -65,7 +65,7 @@ LeastSq(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_pt
 
   // Initialize a best variables instance; bestVariablesArray should
   // be in calling context; so initialized before any recasts
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
 
   // Wrap the iteratedModel in 0 -- 3 RecastModels, potentially resulting
   // in weight(scale(data(model)))
@@ -107,7 +107,7 @@ LeastSq(std::shared_ptr<StudyServices> services,
   if (err_flag)
     abort_handler(-1);
 
-  bestVariablesArray.push_back(iteratedModel->current_variables().copy());
+  bestVariablesArray.push_back(iteratedModel->current_variables()->copy());
 
   if (calibrationDataFlag) {
     data_transform_model();
@@ -147,7 +147,7 @@ LeastSq(unsigned short method_name, std::shared_ptr<Model> model,
   optimizationFlag  = false;
 
   // Initialize a best variables instance
-  bestVariablesArray.push_back(model->current_variables().copy());
+  bestVariablesArray.push_back(model->current_variables()->copy());
 }
 
 
@@ -196,7 +196,7 @@ void LeastSq::print_results(std::ostream& s, short results_state)
   //    for scaling/weighting): DakotaLeastSq::print_results
 
   // TODO: Need to add residual norm to baselines
-  
+
   // archive the single best point
   size_t num_best = 1, best_ind = 0;
   //if(!calibrationDataFlag)
@@ -205,12 +205,12 @@ void LeastSq::print_results(std::ostream& s, short results_state)
   // Print best calibration parameters.  Include any inactive
   // variables unless they are used as experiment configuration
   // variables since there's no "best" configuration.
-  const Variables& best_vars = bestVariablesArray.front();
+  auto best_vars = bestVariablesArray.front();
   if (expData.num_config_vars() == 0)
     s << "<<<<< Best parameters          =\n" << best_vars;
   else {
     s << "<<<<< Best parameters (experiment config variables omitted) =\n";
-    best_vars.write(s, ACTIVE_VARS);
+    best_vars->write(s, ACTIVE_VARS);
   }
 
   // after post-run, responses should be back in user model space
@@ -227,7 +227,7 @@ void LeastSq::print_results(std::ostream& s, short results_state)
     std::shared_ptr<DataTransformModel> dt_model_rep =
       std::static_pointer_cast<DataTransformModel>
       (dataTransformModel);
-    dt_model_rep->print_best_responses(s, best_vars, bestResponseArray.front(),
+    dt_model_rep->print_best_responses(s, *best_vars, bestResponseArray.front(),
 				       num_best, best_ind);
   }
   else {
@@ -251,8 +251,8 @@ void LeastSq::print_results(std::ostream& s, short results_state)
     write_data_partial(s, numUserPrimaryFns, numNonlinearConstraints, best_fns);
   }
 
-  // Print fn. eval. number where best occurred.  This cannot be catalogued 
-  // directly because the optimizers track the best iterate internally and 
+  // Print fn. eval. number where best occurred.  This cannot be catalogued
+  // directly because the optimizers track the best iterate internally and
   // return the best results after iteration completion.  Therfore, perform a
   // search in the data_pairs cache to extract the evalId for the best fn. eval.
 
@@ -263,21 +263,21 @@ void LeastSq::print_results(std::ostream& s, short results_state)
   // suffice if there are additional recastings underlying this
   // solver's Model) to find the function evaluation ID number
   auto orig_model = original_model();
-  const String& interface_id = orig_model->interface_id(); 
+  const String& interface_id = orig_model->interface_id();
   // use asv = 1's
   ActiveSet search_set(ModelUtils::response_size(*orig_model), numContinuousVars);
 
   activeSet.request_values(1);
   print_best_eval_ids(iteratedModel->interface_id(), best_vars, activeSet, s);
- 
-  // Print confidence intervals for each estimated parameter. 
-  // These CIs are based on a linear approximation of the underlying 
-  // nonlinear model, and are individual CIs, not joint CIs.  
-  // Currently there is no weighting matrix, but that can be added. 
+
+  // Print confidence intervals for each estimated parameter.
+  // These CIs are based on a linear approximation of the underlying
+  // nonlinear model, and are individual CIs, not joint CIs.
+  // Currently there is no weighting matrix, but that can be added.
 
   if (!confBoundsLower.empty() && !confBoundsUpper.empty()) {
     // BMA: Not sure this warning is needed
-    if (expData.num_experiments() > 1) 
+    if (expData.num_experiments() > 1)
       s << "Warning: Confidence intervals may be inaccurate when "
         << "num_experiments > 1\n";
 
@@ -311,7 +311,7 @@ void LeastSq::initialize_run()
   // the previous least squares method and previous minimizer could be
   // different instances (e.g., for UQ of calibrated solutions with NPSOL
   // for MPP search and NL2SOL for NLS, the previous minimizerInstance is
-  // NPSOL and the previous leastSqInstance is NULL).  
+  // NPSOL and the previous leastSqInstance is NULL).
   prevLSqInstance = leastSqInstance;
   leastSqInstance = this;
 
@@ -362,18 +362,18 @@ void LeastSq::post_run(std::ostream& s)
   // BMA REVIEW: best_vars / best_resp must be used judiciously in
   // config var cases...
 
-  Variables& best_vars = bestVariablesArray.front();
+  auto best_vars = bestVariablesArray.front();
   Response& best_resp = bestResponseArray.front();
   RealVector best_fns = best_resp.function_values_view();
 
   // After recovery:
-  //  * iter_resp contains all native fn vals, constraints for return and 
+  //  * iter_resp contains all native fn vals, constraints for return and
   //    reporting
   //  * iter_resp contains iterator residuals and gradient
   //    for CI calculation and reporting (doesn't need constraints)
 
   // iterator space variables and response (deep copy only if needed)
-  Variables iter_vars(scaleFlag ? best_vars.copy() : best_vars);
+  auto iter_vars = scaleFlag ? best_vars->copy() : best_vars;
   Response iter_resp(transform_flag ? iteratedModel->current_response().copy() :
 		     best_resp);
   RealVector iter_fns = iter_resp.function_values_view();
@@ -382,8 +382,8 @@ void LeastSq::post_run(std::ostream& s)
   if (scaleFlag) {
     std::shared_ptr<ScalingModel> scale_model_rep =
       std::static_pointer_cast<ScalingModel>(scalingModel);
-    best_vars.continuous_variables
-      (scale_model_rep->cv_scaled2native(iter_vars.continuous_variables()));
+    best_vars->continuous_variables
+      (scale_model_rep->cv_scaled2native(iter_vars->continuous_variables()));
   }
 
   // also member retrievedIterPriFns (true for NL2SOL, NLSSOL, false for SNLL)
@@ -510,7 +510,7 @@ void LeastSq::post_run(std::ostream& s)
     //    eval iterated model; save iter_fns and conditionally save native_fns
     // else if (!native_fns)
     //    eval original model; save native_fns
-    ModelUtils::continuous_variables(*iteratedModel, iter_vars.continuous_variables());
+    ModelUtils::continuous_variables(*iteratedModel, iter_vars->continuous_variables());
     activeSet.request_values(0);
     for (size_t i=0; i<numLeastSqTerms; ++i)
       activeSet.request_value(1, i);
@@ -534,7 +534,7 @@ void LeastSq::post_run(std::ostream& s)
     // For now, we populate iter_resp, then partially undo the scaling in
     // get_confidence_intervals.  Could instead get the eval from
     // original_model and transform it up.
-    ModelUtils::continuous_variables(*iteratedModel, iter_vars.continuous_variables());
+    ModelUtils::continuous_variables(*iteratedModel, iter_vars->continuous_variables());
     activeSet.request_values(0);
     for (size_t i=0; i<numLeastSqTerms; ++i)
       activeSet.request_value(2, i);
@@ -573,7 +573,7 @@ void LeastSq::post_run(std::ostream& s)
   //  - native vars for calculating intervals
   //  - Jacobian: transformed resid / native vars
   //    (or fully transformed for un-transforming)
-  get_confidence_intervals(best_vars, iter_resp);
+  get_confidence_intervals(*best_vars, iter_resp);
 
   Minimizer::post_run(s);
 }
@@ -616,7 +616,7 @@ void LeastSq::get_confidence_intervals(const Variables& native_vars,
   for (int i=0; i<numLeastSqTerms; i++)
     sse_total += (resid_star[i]*resid_star[i]);
   Real sigma_sq_hat = sse_total/dof;
- 
+
   // We are using a formulation where the standard error of the
   // parameter vector is calculated as the square root of the diagonal
   // elements of sigma_sq_hat*inverse(J'J), where J is the matrix
@@ -633,7 +633,7 @@ void LeastSq::get_confidence_intervals(const Variables& native_vars,
   int LDA = numLeastSqTerms;
   double *tau, *work;
   double* Jmatrix = new double[numLeastSqTerms*numContinuousVars];
-  
+
   // With scaling, the iter_resp will potentially contain
   // d(scaled_resp) / d(scaled_params).
   //
@@ -643,7 +643,7 @@ void LeastSq::get_confidence_intervals(const Variables& native_vars,
   //   d(scaled_resp) / d(scaled_params) * d(scaled_params) / d(native_params)
 
   // envelope to hold the either unscaled or iterator response
-  Response ultimate_resp = scaleFlag ? iter_resp.copy() : iter_resp; 
+  Response ultimate_resp = scaleFlag ? iter_resp.copy() : iter_resp;
   if (scaleFlag) {
     std::shared_ptr<ScalingModel> scale_model_rep =
       std::static_pointer_cast<ScalingModel>(scalingModel);
@@ -672,7 +672,7 @@ void LeastSq::get_confidence_intervals(const Variables& native_vars,
 
   char uplo = 'U'; // upper triangular
   char unitdiag = 'N'; // non-unit trangular
-  la.TRTRI(uplo, unitdiag, N, Jmatrix, LDA, &info); 
+  la.TRTRI(uplo, unitdiag, N, Jmatrix, LDA, &info);
   error_flag &= info;
 
   if (error_flag) {
@@ -690,7 +690,7 @@ void LeastSq::get_confidence_intervals(const Variables& native_vars,
   delete[] Jmatrix;
 
   confBoundsLower.sizeUninitialized(numContinuousVars);
-  confBoundsUpper.sizeUninitialized(numContinuousVars); 
+  confBoundsUpper.sizeUninitialized(numContinuousVars);
 
   Pecos::students_t_dist t_dist(dof);
   Real tdist =  bmth::quantile(t_dist,0.975);

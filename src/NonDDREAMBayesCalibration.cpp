@@ -32,8 +32,8 @@ static const char rcsId[]="@(#) $Id$";
 namespace dream {
 
 /// forwarder to problem_size needed by DREAM
-void 
-problem_size (int &chain_num, int &cr_num, int &gen_num, int &pair_num, 
+void
+problem_size (int &chain_num, int &cr_num, int &gen_num, int &pair_num,
 	      int &par_num)
 {
   Dakota::NonDDREAMBayesCalibration::
@@ -41,22 +41,22 @@ problem_size (int &chain_num, int &cr_num, int &gen_num, int &pair_num,
 }
 
 /// forwarder to problem_value needed by DREAM
-void 
+void
 problem_value (std::string *chain_filename, std::string *gr_filename,
-	       double &gr_threshold, int &jumpstep, double limits[], 
+	       double &gr_threshold, int &jumpstep, double limits[],
 	       int par_num, int &printstep, std::string *restart_read_filename,
 	       std::string *restart_write_filename)
 {
   Dakota::NonDDREAMBayesCalibration::
-    problem_value(chain_filename, gr_filename, gr_threshold, jumpstep, limits, 
-		  par_num, printstep, restart_read_filename, 
+    problem_value(chain_filename, gr_filename, gr_threshold, jumpstep, limits,
+		  par_num, printstep, restart_read_filename,
 		  restart_write_filename);
 }
 
 /// forwarder to prior_density needed by DREAM
-double prior_density (int par_num, double zp[]) 
+double prior_density (int par_num, double zp[])
 {
-  return Dakota::NonDDREAMBayesCalibration::prior_density(par_num, zp); 
+  return Dakota::NonDDREAMBayesCalibration::prior_density(par_num, zp);
 }
 
 /// forwarder to prior_sample needed by DREAM
@@ -82,8 +82,8 @@ extern PRPCache data_pairs; // global container
 //initialization of statics
 NonDDREAMBayesCalibration* NonDDREAMBayesCalibration::nonDDREAMInstance(NULL);
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDDREAMBayesCalibration::
 NonDDREAMBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -93,7 +93,7 @@ NonDDREAMBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_l
   crossoverChainPairs(probDescDB.get<int>("method.dream.crossover_chain_pairs")),
   grThreshold(probDescDB.get<const Real>("method.dream.gr_threshold")),
   jumpStep(probDescDB.get<int>("method.dream.jump_step"))
-{ 
+{
   // don't use max_function_evaluations, since we have num_samples
   // consider max_iterations = generations, and adjust as needed?
 
@@ -110,14 +110,14 @@ NonDDREAMBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_l
   if (numGenerations < 2) {
     numGenerations = 2;
     chainSamples = numGenerations * numChains;
-    Cout << "WARN (DREAM): generations = samples / chains = " << numGenerations 
+    Cout << "WARN (DREAM): generations = samples / chains = " << numGenerations
 	 << " is less than 2.\n             setting generations = 2, for "
 	 << chainSamples << " total samples." << std::endl;
   }
   else {
     chainSamples = numGenerations * numChains;
     Cout << "INFO (DREAM): will use " << numChains << " chains with "
-	 << numGenerations << " generations,\nfor " << chainSamples 
+	 << numGenerations << " generations,\nfor " << chainSamples
 	 << " total samples." << std::endl;
   }
 
@@ -134,13 +134,13 @@ NonDDREAMBayesCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_l
 
   if (grThreshold < 0.0) {
     grThreshold = 1.2;
-    Cout << "WARN (DREAM): gr_threshold < 0.0, resetting to 1.2 (default)." 
+    Cout << "WARN (DREAM): gr_threshold < 0.0, resetting to 1.2 (default)."
 	 << std::endl;
   }
 
   if (jumpStep < 1) {
     jumpStep = 5;
-    Cout << "WARN (DREAM): jump_step < 1, resetting to 5 (default)." 
+    Cout << "WARN (DREAM): jump_step < 1, resetting to 5 (default)."
 	 << std::endl;
   }
 }
@@ -159,9 +159,9 @@ void NonDDREAMBayesCalibration::calibrate()
   // diagnostic information
   Cout << "INFO (DREAM): Standardized space " << standardizedSpace << '\n';
   Cout << "INFO (DREAM): Num Samples " << chainSamples << '\n';
-  Cout << "INFO (DREAM): Calibrating " << numHyperparams 
+  Cout << "INFO (DREAM): Calibrating " << numHyperparams
        << " error hyperparameters.\n";
- 
+
   // initialize the mcmcModel (including emulator construction) if needed
   initialize_model();
 
@@ -189,7 +189,7 @@ void NonDDREAMBayesCalibration::calibrate()
   // Step 2 of 5: Instantiate the parameter domain
   ////////////////////////////////////////////////////////
   int total_num_params = numContinuousVars + numHyperparams;
-  
+
   const RealVector& init_point = ModelUtils::continuous_variables(*mcmcModel);
   Cout << "Initial Points " << init_point << '\n';
 
@@ -200,24 +200,24 @@ void NonDDREAMBayesCalibration::calibrate()
     = mcmcModel->multivariate_distribution().distribution_bounds(); // all RV
   // Use SVD to convert active CV index (calibration params) to all index (RVs)
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   for (size_t i=0; i<numContinuousVars; ++i) {
     const RealRealPair& bnds_i = bnds[svd.cv_index_to_all_index(i)];
     paramMins[i] = bnds_i.first;  paramMaxs[i] = bnds_i.second;
   }
   // If calibrating error multipliers, the parameter domain is expanded to
   // estimate hyperparameters sigma^2 that multiply any user-provided covariance
-  // BMA TODO: change from uniform to inverse gamma prior and allow control for 
+  // BMA TODO: change from uniform to inverse gamma prior and allow control for
   // cases where user didn't give covariance information
   for (size_t i=0; i<numHyperparams; ++i) {
     paramMins[numContinuousVars + i] = .01;
     paramMaxs[numContinuousVars + i] =  2.;
   }
- 
+
   Cout << "INFO (DREAM): number hyperparams = " << numHyperparams << '\n';
   Cout << "INFO (DREAM): paramMins  " << paramMins << '\n';
   Cout << "INFO (DREAM): paramMaxs  " << paramMaxs << '\n';
-  
+
   ////////////////////////////////////////////////////////
   // Step 3 of 5: Instantiate the likelihood function object
   ////////////////////////////////////////////////////////
@@ -225,7 +225,7 @@ void NonDDREAMBayesCalibration::calibrate()
   ////////////////////////////////////////////////////////
   // Step 4 of 5: Instantiate the inverse problem
   ////////////////////////////////////////////////////////
-  
+
   /*
   // initialize the prior PDF and sampler
   // the prior is assumed uniform for DREAM
@@ -236,7 +236,7 @@ void NonDDREAMBayesCalibration::calibrate()
     priorSamplers.push_back(boost::uniform_real<double>(paramMins[i], paramMaxs[i]));
   }
   */
-  
+
   ////////////////////////////////////////////////////////
   // Step 5 of 5: Solve the inverse problem
   ////////////////////////////////////////////////////////
@@ -249,7 +249,7 @@ void NonDDREAMBayesCalibration::calibrate()
   // for (int i=0;i<numContinuousVars;i++) {
   //   if (init_point[i])
   //     paramInitials[i]=init_point[i];
-  //   else 
+  //   else
   //     paramInitials[i]=(paramMaxs[i]+paramMins[i])/2.0;
   // }
   // for (int i=numContinuousVars;i<total_num_params;i++) {
@@ -257,12 +257,12 @@ void NonDDREAMBayesCalibration::calibrate()
   // }
   // Cout << "initParams " << paramInitials << '\n';
 
-  // uqGslMatrixClass* proposalCovMatrix = postRv.imageSet().vectorSpace().newProposalMatrix(&covDiag,&paramInitials); 
+  // uqGslMatrixClass* proposalCovMatrix = postRv.imageSet().vectorSpace().newProposalMatrix(&covDiag,&paramInitials);
   // //uqGslMatrixClass proposalCovMatrix(covDiag);
-  // Cout << "ProposalCovMatrix " << '\n'; 
+  // Cout << "ProposalCovMatrix " << '\n';
   // for (size_t i=0;i<total_num_params;i++) {
-  //   for (size_t j=0;j<total_num_params;j++) 
-  //      Cout <<  (*proposalCovMatrix)(i,j) << "  " ; 
+  //   for (size_t j=0;j<total_num_params;j++)
+  //      Cout <<  (*proposalCovMatrix)(i,j) << "  " ;
   // }
   // ip.solveWithBayesMetropolisHastings(calIpMhOptionsValues,
   //                                   paramInitials, proposalCovMatrix);
@@ -286,7 +286,7 @@ print_results(std::ostream& s, short results_state)
 {
   // Print variables and response function final stats
   NonDBayesCalibration::print_results(s, results_state);
-  
+
   //additional DREAM output
 }
 */
@@ -299,12 +299,12 @@ double NonDDREAMBayesCalibration::sample_likelihood(int par_num, double zp[])
   RealVector all_params(Teuchos::View, zp, par_num);
 
   // DREAM searches in either the original space (default for GPs and no
-  // emulator) or standardized space (PCE/SC, optional for GP/no emulator).  
-  ModelUtils::continuous_variables(*nonDDREAMInstance->residualModel, all_params); 
+  // emulator) or standardized space (PCE/SC, optional for GP/no emulator).
+  ModelUtils::continuous_variables(*nonDDREAMInstance->residualModel, all_params);
 
-  // Compute simulation response to use in likelihood 
+  // Compute simulation response to use in likelihood
   nonDDREAMInstance->residualModel->evaluate();
-  const RealVector& residuals = 
+  const RealVector& residuals =
     nonDDREAMInstance->residualModel->current_response().function_values();
   double log_like = nonDDREAMInstance->log_likelihood(residuals, all_params);
 
@@ -326,7 +326,7 @@ double NonDDREAMBayesCalibration::sample_likelihood(int par_num, double zp[])
 }
 
 
-/** See documentation in DREAM examples) */			     
+/** See documentation in DREAM examples) */
 void NonDDREAMBayesCalibration::
 problem_size(int &chain_num, int &cr_num, int &gen_num, int &pair_num,
 	     int &par_num)
@@ -335,21 +335,21 @@ problem_size(int &chain_num, int &cr_num, int &gen_num, int &pair_num,
   cr_num    = nonDDREAMInstance->numCR;
   gen_num   = nonDDREAMInstance->numGenerations;
   pair_num  = nonDDREAMInstance->crossoverChainPairs;
-  par_num   = nonDDREAMInstance->numContinuousVars + 
+  par_num   = nonDDREAMInstance->numContinuousVars +
     nonDDREAMInstance->numHyperparams;
 
   return;
 }
 
-/** See documentation in DREAM examples) */			     
+/** See documentation in DREAM examples) */
 void  NonDDREAMBayesCalibration::
 problem_value(string *chain_filename, string *gr_filename, double &gr_threshold,
-	      int &jumpstep, double limits[], int par_num, int &printstep, 
+	      int &jumpstep, double limits[], int par_num, int &printstep,
 	      string *restart_read_filename, string *restart_write_filename)
 {
   int j;
 
-  // BMA TODO: 
+  // BMA TODO:
   // * Allow user to set the output filenames
 
   // parameters to expose to user...
@@ -358,7 +358,7 @@ problem_value(string *chain_filename, string *gr_filename, double &gr_threshold,
   // placeholder for 1--10 chains, two for 11--100 chains, etc.
   int chain_tag_len = 1;
   if (nonDDREAMInstance->numChains > 10)
-    chain_tag_len = 
+    chain_tag_len =
       (int) std::ceil(std::log10((double) nonDDREAMInstance->numChains));
   std::string chain_tag(chain_tag_len, '0');
   std::string chain_fname("dakota_dream_chain");
@@ -373,8 +373,8 @@ problem_value(string *chain_filename, string *gr_filename, double &gr_threshold,
   {
     limits[0+j*2] = nonDDREAMInstance->paramMins[j];
     limits[1+j*2] = nonDDREAMInstance->paramMaxs[j];
-    Cout << "min " << j << " = " << limits[0+j*2] << std::endl; 
-    Cout << "max " << j << " = " << limits[1+j*2] << std::endl; 
+    Cout << "min " << j << " = " << limits[0+j*2] << std::endl;
+    Cout << "max " << j << " = " << limits[1+j*2] << std::endl;
   }
 
   // parameters to expose to user...
@@ -395,7 +395,7 @@ double  NonDDREAMBayesCalibration::prior_density ( int par_num, double zp[] )
   int i;
   double value = 1.0;
 
-  for ( i = 0; i < par_num; i++ )    
+  for ( i = 0; i < par_num; i++ )
   {
     //value = value * r8_uniform_pdf (nonDDREAMInstance->paramMins[i],
     //				    nonDDREAMInstance->paramMaxs[i], zp[i] );
@@ -407,7 +407,7 @@ double  NonDDREAMBayesCalibration::prior_density ( int par_num, double zp[] )
 }
 
 
-/** See documentation in DREAM examples */			     
+/** See documentation in DREAM examples */
 double *  NonDDREAMBayesCalibration::prior_sample ( int par_num )
 {
   // This is not a memory leak, as DREAM deallocates on their side (the API was
@@ -421,7 +421,7 @@ double *  NonDDREAMBayesCalibration::prior_sample ( int par_num )
   /*
   for ( int i = 0; i < par_num; i++ )
   {
-    //zp[i] = r8_uniform_sample ( nonDDREAMInstance->paramMins[i], 
+    //zp[i] = r8_uniform_sample ( nonDDREAMInstance->paramMins[i],
     //				  nonDDREAMInstance->paramMaxs[i] );
     zp[i] =
       nonDDREAMInstance->priorSamplers[i](nonDDREAMInstance->rnumGenerator);
@@ -434,11 +434,11 @@ double *  NonDDREAMBayesCalibration::prior_sample ( int par_num )
 
 /** Archive the chain from DREAM.  This default implementation is
     aggregating from the parallel chains in a round-robin fashion. */
-void NonDDREAMBayesCalibration::cache_chain(const double* const z) 
+void NonDDREAMBayesCalibration::cache_chain(const double* const z)
 {
-  int par_num = 
+  int par_num =
     nonDDREAMInstance->numContinuousVars + nonDDREAMInstance->numHyperparams;
-  int num_samples = 
+  int num_samples =
     nonDDREAMInstance->numGenerations * nonDDREAMInstance->numChains;
 
   // TODO: verify whether the chain coming back is equivalent to an
@@ -449,7 +449,7 @@ void NonDDREAMBayesCalibration::cache_chain(const double* const z)
   // indexing for the z vector (may need to update where the samples
   // are placed in acceptanceChain)
   for (int k=0; k<nonDDREAMInstance->numGenerations; ++k)
-    for (int j=0; j<nonDDREAMInstance->numChains; ++j) 
+    for (int j=0; j<nonDDREAMInstance->numChains; ++j)
       for (int i=0; i<par_num; ++i)
         nonDDREAMInstance->acceptanceChain
 	  (i, k*nonDDREAMInstance->numChains + j) =
@@ -460,7 +460,7 @@ void NonDDREAMBayesCalibration::archive_acceptance_chain()
 {
   // temporaries for evals/lookups
   // the MCMC model omits the hyper params and residual transformations...
-  Variables lookup_vars = mcmcModel->current_variables().copy();
+  auto lookup_vars = mcmcModel->current_variables()->copy();
   String interface_id = mcmcModel->interface_id();
   Response lookup_resp = mcmcModel->current_response().copy();
   ActiveSet lookup_as = lookup_resp.active_set();
@@ -474,31 +474,31 @@ void NonDDREAMBayesCalibration::archive_acceptance_chain()
 
     if (standardizedSpace) {
       // u_rv and x_rv omit any hyper-parameters
-      RealVector u_rv(Teuchos::Copy, acceptanceChain[sample_index], 
+      RealVector u_rv(Teuchos::Copy, acceptanceChain[sample_index],
 		      numContinuousVars);
-      RealVector x_rv(Teuchos::View, acceptanceChain[sample_index], 
+      RealVector x_rv(Teuchos::View, acceptanceChain[sample_index],
 		      numContinuousVars);
       mcmcModel->trans_U_to_X(u_rv, x_rv);
       // trailing hyperparams are not transformed
 
       // surrogate needs u-space variables for eval
       if (ModelUtils::is_surrogate_model(*mcmcModel))
-	lookup_vars.continuous_variables(u_rv);
+	lookup_vars->continuous_variables(u_rv);
       else
-	lookup_vars.continuous_variables(x_rv);
+	lookup_vars->continuous_variables(x_rv);
     }
     else {
-      RealVector x_rv(Teuchos::View, acceptanceChain[sample_index], 
+      RealVector x_rv(Teuchos::View, acceptanceChain[sample_index],
 		      numContinuousVars);
-      lookup_vars.continuous_variables(x_rv);
+      lookup_vars->continuous_variables(x_rv);
     }
 
     // now retreive function values
     if (mcmcModelHasSurrogate) {
-      ModelUtils::active_variables(*mcmcModel, lookup_vars);
+      ModelUtils::active_variables(*mcmcModel, *lookup_vars);
       mcmcModel->evaluate(lookup_resp.active_set());
       const RealVector& fn_vals = mcmcModel->current_response().function_values();
-      Teuchos::setCol(fn_vals, sample_index, acceptedFnVals);	
+      Teuchos::setCol(fn_vals, sample_index, acceptedFnVals);
     }
     else {
       lookup_pr.variables(lookup_vars);
@@ -518,7 +518,7 @@ void NonDDREAMBayesCalibration::archive_acceptance_chain()
 
   }
   if (lookup_failures > 0 && outputLevel > SILENT_OUTPUT)
-    Cout << "Warning: could not retrieve function values for " 
+    Cout << "Warning: could not retrieve function values for "
 	 << lookup_failures << " MCMC chain points." << std::endl;
 }
 

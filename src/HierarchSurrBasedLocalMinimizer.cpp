@@ -57,7 +57,7 @@ HierarchSurrBasedLocalMinimizer(ProblemDescDB& problem_db, ParallelLibrary& para
     // size the trust region bounds to allow individual updates
     tr_data.initialize_bounds(numContinuousVars);
     // assign variable/response objects (approx/truth and center/star)
-    tr_data.initialize_data((*ml_iter)->current_variables(),
+    tr_data.initialize_data(*(*ml_iter)->current_variables(),
 			    (*ml_iter)->current_response(),
 			    (*(++ml_iter))->current_response());
     // assign the data group, LF form/lev, HF form/lev
@@ -128,7 +128,7 @@ void HierarchSurrBasedLocalMinimizer::pre_run()
 
     tr_data.reset(); // soft conv count, status bits, filter
 
-    tr_data.vars_center(iteratedModel->current_variables());// sets NEW_CENTER
+    tr_data.vars_center(*iteratedModel->current_variables());// sets NEW_CENTER
 
     // set TR factor (TR bounds defined during update_trust_region())
     tr_data.trust_region_factor(origTrustRegionFactor[i]); // sets NEW_TR_FACTOR
@@ -151,7 +151,7 @@ void HierarchSurrBasedLocalMinimizer::post_run(std::ostream& s)
 
   size_t last_index = trustRegions.size() - 1;
   SurrBasedLevelData& tr_last = trustRegions[last_index];
-  bestVariablesArray.front().active_variables(tr_last.vars_center());
+  bestVariablesArray.front()->active_variables(*tr_last.vars_center());
   bestResponseArray.front().function_values(
     tr_last.response_center(CORR_TRUTH_RESPONSE).function_values());
 
@@ -329,10 +329,10 @@ void HierarchSurrBasedLocalMinimizer::build()
 	if (next_lev != SZ_MAX) Cout << ", level " << next_lev + 1; // id
 	Cout << "\n\n";
 	// set NEW_CANDIDATE and transfer data for verify(i) on next pass
-	next_tr.vars_star(tr_data.vars_center());
+	next_tr.vars_star(*tr_data.vars_center());
 	next_tr.response_star(tr_data.response_center(UNCORR_TRUTH_RESPONSE),
 			      UNCORR_APPROX_RESPONSE);
-	correct_star_approx(next_index);	  
+	correct_star_approx(next_index);
 	// reset TR data for current level; reset lambda/rho for all levels
 	tr_data.reset(); reset_lambda_rho = true;
 	// assume last TR size is ok if level hard converged, else reset it
@@ -356,7 +356,7 @@ void HierarchSurrBasedLocalMinimizer::build()
   // for all levels (don't let them continue to ramp).
   if (reset_lambda_rho)
     { reset_penalties(); reset_multipliers(); minimizeCycles = 0; }
-    
+
   // -------------
   // TOP DOWN PASS: update computed and applied corrections
   // -------------
@@ -381,7 +381,7 @@ void HierarchSurrBasedLocalMinimizer::build()
 
       // Compute additive/multiplicative correction
       DiscrepancyCorrection& delta = iteratedModel->discrepancy_correction();
-      delta.compute(tr_data.vars_center(),
+      delta.compute(*tr_data.vars_center(),
 		    tr_data.response_center(UNCORR_TRUTH_RESPONSE),
 		    tr_data.response_center(UNCORR_APPROX_RESPONSE));
 
@@ -406,7 +406,7 @@ void HierarchSurrBasedLocalMinimizer::build_center_truth(size_t tr_index)
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
 
   // build level approximation and retrieve/correct response center truth
-  ModelUtils::active_variables(*iteratedModel, tr_data.vars_center());
+  ModelUtils::active_variables(*iteratedModel, *tr_data.vars_center());
   // update bounds (can affect finite differencing)
   ModelUtils::continuous_lower_bounds(*iteratedModel, tr_data.tr_lower_bounds());
   ModelUtils::continuous_upper_bounds(*iteratedModel, tr_data.tr_upper_bounds());
@@ -449,8 +449,8 @@ void HierarchSurrBasedLocalMinimizer::minimize()
   // Retrieve vars_star and responseStarCorrected[lf_model_form]
   // Corrections are applied recursively during the minimization, so this
   // response is corrected to the highest fidelity level.
-  const Variables& v_star = approxSubProbMinimizer->variables_results();
-  tr_min.vars_star(v_star);
+  auto v_star = approxSubProbMinimizer->variables_results();
+  tr_min.vars_star(*v_star);
   if (recastSubProb) {
     // Can't back out eval from recast data and can't assume last iteratedModel
     // eval was the final solution, but can use a DB search for hierarchical
@@ -475,7 +475,7 @@ void HierarchSurrBasedLocalMinimizer::verify(size_t tr_index)
   // ****************************
 
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
-  Variables& vars_star = tr_data.vars_star(); // candidate iterate
+  Variables& vars_star = *tr_data.vars_star(); // candidate iterate
 
   set_active_model(tr_index);
   Model& truth_model = *iteratedModel->active_truth_model();
@@ -498,7 +498,7 @@ void HierarchSurrBasedLocalMinimizer::verify(size_t tr_index)
   // Recursive TR updating requires (hard) convergence assessment to indicate
   // when iterations at a lower level are complete and the next higher level
   // TR needs to be recentered --> this occurs within build().
-   
+
   // Check global convergence metrics (globalIterCount tracks minimize()
   // executions at the minimizeIndex level; maxIters exceedance should
   // propagate through all levels, forcing validation of final iterate)
@@ -518,7 +518,7 @@ void HierarchSurrBasedLocalMinimizer::
 find_center_truth(size_t tr_index, bool search_db)
 {
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
-  const Variables&   v_center = tr_data.vars_center();
+  auto v_center = tr_data.vars_center();
   Model&          truth_model = *iteratedModel->active_truth_model();
 
   bool truth_found;
@@ -539,7 +539,7 @@ find_center_truth(size_t tr_index, bool search_db)
     unsigned short m_index = iteratedModel->active_truth_model_form();
     iteratedModel->component_parallel_mode(m_index + 1);
     //iteratedModel.component_parallel_mode(TRUTH_MODEL_MODE);
-    ModelUtils::active_variables(truth_model, tr_data.vars_center());
+    ModelUtils::active_variables(truth_model, *tr_data.vars_center());
     truth_model.evaluate(tr_data.active_set_center(TRUTH_RESPONSE));
 
     tr_data.response_center(truth_model.current_response(),
@@ -552,7 +552,7 @@ void HierarchSurrBasedLocalMinimizer::
 find_star_truth(size_t tr_index, bool search_db)
 {
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
-  const Variables&     v_star = tr_data.vars_star();
+  auto                 v_star = tr_data.vars_star();
   Model&          truth_model = *iteratedModel->active_truth_model();
 
   bool truth_found;
@@ -573,7 +573,7 @@ find_star_truth(size_t tr_index, bool search_db)
     unsigned short m_index = iteratedModel->active_truth_model_form();
     iteratedModel->component_parallel_mode(m_index + 1);
     //iteratedModel.component_parallel_mode(TRUTH_MODEL_MODE);
-    ModelUtils::active_variables(truth_model, tr_data.vars_star());
+    ModelUtils::active_variables(truth_model, *tr_data.vars_star());
     truth_model.evaluate(tr_data.active_set_star(TRUTH_RESPONSE)); // vals only
 
     tr_data.response_star(truth_model.current_response(),
@@ -585,7 +585,7 @@ find_star_truth(size_t tr_index, bool search_db)
 void HierarchSurrBasedLocalMinimizer::find_center_approx(size_t tr_index)
 {
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
-  const Variables&   v_center = tr_data.vars_center();
+  auto               v_center = tr_data.vars_center();
 
   bool approx_found
     = find_approx_response(v_center,
@@ -597,7 +597,7 @@ void HierarchSurrBasedLocalMinimizer::find_center_approx(size_t tr_index)
     iteratedModel->component_parallel_mode(m_index + 1);
     //iteratedModel.component_parallel_mode(SURROGATE_MODEL_MODE);
     iteratedModel->surrogate_response_mode(UNCORRECTED_SURROGATE);
-    ModelUtils::active_variables(*iteratedModel, v_center);
+    ModelUtils::active_variables(*iteratedModel, *v_center);
     iteratedModel->evaluate(tr_data.active_set_center(APPROX_RESPONSE));
     tr_data.response_center(iteratedModel->current_response(),
 			    UNCORR_APPROX_RESPONSE);
@@ -608,7 +608,7 @@ void HierarchSurrBasedLocalMinimizer::find_center_approx(size_t tr_index)
 void HierarchSurrBasedLocalMinimizer::find_star_approx(size_t tr_index)
 {
   SurrBasedLevelData& tr_data = trustRegions[tr_index];
-  const Variables&     v_star = tr_data.vars_star();
+  auto                 v_star = tr_data.vars_star();
 
   bool approx_found
     = find_approx_response(v_star,
@@ -620,7 +620,7 @@ void HierarchSurrBasedLocalMinimizer::find_star_approx(size_t tr_index)
     iteratedModel->component_parallel_mode(m_index + 1);
     //iteratedModel.component_parallel_mode(SURROGATE_MODEL_MODE);
     iteratedModel->surrogate_response_mode(UNCORRECTED_SURROGATE);
-    ModelUtils::active_variables(*iteratedModel, v_star);
+    ModelUtils::active_variables(*iteratedModel, *v_star);
     iteratedModel->evaluate(tr_data.active_set_star(APPROX_RESPONSE));
     tr_data.response_star(iteratedModel->current_response(),
 			  UNCORR_APPROX_RESPONSE);
@@ -641,7 +641,7 @@ void HierarchSurrBasedLocalMinimizer::correct_center_truth(size_t tr_index)
     if (tr_data.truth_model_level() != SZ_MAX)
       Cout << ", level " << tr_data.truth_model_level() + 1;
     Cout << ") for trust region center.\n";
-    Variables& center_vars = tr_data.vars_center();
+    auto center_vars = tr_data.vars_center();
     Response corrected_resp
       = tr_data.response_center(UNCORR_TRUTH_RESPONSE).copy();
     for (j=next_index; j<num_tr; ++j)
@@ -665,7 +665,7 @@ void HierarchSurrBasedLocalMinimizer::correct_star_truth(size_t tr_index)
     if (tr_data.truth_model_level() != SZ_MAX)
       Cout << ", level " << tr_data.truth_model_level() + 1;
     Cout << ") for trust region candidate.\n";
-    Variables& star_vars = tr_data.vars_star();
+    auto star_vars = tr_data.vars_star();
     Response corrected_resp
       = tr_data.response_star(UNCORR_TRUTH_RESPONSE).copy();
     for (j=next_index; j<num_tr; ++j)
@@ -686,7 +686,7 @@ void HierarchSurrBasedLocalMinimizer::correct_center_approx(size_t tr_index)
     Cout << ", level " << tr_data.approx_model_level() + 1;
   Cout << ") for trust region center.\n";
   // correct approximation across all levels above i
-  Variables& center_vars = tr_data.vars_center();
+  auto center_vars = tr_data.vars_center();
   Response corrected_resp
     = tr_data.response_center(UNCORR_APPROX_RESPONSE).copy();
   for (j=tr_index; j<num_tr; ++j)
@@ -706,7 +706,7 @@ void HierarchSurrBasedLocalMinimizer::correct_star_approx(size_t tr_index)
     Cout << ", level " << tr_data.approx_model_level() + 1;
   Cout << ") for trust region candidate.\n";
   // correct approximation across all levels above i
-  Variables& star_vars = tr_data.vars_star();
+  auto star_vars = tr_data.vars_star();
   Response corrected_resp
     = tr_data.response_star(UNCORR_APPROX_RESPONSE).copy();
   for (j=tr_index; j<num_tr; ++j)
@@ -733,7 +733,7 @@ void HierarchSurrBasedLocalMinimizer::multigrid_driver(const Variables &x0)
 
     // Only need is to check for hard + soft convergence at top level (no TR
     // updates).  If not converged, then continue V cycles until max iter.
-    // On exit of V cycle, we have performed a line search at HF level, but 
+    // On exit of V cycle, we have performed a line search at HF level, but
     // no gradient evaluation assuming value-based line search.
 
     // TODO: add code here
@@ -746,7 +746,7 @@ void HierarchSurrBasedLocalMinimizer::multigrid_driver(const Variables &x0)
   // > 1st-order MG/Opt was ~2x better than 1st-order single-level opt.
   // > Quasi-2nd-order MG/Opt required warm starts to achieve ~2x again,
   //   relative to 2nd-order single-level opt.  W/o warm starts, 2nd-order
-  //   MG/Opt was similar to 1st-order MG/Opt since secant updates did not 
+  //   MG/Opt was similar to 1st-order MG/Opt since secant updates did not
   //   have sufficient iters to accumulate.
 
   // Note: if remove pre- and post-optimization and replace line search with
@@ -854,7 +854,7 @@ optimize(const RealVector &x, size_t max_iter, int index)
   approxSubProbMinimizer->run(pl_iter); // pl_iter required for hierarchical
 
   // Return candidate point:
-  return approxSubProbMinimizer->variables_results().continuous_variables();
+  return approxSubProbMinimizer->variables_results()->continuous_variables();
 }
 
 } // namespace Dakota

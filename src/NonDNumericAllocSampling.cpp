@@ -38,8 +38,8 @@ namespace Dakota {
 NonDNumericAllocSampling* NonDNumericAllocSampling::numSolveSampInstance(NULL);
 
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDNumericAllocSampling::
 NonDNumericAllocSampling(ProblemDescDB& problem_db,
@@ -108,7 +108,7 @@ void NonDNumericAllocSampling::pre_run()
   // subIterator is constructed in init_communicators().
   if (optSubProblemSolver == SUBMETHOD_...) {
     Iterator sub_iterator = iteratedModel.subordinate_iterator();
-    if (!sub_iterator.is_null() && 
+    if (!sub_iterator.is_null() &&
 	( sub_iterator.method_name() == ... ||
 	  sub_iterator.uses_method() == ... ) )
       sub_iterator.method_recourse(methodName);
@@ -116,7 +116,7 @@ void NonDNumericAllocSampling::pre_run()
     for (ModelLIter ml_iter = sub_models.begin();
 	 ml_iter != sub_models.end(); ml_iter++) {
       sub_iterator = ml_iter->subordinate_iterator();
-      if (!sub_iterator.is_null() && 
+      if (!sub_iterator.is_null() &&
 	  ( sub_iterator.method_name() == ... ||
 	    sub_iterator.uses_method() == ... ) )
 	sub_iterator.method_recourse(methodName);
@@ -1491,7 +1491,7 @@ configure_minimizers(RealVector& x0, RealVector& x_lb, RealVector& x_ub,
         ActiveSet dfs_set = adapt_model->current_response().active_set();// copy
         dfs_set.request_values(1);
         const ShortShortPair& dfs_view
-	  = adapt_model->current_variables().view();
+	  = adapt_model->current_variables()->view();
         sub_prob_model = std::make_shared<DataFitSurrModel>(
           dace_iterator, adapt_model, dfs_set, dfs_view, approx_type,
           approx_order, corr_type, corr_order, data_order, SILENT_OUTPUT,
@@ -1587,7 +1587,7 @@ configure_minimizers(RealVector& x0, RealVector& x_lb, RealVector& x_ub,
 	  //  max_iter, max_eval, min_box_size, vol_box_size, solution_target));
 	  // See NCSUOptimizer::core_run() for default tolerance values
 	  Real min_box_size = 1.e-6, //-1. activates NCSU default = 1.e-4
-	       vol_box_size = 1.e-9, //-1. activates NCSU default = 1.e-6 
+	       vol_box_size = 1.e-9, //-1. activates NCSU default = 1.e-6
 	       soln_target  = -DBL_MAX; // no target, deactivates convergenceTol
 #ifdef HAVE_NCSU
 	  min_i[j] = std::make_shared<NCSUOptimizer>(x_lb, x_ub,
@@ -1719,7 +1719,7 @@ void NonDNumericAllocSampling::run_minimizers(MFSolutionData& soln)
       if (!min_ij) continue;
       varMinIndices.second = j; //fdCntr = -1;
       min_ij->run();
-      const Variables& vars_star = min_ij->variables_results();
+      const Variables& vars_star = *min_ij->variables_results();
       const RealVector&  cv_star = vars_star.continuous_variables();
       const RealVector&  fn_star = min_ij->response_results().function_values();
       if (outputLevel >= DEBUG_OUTPUT)
@@ -1735,19 +1735,19 @@ void NonDNumericAllocSampling::run_minimizers(MFSolutionData& soln)
 	   << min_i[best_min]->method_string() << std::endl;
 
     if (i < last_seq_index) { // propagate best final pt to next initial pt(s)
-      Variables vars_star = min_i[best_min]->variables_results().copy();
+      auto vars_star = min_i[best_min]->variables_results()->copy();
       // upstream/global searches may fail to satisfy all constaints, where it
       // is the augmented linear constraints that affect numerical viability
       enforce_augmented_linear_ineq_constraints(
-	vars_star.continuous_variables_view()); // updates copy
+	vars_star->continuous_variables_view()); // updates copy
 
       IteratorPtrArray& min_ip1 = varianceMinimizers[i+1];
       num_solvers = min_ip1.size();
       for (j=0; j<num_solvers; ++j) {
 	auto&  min_ij = min_ip1[j];
 	auto model_ij = min_ij->iterated_model();
-	if (model_ij) model_ij->current_variables().active_variables(vars_star);
-	else            min_ij->initial_point(vars_star);
+	if (model_ij) model_ij->current_variables()->active_variables(*vars_star);
+	else            min_ij->initial_point(*vars_star);
       }
     }
   }
@@ -1760,7 +1760,7 @@ void NonDNumericAllocSampling::run_minimizers(MFSolutionData& soln)
   // ending with capable (local gradient-based) minimizers at sequence end.
   auto& min_last_best = varianceMinimizers[last_seq_index][best_min];
   minimizer_results_to_solution_data(
-    min_last_best->variables_results().continuous_variables(),
+    min_last_best->variables_results()->continuous_variables(),
     min_last_best->response_results().function_values(), soln);
 }
 
@@ -2123,7 +2123,7 @@ nh_penalty_merit(Real obj, Real nln_con, Real nln_u_bnd)
   Real merit_fn = obj, constr_viol = 0., r_p = 1.e+6, c_tol = .01,
     g_tol = nln_con - nln_u_bnd - c_tol;
   if (g_tol > 0.) {
-    Real scale = std::abs(nln_u_bnd); 
+    Real scale = std::abs(nln_u_bnd);
     constr_viol = (scale > Pecos::SMALL_NUMBER) ? g_tol/scale : g_tol;
     merit_fn += r_p * constr_viol * constr_viol;
   }
@@ -2332,7 +2332,7 @@ npsol_constraint(int& mode, int& ncnln, int& n, int& nrowj, int* needc,
 
 /** API for NLF1 objective (see SNLLOptimizer::nlf1_evaluator()) */
 void NonDNumericAllocSampling::
-optpp_nlf1_objective(int mode, int n, const RealVector& x, double& f, 
+optpp_nlf1_objective(int mode, int n, const RealVector& x, double& f,
 		     RealVector& grad_f, int& result_mode)
 {
   result_mode = OPTPP::NLPNoOp; // 0
