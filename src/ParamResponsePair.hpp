@@ -168,7 +168,8 @@ private:
 };
 
 
-inline ParamResponsePair::ParamResponsePair()
+inline ParamResponsePair::ParamResponsePair():
+  prpVariables(Variables::temp_create())
 { }
 
 
@@ -330,7 +331,7 @@ inline bool operator==(const ParamResponsePair& pair1,
 		       const ParamResponsePair& pair2)
 {
   // equality check includes interfaceId; evalId need not match
-  return (pair1.prpVariables            == pair2.prpVariables &&
+  return (*pair1.prpVariables           == *pair2.prpVariables &&
 	  pair1.evalInterfaceIds.second == pair2.evalInterfaceIds.second &&
 	  pair1.prpResponse             == pair2.prpResponse);
 }

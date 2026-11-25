@@ -436,7 +436,7 @@ void NonDQUESOBayesCalibration::cache_chain()
 
   // temporaries for evals/lookups
   // the MCMC model omits the hyper params and residual transformations...
-  Variables lookup_vars = mcmcModel->current_variables()->copy();
+  auto lookup_vars = mcmcModel->current_variables()->copy();
   String   interface_id = mcmcModel->interface_id();
   Response  lookup_resp = mcmcModel->current_response().copy();
   ActiveSet   lookup_as = lookup_resp.active_set();
@@ -476,9 +476,9 @@ void NonDQUESOBayesCalibration::cache_chain()
 
       // surrogate needs u-space variables for eval
 	if (ModelUtils::is_surrogate_model(*mcmcModel))
-	lookup_vars.continuous_variables(u_rv);
+	lookup_vars->continuous_variables(u_rv);
       else
-	lookup_vars.continuous_variables(x_rv);
+	lookup_vars->continuous_variables(x_rv);
     }
     else {
       // A view that includes calibration params and Dakota-managed
@@ -490,7 +490,7 @@ void NonDQUESOBayesCalibration::cache_chain()
       // lookup vars only need the calibration parameters
       RealVector x_rv(Teuchos::View, acceptanceChain[i],
 		      numContinuousVars);
-      lookup_vars.continuous_variables(x_rv);
+      lookup_vars->continuous_variables(x_rv);
     }
 
     // now retreive function values
@@ -505,7 +505,7 @@ void NonDQUESOBayesCalibration::cache_chain()
     // querying a more complete eval database when available...
 
     if (mcmcModelHasSurrogate) {
-      ModelUtils::active_variables(*mcmcModel, lookup_vars);
+      ModelUtils::active_variables(*mcmcModel, *lookup_vars);
       mcmcModel->evaluate(lookup_resp.active_set());
       const RealVector& fn_vals = mcmcModel->current_response().function_values();
       Teuchos::setCol(fn_vals, i, acceptedFnVals);

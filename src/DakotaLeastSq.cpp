@@ -207,7 +207,7 @@ void LeastSq::print_results(std::ostream& s, short results_state)
   // variables since there's no "best" configuration.
   auto best_vars = bestVariablesArray.front();
   if (expData.num_config_vars() == 0)
-    s << "<<<<< Best parameters          =\n" << best_vars;
+    s << "<<<<< Best parameters          =\n" << *best_vars;
   else {
     s << "<<<<< Best parameters (experiment config variables omitted) =\n";
     best_vars->write(s, ACTIVE_VARS);

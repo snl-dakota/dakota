@@ -168,7 +168,7 @@ void bind_study_factories(py::module_& m)
     .def("single",
          [](const Study::ModelFactory& factory,
             const py::object& model_json,
-            const Variables& variables,
+            std::shared_ptr<Variables> variables,
             std::shared_ptr<Interface> interface,
             const Response& response) {
            return factory.single(model_json.cast<nlohmann::json>(),
@@ -181,7 +181,7 @@ void bind_study_factories(py::module_& m)
             const py::object& model_json,
             std::shared_ptr<Iterator> sub_iterator,
             std::shared_ptr<Interface> optional_interface,
-            const Variables& variables,
+            std::shared_ptr<Variables> variables,
             const Response& response) {
            return factory.nested(model_json.cast<nlohmann::json>(),
                                  std::move(sub_iterator),
@@ -196,7 +196,7 @@ void bind_study_factories(py::module_& m)
             const py::object& model_json,
             std::shared_ptr<Model> truth_model,
             std::vector<std::shared_ptr<Model>> approximation_models,
-            const Variables& variables,
+            std::shared_ptr<Variables> variables,
             const Response& response) {
            return factory.ensemble_surrogate(
              model_json.cast<nlohmann::json>(), std::move(truth_model),
@@ -209,7 +209,7 @@ void bind_study_factories(py::module_& m)
          [](const Study::ModelFactory& factory,
             const py::object& model_json,
             std::vector<std::shared_ptr<Model>> ordered_models,
-            const Variables& variables,
+            std::shared_ptr<Variables> variables,
             const Response& response) {
            return factory.ensemble_surrogate(
              model_json.cast<nlohmann::json>(), std::move(ordered_models),

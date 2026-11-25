@@ -96,7 +96,7 @@ inline bool id_vars_exact_compare(const ParamResponsePair& database_pr,
     return false;
 
   // For Boost hashing, need exact binary equality (not tolerance-based)
-  if ( search_pr.variables() != database_pr.variables() )
+  if ( *search_pr.variables() != *database_pr.variables() )
     return false;
 
   // For Boost hashing, a post-processing step is used to manage the ActiveSet
@@ -114,7 +114,7 @@ inline std::size_t hash_value(const ParamResponsePair& prp)
   boost::hash_combine(seed, prp.interface_id());
 
   // Now, hash values of variables using Variables hash_value friend function
-  boost::hash_combine(seed, prp.variables());
+  boost::hash_combine(seed, *prp.variables());
 
   return seed;
 }

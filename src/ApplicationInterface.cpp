@@ -582,7 +582,7 @@ void ApplicationInterface::map(std::shared_ptr<Variables> vars, const ActiveSet&
     else Cout << "\n------------------------------\n";
   }
   if (outputLevel > QUIET_OUTPUT)
-    Cout << "Parameters for evaluation " << evalIdCntr << ":\n" << vars << '\n';
+    Cout << "Parameters for evaluation " << evalIdCntr << ":\n" << *vars << '\n';
 
   response.active_set(set); // responseActiveSet = set for duplicate search
 

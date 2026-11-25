@@ -744,7 +744,7 @@ inline void NestedModel::
 pack_parameters_buffer(MPIPackBuffer& send_buffer, int job_index)
 {
   PRPQueueIter q_it = job_index_to_queue_iterator(job_index);
-  send_buffer << q_it->variables() << q_it->active_set() << q_it->eval_id();
+  send_buffer << *q_it->variables() << q_it->active_set() << q_it->eval_id();
 }
 
 

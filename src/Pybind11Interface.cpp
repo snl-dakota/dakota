@@ -134,7 +134,7 @@ void Pybind11Interface::wait_local_evaluations(PRPQueue& prp_queue)
 
   py::list py_requests;
   for (const auto& prp : prp_queue) {
-    set_local_data(prp.variables(), prp.active_set(), prp.response());
+    set_local_data(*prp.variables(), prp.active_set(), prp.response());
     currEvalId = prp.eval_id();
     py_requests.append(params_to_dict());
   }

@@ -334,7 +334,7 @@ void Optimizer::print_results(std::ostream& s, short results_state)
     if (expData.num_config_vars() == 0) {
       s << "<<<<< Best parameters          ";
       if (num_best > 1) s << "(set " << i+1 << ") ";
-      s << "=\n" << best_vars;
+      s << "=\n" << *best_vars;
     }
     else {
       if (num_best > 1)

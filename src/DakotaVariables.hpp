@@ -1919,10 +1919,26 @@ inline std::ostream& operator<<(std::ostream& s, const Variables& vars)
 inline MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s, Variables& vars)
 { vars.read(s); return s; }
 
+/// MPIUnpackBuffer extraction operator for shared_ptr<Variables>.
+inline MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s, std::shared_ptr<Variables>& vars)
+{
+  if (!vars) vars = Variables::temp_create();
+  vars->read(s);
+  return s;
+}
+
 
 /// MPIPackBuffer insertion operator for Variables.
 inline MPIPackBuffer& operator<<(MPIPackBuffer& s, const Variables& vars)
 { vars.write(s); return s; }
+
+/// MPIPackBuffer insertion operator for shared_ptr<Variables>.
+inline MPIPackBuffer& operator<<(MPIPackBuffer& s, const std::shared_ptr<Variables>& vars)
+{ vars->write(s); return s; }
+
+/// MPIPackBuffer insertion operator for shared_ptr<const Variables>.
+inline MPIPackBuffer& operator<<(MPIPackBuffer& s, const std::shared_ptr<const Variables>& vars)
+{ vars->write(s); return s; }
 
 
 /// inequality operator for Variables
@@ -2095,7 +2111,7 @@ inline void size_and_fill(const SharedVariablesData& svd, size_t array_size,
   vars_array.clear();
   vars_array.reserve(array_size);
   for(size_t i=0; i<array_size; ++i)
-    vars_array.push_back(Variables::temp_create()); // shaped but uninitialized
+    vars_array.push_back(Variables::temp_create(svd)); // shaped but uninitialized
 }
 
 
