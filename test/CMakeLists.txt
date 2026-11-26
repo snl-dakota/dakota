@@ -20,6 +20,7 @@ include(ModifyTargetRpath)
 # .in extension off the names here:
 set(dakota_test_configured_inputs
   dakota_batch
+  dakota_batch_failure
   dakota_workdir
   dakota_workdir_windows
   dakota_json_io

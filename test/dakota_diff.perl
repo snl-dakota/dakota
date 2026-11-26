@@ -204,12 +204,41 @@ sub compare_output {
       # TODO: could test that the code and message are the same
       (my $test_code, $msg) = $test =~ /failed with exit code (\d+)([\(\) \w]*)$/;
       (my $base_code) = $base =~ /failed with exit code (\d+)$/;
+      my $test_failed_expected     = ($test =~ /^Test Number \d+ failed as expected$/);
+      my $test_succeeded_unexpectedly = ($test =~ /^Test Number \d+ succeeded unexpectedly$/);
+      my $base_failed_expected     = ($base =~ /^Test Number \d+ failed as expected$/);
       if ($test =~ /^Test Number \d+ skipped/) {
 	# No further parsing of test or base if skipped, but returning
 	# 0 as not an error
         print "SKIP test $test_num\n";
 	$exitcode = 0;
 	return;
+      }
+      elsif ($test_succeeded_unexpectedly) {
+        # WillFail=true subtest exited 0: always a FAIL
+        $test_fail = 1;
+        print "FAIL test $test_num (expected failure, but succeeded)\n";
+        $exitcode = 105 if $exitcode < 105;
+        return;
+      }
+      elsif ($test_failed_expected) {
+        # WillFail=true subtest exited nonzero (expected)
+        if ($base_failed_expected) {
+          print "PASS test $test_num (failed as expected)\n";
+        }
+        else {
+          $test_fail = 1;
+          print "FAIL test $test_num (expected failure, but baseline expects success)\n";
+          $exitcode = 105 if $exitcode < 105;
+        }
+        return;
+      }
+      elsif ($base_failed_expected) {
+        # baseline recorded an expected failure but the test did not
+        $test_fail = 1;
+        print "FAIL test $test_num (baseline expects failure)\n";
+        $exitcode = 96 if $exitcode < 96;
+        return;
       }
       elsif ($test_code) {
 	$test_fail = 1;

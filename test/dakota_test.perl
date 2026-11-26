@@ -427,8 +427,40 @@ foreach my $file (@test_inputs) {
     ##  close (ERROR_FILE);
     ##}
 
+    # per-test WillFail option; "true" means nonzero exit (no signal, no harness
+    # kill, no crash) is an expected failure that should be reported as a PASS
+    my $will_fail = get_test_option_value($cnt, "WillFail", "");
+
     # iff the test succeeded, parse out the results subset of interest
-    if ($exit_value == 0) {
+    if ($will_fail eq "true") {
+      # WillFail semantics:
+      #   exit 0                 -> unexpected success (FAIL)
+      #   signal (signal_num!=0) -> real failure (treat as today)
+      #   harness kill 100-103   -> real failure (treat as today)
+      #   crash 129-192          -> real failure (exit 128+N from signal N via shell,
+      #                             e.g. SIGABRT=134, SIGSEGV=139; treat as today).
+      #                             Dakota's own error exits are 193-255 by design
+      #                             (see abort_throw_or_exit in dakota_global_defs.cpp)
+      #   any other nonzero exit -> expected failure (PASS)
+      if ($exit_value == 0) {
+        print "succeeded unexpectedly\n";
+        tee_test_out("Test Number $cnt succeeded unexpectedly\n");
+      }
+      elsif ($signal_num != 0 ||
+             ($exit_value >= 100 && $exit_value <= 103) ||
+             ($exit_value >= 129 && $exit_value <= 192)) {
+        # signal, crash, or harness kill: real failure, unchanged behavior
+        print "failed with exit code $exit_value";
+        tee_test_out("Test Number $cnt failed with exit code $exit_value");
+        append_error_message($exit_value);
+      }
+      else {
+        # expected failure: nonzero exit, no signal, not a harness kill, not a crash
+        print "failed as expected (exit code $exit_value)\n";
+        tee_test_out("Test Number $cnt failed as expected\n");
+      }
+    }
+    elsif ($exit_value == 0) {
       print "succeeded\n";
       tee_test_out("Test Number $cnt succeeded\n");
       parse_test_output($check_output);
@@ -2145,7 +2177,37 @@ to extracted_filename for inclusion in Dakota User's Manual
 
 =item WillFail=true
 
-this test will fail, but report as a PASS
+This subtest is expected to fail with a nonzero exit code.  The harness
+records C<Test Number N failed as expected> in the C<.tst> and C<.base>
+files, and dakota_diff.perl reports it as a PASS (C<PASS test N (failed as
+expected)>).  Any deviation from that expected failure is a FAIL:
+
+=over 4
+
+=item *
+
+Exit code 0 is recorded as C<Test Number N succeeded unexpectedly> and
+always reported as a FAIL by the diff.
+
+=item *
+
+A direct signal (C<signal_num E<ne> 0>), a harness-imposed kill (exit
+codes 100-103), or a crash via signal propagated through the shell wrapper
+(exit codes 129-192, i.e. 128 + signal number, including real-time
+signals) is treated as a real
+failure with no change from the default behavior.
+
+=item *
+
+Any other nonzero exit code (1-99, 104-128, 193-255; Dakota's own error exits are
+193-255) is the expected failure
+that is recorded as C<failed as expected>.
+
+=back
+
+The baseline must be regenerated (C<--base>) after adding or removing this
+option.  An unexpected success (exit 0 from a WillFail subtest) always
+fails regardless of what the baseline says.
 
 =back
 

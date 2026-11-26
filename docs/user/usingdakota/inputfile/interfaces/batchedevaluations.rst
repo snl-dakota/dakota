@@ -101,6 +101,11 @@ Batch mode restricts the use of several other Dakota features:
 -  No :dakkw:`interface-analysis_drivers-input_filter` or
    :dakkw:`interface-analysis_drivers-output_filter` is allowed.
 -  Only one :dakkw:`interface-analysis_drivers` keyword is permitted.
--  :dakkw:`interface-failure_capture` modes are limited to abort and recover.
+-  :dakkw:`interface-failure_capture` modes are limited to abort, recover,
+   and retry. Failures are handled per evaluation after the entire batch
+   results file has been read: abort reports every failed evaluation in
+   the batch; recover assigns the recovery values to each failed
+   evaluation; retry re-runs only the failed evaluations as a new batch
+   (which consumes the next batch number), up to the retry limit.
 -  Asynchronous evaluation is disallowed (only one batch at a time may
    be executed).
