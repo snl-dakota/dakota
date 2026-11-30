@@ -66,6 +66,13 @@ mlblue_initialize(const SizetArray& pilot_samples)
   //optSubProblemSolver = sub_optimizer_select(
   //  probDescDB.get<unsigned short>("method.nond.opt_subproblem_solver"),SUBMETHOD_SDP);
 
+  if ( pilotGroupSampling == INDEPENDENT_PILOT &&
+       ( !covImportFilename.empty() || !covExportFilename.empty() ) ) {
+    Cerr << "\nError: import/export of model covariances currently requires a "
+	 << "shared pilot sample." << std::endl;
+    abort_handler(METHOD_ERROR);
+  }
+
   if (maxFunctionEvals == SZ_MAX) // accuracy constraint (convTol)
     optSubProblemForm = N_GROUP_LINEAR_OBJECTIVE;
   else                     // budget constraint (maxFunctionEvals)
@@ -361,14 +368,14 @@ void NonDMultilevBLUESampling::ml_blue_offline_pilot()
 
   // perform the shared increment for the online sample profile
   group_increments(delta_N_G, "blue_"); // spans ALL models, blocking
-  accumulate_blue_sums(sum_G, sum_GG, NGroupActual, batchResponsesMap);
 
   // Accumulate samples
+  accumulate_blue_sums(sum_G, sum_GG, NGroupActual, batchResponsesMap);
   responseContainer.addSamples(batchResponsesMap);
-
   increment_equivalent_cost(delta_N_G, modelGroupCost,
 			    sequenceCost[numApprox], equivHFEvals);
   clear_batches();
+
   // extract moments
   blue_raw_moments(sum_G_pilot, sum_GG_pilot, N_pilot, // offline for covar
 		   sum_G, sum_GG, NGroupActual);       // online for mu-hat
@@ -444,8 +451,7 @@ shared_covariance_iteration(IntRealMatrixArrayMap& sum_G,
     shared_increment("blue_");
     // accumulate for one group only and reuse for group covariances
     accumulate_blue_sums(sum_G, sum_GG, NGroupActual, all_group, allResponses);
-
-    // Accumulate shared samples
+    // accumulate shared samples in online responseContainer
     IntIntResponse2DMap batchedSamples;
     batchedSamples.insert(std::make_pair(all_group, allResponses));
     responseContainer.addSamples(batchedSamples);
@@ -471,6 +477,8 @@ shared_covariance_iteration(IntRealMatrixArrayMap& sum_G,
     numSamples = delta_N_G[all_group];
     ++mlmfIter;  advance_relaxation();
   }
+  if (!covExportFilename.empty())
+    export_model_covariances(covExportFilename, covGG[all_group]);
 }
 
 
@@ -503,8 +511,7 @@ independent_covariance_iteration(IntRealMatrixArrayMap& sum_G,
     // -----------------------------------------------
     group_increments(delta_N_G, "blue_"); // spans ALL model groups, blocking
     accumulate_blue_sums(sum_G, sum_GG, NGroupActual, batchResponsesMap);
-
-    // Accumulate independent samples
+    // accumulate group samples in online responseContainer
     responseContainer.addSamples(batchResponsesMap);
 
     compute_GG_covariance(sum_G[1], sum_GG[1], NGroupActual,
@@ -554,13 +561,10 @@ evaluate_pilot(RealMatrixArray& sum_G_pilot, RealSymMatrix2DArray& sum_GG_pilot,
     group_increments(pilotSamples, "blue_"); // all groups, independent samples
     accumulate_blue_sums(sum_G_pilot, sum_GG_pilot, N_shared_pilot,
 			 batchResponsesMap);
-
-    // Accumulate independent pilot samples
     pilotResponseContainer.addSamples(batchResponsesMap);
 
     compute_GG_covariance(sum_G_pilot, sum_GG_pilot, N_shared_pilot,
 			  covGG, covGGinv, true);
-
     if (costSource != USER_COST_SPEC)
       { recover_online_cost(batchResponsesMap); update_model_group_costs(); }
     if (incr_cost)
@@ -568,7 +572,7 @@ evaluate_pilot(RealMatrixArray& sum_G_pilot, RealSymMatrix2DArray& sum_GG_pilot,
 				sequenceCost[numApprox], equivHFEvals);
     clear_batches();
     break;
-  case SHARED_PILOT: {
+  case SHARED_PILOT:
     numSamples = pilotSamples[all_group];
     if (covImportFilename.empty()) {
       shared_increment("blue_");
@@ -577,8 +581,6 @@ evaluate_pilot(RealMatrixArray& sum_G_pilot, RealSymMatrix2DArray& sum_GG_pilot,
       RealSymMatrixArray& sum_GG_sh =   sum_GG_pilot[all_group];
       SizetArray&              N_sh = N_shared_pilot[all_group];
       accumulate_blue_sums(sum_G_sh, sum_GG_sh, N_sh, all_group, allResponses);
-
-      // Accumulate shared pilot samples
       IntIntResponse2DMap batchedSamples;
       batchedSamples.insert(std::make_pair(all_group, allResponses));
       pilotResponseContainer.addSamples(batchedSamples);
@@ -586,21 +588,26 @@ evaluate_pilot(RealMatrixArray& sum_G_pilot, RealSymMatrix2DArray& sum_GG_pilot,
       compute_GG_covariance(sum_G_sh, sum_GG_sh, N_sh, covGG, covGGinv, true);
       if (costSource != USER_COST_SPEC)
 	{ recover_online_cost(allResponses); update_model_group_costs(); }
+      // exporting model covariances here would restrict export to no-import
+      // case, which seems sensible. However, the current input schema has them
+      // as independent options, so we push outside this block.  Allowing
+      // re-export is also consistent with ACV/GenACV.
     }
     else {
       initialize_rsm2a(covGG);
       import_model_covariances(covImportFilename, covGG[all_group]);
       model_covariances_to_group_covariances(covGG);
       compute_C_inverse(covGG, covGGinv);
+      // mirror sample counter state after pilot accumulation above
+      N_shared_pilot[all_group].assign(numFunctions, numSamples);
     }
     if (incr_cost)
       increment_equivalent_cost(numSamples, sequenceCost, 0, numApprox+1,
 				equivHFEvals);
+    // allow re-export of imported covariances, consistent with input schema
+    if (!covExportFilename.empty())
+      export_model_covariances(covExportFilename, covGG[all_group]);
     break;
-  }
-  //case IMPORT_SHARED_COVARIANCES:
-    // Note: no samples or online cost --> only PROJECTION modes for specified
-    // pilot counts and specified model costs
   }
   prune_model_groups();
 }
@@ -630,13 +637,10 @@ evaluate_pilot(IntRealMatrixArrayMap& sum_G_pilot,
     group_increments(pilotSamples, "blue_"); // all groups, independent samples
     accumulate_blue_sums(sum_G_pilot, sum_GG_pilot, N_shared_pilot,
 			 batchResponsesMap);
-
-    // Accumulate independent pilot samples
     pilotResponseContainer.addSamples(batchResponsesMap);
 
     compute_GG_covariance(sum_G_pilot[1], sum_GG_pilot[1], N_shared_pilot,
 			  covGG, covGGinv, true);
-
     if (costSource != USER_COST_SPEC)
       { recover_online_cost(batchResponsesMap); update_model_group_costs(); }
     if (incr_cost)
@@ -644,15 +648,13 @@ evaluate_pilot(IntRealMatrixArrayMap& sum_G_pilot,
 				sequenceCost[numApprox], equivHFEvals);
     clear_batches();
     break;
-  case SHARED_PILOT: {
+  case SHARED_PILOT:
     numSamples = pilotSamples[all_group];
     if (covImportFilename.empty()) {
       shared_increment("blue_");
       // accumulate for one group only and reuse for group covariances
       accumulate_blue_sums(sum_G_pilot, sum_GG_pilot, N_shared_pilot, all_group,
 			   allResponses);
-
-      // Accumulate shared pilot samples
       IntIntResponse2DMap batchedSamples;
       batchedSamples.insert(std::make_pair(all_group, allResponses));
       pilotResponseContainer.addSamples(batchedSamples);
@@ -660,7 +662,6 @@ evaluate_pilot(IntRealMatrixArrayMap& sum_G_pilot,
       compute_GG_covariance(sum_G_pilot[1][all_group],
 			    sum_GG_pilot[1][all_group],
 			    N_shared_pilot[all_group], covGG, covGGinv, true);
-
       if (costSource != USER_COST_SPEC)
 	{ recover_online_cost(allResponses); update_model_group_costs(); }
     }
@@ -669,15 +670,15 @@ evaluate_pilot(IntRealMatrixArrayMap& sum_G_pilot,
       import_model_covariances(covImportFilename, covGG[all_group]);
       model_covariances_to_group_covariances(covGG);
       compute_C_inverse(covGG, covGGinv);
+      // mirror sample counter state after pilot accumulation above
+      N_shared_pilot[all_group].assign(numFunctions, numSamples);
     }
     if (incr_cost)
       increment_equivalent_cost(numSamples, sequenceCost, 0, numApprox+1,
 				equivHFEvals);
+    if (!covExportFilename.empty())
+      export_model_covariances(covExportFilename, covGG[all_group]);
     break;
-  }
-  //case IMPORT_SHARED_COVARIANCES:
-    // Note: no samples or online cost --> only PROJECTION modes for specified
-    // pilot counts and specified model costs
   }
   prune_model_groups();
 }
@@ -1806,8 +1807,6 @@ compute_GG_covariance(const RealMatrixArray& sum_G,
         groupCovCondMap.insert(std::pair<Real,size_t>(average(rcond), g));
     }
   }
-  if (pilot && !covExportFilename.empty())
-    export_model_covariances(covExportFilename, cov_GG[all_group]);
 }
 
 
@@ -1844,8 +1843,6 @@ compute_GG_covariance(const RealMatrix& sum_G_g,
       cov_GG_gq.shape(0);
   }
   model_covariances_to_group_covariances(cov_GG);
-  if (pilot && !covExportFilename.empty())
-    export_model_covariances(covExportFilename, cov_GG[all_group]);
 
   // precompute 2D array of C_k inverses for numerical solver use
   // (Phi-inverse is dependent on N_G, but C-inverse is not)
@@ -1881,6 +1878,17 @@ model_covariances_to_group_covariances(RealSymMatrix2DArray& cov_GG)
       }
     }
   }
+
+#ifdef DEBUG
+  Cout << "model_covariances_to_group_covariances():\n";
+  for (qoi=0; qoi<numFunctions; ++qoi) {
+    Cout << "QoI " << qoi+1 << ": from all group\n" << cov_GG[all_group][qoi]
+	 << "to all other groups\n";
+    for (g=0; g<all_group; ++g)
+      Cout << cov_GG[g][qoi];
+    Cout << '\n';
+  }
+#endif // DEBUG
 }
 
 
@@ -2065,30 +2073,33 @@ compute_mu_hat(const RealSymMatrix2DArray& cov_GG_inv,
   RealSymMatrixArray Psi;
   compute_Psi(cov_GG_inv, N_G, Psi);
 
+  /* MSE: Always references the online container, ignoring sum_G and using container numSamples to convert mean_G back to sum_G
+          can reactivate when sum_G gets retired in lieu of container
   // Make a sum_G based on accumulators
-  auto lastGroup = numGroups - 1;
+  //auto last_group = numGroups - 1;
   RealMatrixArray my_sum_G(numGroups);
   for (auto group = 0; group < numGroups; ++group) {
-    auto numModels = modelGroups[group].size();
-    auto numRows = sum_G[group].numRows();
-    auto numCols = sum_G[group].numCols();
-    my_sum_G[group].shape(numRows, numCols);
+    auto num_models = modelGroups[group].size();
+    auto num_r = sum_G[group].numRows();
+    auto num_c = sum_G[group].numCols();
+    my_sum_G[group].shape(num_r, num_c);
     for (auto qoi = 0; qoi < numFunctions; ++qoi) {
-      for (auto model = 0; model < numModels; ++model) {
-        auto numSamples = responseContainer.numSamples(group);
-        if (numSamples > 0) {
-          my_sum_G[group](qoi, model) = responseContainer.getMean(group, model, qoi, moment) * numSamples;
-        }
-        else {
-          my_sum_G[group](qoi, model) = 0;
-        }
+      for (auto model = 0; model < num_models; ++model) {
+        auto num_samp = responseContainer.numSamples(group);
+	my_sum_G[group](qoi, model) = (num_samp > 0) ?
+	  responseContainer.getMean(group, model, qoi, moment) * num_samp : 0;
       }
     }
   }
-
   // Only need to form y when solving for mu-hat:
   RealVectorArray y;
   compute_y(cov_GG_inv, my_sum_G, y);
+  */
+
+  // Only need to form y when solving for mu-hat:
+  RealVectorArray y;
+  compute_y(cov_GG_inv, sum_G, y);
+
   initialize_rva(mu_hat, false);
   size_t q, r, c, g, num_groups = modelGroups.size();
   if (hardenNumericSoln) { // SVD
@@ -2109,6 +2120,10 @@ compute_mu_hat(const RealSymMatrix2DArray& cov_GG_inv,
 	Cout << "Cholesky solve for mu_hat for QoI " << q << ":\n"
 	     << mu_hat[q] << std::endl;
     }
+
+  //Cout << "Inputs/output for compute_mu_hat() for moment " << moment
+  //     << ":\ncovGGinv:\n" << cov_GG_inv << "sum_G:\n" << sum_G
+  //     << "N_G:\n" << N_G << "mu_hat:\n" << mu_hat << std::endl;
 }
 
 

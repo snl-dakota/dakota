@@ -883,38 +883,38 @@ void NonD::update_final_statistics()
 void NonD::update_aleatory_final_statistics()
 {
   // update finalStatistics from computed{Resp,Prob,Rel,GenRel}Levels
-  size_t i, j, cntr = 0, rl_len, pl_bl_gl_len;
-  for (i=0; i<numFunctions; ++i) {
+  size_t l, m, q, num_mom, cntr = 0, rl_len, pl_bl_gl_len;
+  for (q=0; q<numFunctions; ++q) {
     // final stats from compute_moments()
+    // > common cases are #moments = 2 or 4, but 1 is also possible
+    //   (MLMF sampling with imported covariance matrices)
     if (finalMomentsType) {
-      if (momentStats.empty())
-	cntr += 2;
-      else {
-	const Real* mom_i = momentStats[i];
-	finalStatistics.function_value(mom_i[0], cntr++); // mean
-	finalStatistics.function_value(mom_i[1], cntr++); // stdev or var
-      }
+      num_mom = std::min(momentStats.numRows(), 2); // promote 2 at most
+      for (m=0; m<num_mom; ++m, ++cntr)
+	finalStatistics.function_value(momentStats(m, q), cntr);
+      for (m=num_mom; m<2; ++m, ++cntr)
+	finalStatistics.function_value(0.,                cntr);
     }
     // final stats from compute_level_mappings()
-    rl_len = requestedRespLevels[i].length();
+    rl_len = requestedRespLevels[q].length();
     switch (respLevelTarget) { // individual component p/beta/beta*
     case PROBABILITIES:
-      for (j=0; j<rl_len; ++j, ++cntr)
-	finalStatistics.function_value(computedProbLevels[i][j], cntr);
+      for (l=0; l<rl_len; ++l, ++cntr)
+	finalStatistics.function_value(computedProbLevels[q][l], cntr);
       break;
     case RELIABILITIES:
-      for (j=0; j<rl_len; ++j, ++cntr)
-	finalStatistics.function_value(computedRelLevels[i][j], cntr);
+      for (l=0; l<rl_len; ++l, ++cntr)
+	finalStatistics.function_value(computedRelLevels[q][l], cntr);
       break;
     case GEN_RELIABILITIES:
-      for (j=0; j<rl_len; ++j, ++cntr)
-	finalStatistics.function_value(computedGenRelLevels[i][j], cntr);
+      for (l=0; l<rl_len; ++l, ++cntr)
+	finalStatistics.function_value(computedGenRelLevels[q][l], cntr);
       break;
     }
-    pl_bl_gl_len = requestedProbLevels[i].length()
-      + requestedRelLevels[i].length() + requestedGenRelLevels[i].length();
-    for (j=0; j<pl_bl_gl_len; ++j, ++cntr)
-      finalStatistics.function_value(computedRespLevels[i][j], cntr);
+    pl_bl_gl_len = requestedProbLevels[q].length()
+      + requestedRelLevels[q].length() + requestedGenRelLevels[q].length();
+    for (l=0; l<pl_bl_gl_len; ++l, ++cntr)
+      finalStatistics.function_value(computedRespLevels[q][l], cntr);
   }
 }
 

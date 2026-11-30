@@ -346,6 +346,8 @@ evaluate_pilot(RealMatrix& sum_L_pilot, RealVector& sum_H_pilot,
     RealSymMatrixArray cov_MM(numFunctions); // each matrix \in nmApprox+1
     import_model_covariances(covImportFilename, cov_MM);
     model_covariances_to_split_covariances(cov_MM, covLL, covLH, varH);
+    // mirror sample counter state after pilot accumulation above
+    N_pilot.assign(numFunctions, numSamples);
   }
   if (incr_cost)
     increment_equivalent_cost(numSamples,sequenceCost,0,numGroups,equivHFEvals);
@@ -383,6 +385,8 @@ evaluate_pilot(IntRealMatrixMap& sum_L_pilot, IntRealVectorMap& sum_H_pilot,
     RealSymMatrixArray cov_MM(numFunctions); // each matrix \in nmApprox+1
     import_model_covariances(covImportFilename, cov_MM);
     model_covariances_to_split_covariances(cov_MM, covLL, covLH, varH);
+    // mirror sample counter state after pilot accumulation above
+    N_pilot.assign(numFunctions, numSamples);
   }
   if (incr_cost)
     increment_equivalent_cost(numSamples,sequenceCost,0,numGroups,equivHFEvals);
@@ -576,7 +580,7 @@ compute_acv_controls(const IntRealMatrixMap& sum_L_covar,
   precompute_acv_controls(soln.solution_ratios());
 
   size_t qoi;  int mom, num_mom = (covImportFilename.empty()) ? 4 : 1;
-  for (mom=1; mom<=4; ++mom) {
+  for (mom=1; mom<=num_mom; ++mom) {
     const RealMatrix&          sum_L_m =  sum_L_covar.at(mom);
     const RealVector&          sum_H_m =  sum_H_covar.at(mom);
     const RealSymMatrixArray& sum_LL_m = sum_LL_covar.at(mom);

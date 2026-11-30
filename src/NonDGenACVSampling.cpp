@@ -791,6 +791,11 @@ void NonDGenACVSampling::generalized_acv_online_pilot()
     }
   }
   restore_best();
+  if (!covExportFilename.empty()) {
+    RealSymMatrixArray cov_MM;
+    split_covariances_to_model_covariances(covLL, covLH, varH, cov_MM);
+    export_model_covariances(covExportFilename, cov_MM);
+  }
 
   // Only QOI_STATISTICS requires application of oversample ratios and
   // estimation of moments; ESTIMATOR_PERFORMANCE can bypass this expense.

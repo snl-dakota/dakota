@@ -163,6 +163,17 @@ protected:
   Real update_hf_target(const RealVector& avg_eval_ratios, Real avg_N_H,
 			const RealVector& var_H);
 
+  /// partition imported all-model covariance matrices into covLL,covLH,varH
+  void model_covariances_to_split_covariances(const RealSymMatrixArray& cov_MM,
+					      RealSymMatrixArray& cov_LL,
+					      RealVectorArray& cov_LH,
+					      RealVector& var_H);
+  /// assemble covLL,covLH,varH into all-model covariance matrices for export
+  void split_covariances_to_model_covariances(const RealSymMatrixArray& cov_LL,
+					      const RealVectorArray& cov_LH,
+					      const RealVector& var_H,
+					      RealSymMatrixArray& cov_MM);
+
   //Real triple_product(RealVector& c_f, RealVector& lhs);
 
   //
@@ -263,17 +274,6 @@ private:
   //void compute_L_variance(const RealMatrix& sum_L,
   // 			    const RealSymMatrixArray& sum_LL,
   // 			    const SizetArray& num_L, RealMatrix& var_L);
-
-  /// partition imported all-model covariance matrices into covLL,covLH,varH
-  void model_covariances_to_split_covariances(const RealSymMatrixArray& cov_MM,
-					      RealSymMatrixArray& cov_LL,
-					      RealVectorArray& cov_LH,
-					      RealVector& var_H);
-  /// assemble covLL,covLH,varH into all-model covariance matrices for export
-  void split_covariances_to_model_covariances(const RealSymMatrixArray& cov_LL,
-					      const RealVectorArray& cov_LH,
-					      const RealVector& var_H,
-					      RealSymMatrixArray& cov_MM);
 
   void compute_F_matrix_from_r(const RealVector& r_and_N, RealSymMatrix& F);
   void compute_F_matrix_from_N(const RealVector& N, RealSymMatrix& F);

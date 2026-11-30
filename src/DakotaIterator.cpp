@@ -565,7 +565,6 @@ Cout << "\n>>>>> " << method_string <<": post-run phase.\n";
     Cout << "\n<<<<< Iterator " << method_string <<" completed.\n";
   finalize_run();
   resultsDB.flush();
-
 }
 
 

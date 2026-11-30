@@ -228,7 +228,7 @@ import_model_covariances(const String& filename, RealSymMatrixArray& cov_MM)
     // Note: Response::read_hessians() has more involved bracket input logic
     read_data(cov_stream, cov_MM_q, true); // delimiter brackets on
     if (outputLevel > SILENT_OUTPUT) {
-      Cout << "Imported all-model covariance matrix for QoI " << q << ":\n";
+      Cout << "Imported all-model covariance matrix for QoI " << q+1 << ":\n";
       write_data(Cout, cov_MM_q, true, true, true);
     }
   }

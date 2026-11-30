@@ -511,7 +511,8 @@ compute_mf_controls(const IntRealMatrixMap& sum_L_covar,
   //     scalar approach used for analytic solutions.
 
   Real sum_H_mq;  size_t approx, qoi, N_base_q;
-  for (int mom=1; mom<=4; ++mom) {
+  int mom, num_mom = (covImportFilename.empty()) ? 4 : 1;
+  for (mom=1; mom<=num_mom; ++mom) {
     const RealMatrix&  sum_L_m =  sum_L_covar.at(mom);
     const RealVector&  sum_H_m =  sum_H_covar.at(mom);
     const RealMatrix& sum_LL_m = sum_LL_covar.at(mom);
