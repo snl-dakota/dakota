@@ -414,22 +414,135 @@ void ProcessApplicInterface::wait_local_evaluation_batch(PRPQueue& prp_queue)
   // The strategy here is to consume the results file one evaluation at a time,
   // placing the content for one evaluation into a stringstream, which will be
   // passed to Response.read(). The # character at the beginning of a line is
-  // presumed to separate evaluations (content that follows on that line will 
-  // be dropped), and the evaluations are presumed to be in the same order as 
+  // presumed to separate evaluations (content that follows on that line will
+  // be dropped), and the evaluations are presumed to be in the same order as
   // prp_queue. Probably not a very robust way of doing things, but for purposes
   // of prototyping, it'll do.
-  try {
-    resultsFileReader->read_results_file(prp_queue, resultsFileWritten, batchIdCntr, completionSet);
-  } catch(const FunctionBatchEvalFailure& e) {
-    manage_failure(e.prp.variables(), e.response.active_set(), e.response, e.prp.eval_id());
-  }
- 
+  IntSet failed_eval_ids;
+  resultsFileReader->read_results_file(prp_queue, resultsFileWritten, batchIdCntr,
+                                       completionSet, failed_eval_ids);
+
   file_and_workdir_cleanup(paramsFileWritten, resultsFileWritten, createdDir, batch_id_tag);
+
+  if (!failed_eval_ids.empty())
+    manage_batch_failures(prp_queue, failed_eval_ids);
 }
 
 
 void ProcessApplicInterface::test_local_evaluation_batch(PRPQueue& prp_queue)
 { if (!prp_queue.empty()) wait_local_evaluation_batch(prp_queue); }
+
+
+void ProcessApplicInterface::manage_batch_failures(PRPQueue& prp_queue,
+                                                   IntSet& failed_eval_ids)
+{
+  // Apply the failure_action() policy to a set of evals that reported failure in a
+  // batch run.  This mirrors manage_failure() but operates on a set of evals
+  // rather than a single one, and is called only from batch paths.
+
+  if (failure_action() == "continuation") {
+    // continuation is not meaningful for batch interfaces because it requires
+    // per-eval re-execution via derived_map (single-eval path).
+    Cerr << "\nError: failure_capture action 'continuation' is not supported "
+         << "for batch interfaces." << std::endl;
+    abort_handler(INTERFACE_ERROR);
+  }
+  else if (failure_action() == "recover") {
+    // Apply recovery function values to each failed eval's response (which
+    // shares its rep with the PRP queue entry), then mark it complete.
+    for (int eval_id : failed_eval_ids) {
+      PRPQueueIter prp_it = lookup_by_eval_id(prp_queue, eval_id);
+      if (prp_it == prp_queue.end()) {
+        Cerr << "\nError: manage_batch_failures: eval id " << eval_id
+             << " not found in prp_queue." << std::endl;
+        abort_handler(-1);
+      }
+      Response response = prp_it->response(); // shares rep with queue entry
+      Cout << failureMessage << ": recovering with specified function values "
+           << "for evaluation " << eval_id << ".\n";
+      if (failure_recovery_values().length() != response.num_functions()) {
+        Cerr << "Error: length of recovery function values specification\n"
+             << "       must equal the total number of functions." << std::endl;
+        abort_handler(-1);
+      }
+      response.reset();
+      response.function_values(failure_recovery_values());
+      completionSet.insert(eval_id);
+    }
+  }
+  else if (failure_action() == "retry") {
+    // Re-run failed evals as a new batch.  Each retry attempt uses a fresh
+    // batch id (batchIdCntr is incremented by wait_local_evaluation_batch, so
+    // we increment it here for each retry sub-batch).  Retry continues until
+    // all previously-failed evals succeed or failure_retry_limit() is exhausted.
+    int retries = 0;
+    IntSet still_failing = failed_eval_ids;
+    while (!still_failing.empty()) {
+      ++retries;
+      if (retries > failure_retry_limit()) {
+        // Report all still-failing evals and abort.
+        Cerr << failureMessage << ": retry limit (" << failure_retry_limit()
+             << ") exceeded for batch evaluations:";
+        for (int id : still_failing) Cerr << " " << id;
+        Cerr << ". Aborting..." << std::endl;
+        abort_handler(INTERFACE_ERROR);
+      }
+
+      // Build a sub-queue containing only the still-failing evals.
+      PRPQueue retry_queue;
+      for (int eval_id : still_failing) {
+        PRPQueueIter prp_it = lookup_by_eval_id(prp_queue, eval_id);
+        if (prp_it == prp_queue.end()) {
+          Cerr << "\nError: manage_batch_failures: eval id " << eval_id
+               << " not found in prp_queue." << std::endl;
+          abort_handler(-1);
+        }
+        retry_queue.insert(*prp_it);
+      }
+
+      // Print retry message for each eval, consistent with single-eval retry.
+      for (int eval_id : still_failing)
+        Cout << failureMessage << ": retry attempt " << retries << "/"
+             << failure_retry_limit() << " for evaluation " << eval_id << ".\n";
+
+      // Assign a new batch id for the retry sub-batch.
+      // The retry batch uses batchIdCntr+1 so it gets a distinct file name
+      // (e.g., params.1.2 for retry attempt 1 of batch 1 → batch counter 2).
+      batchIdCntr++;
+      String retry_batch_tag = final_batch_id_tag();
+      define_filenames(retry_batch_tag);
+      if (!allowExistingResults)
+        std::remove(resultsFileWritten.c_str());
+      std::vector<String> an_comps;
+      if (!analysisComponents.empty())
+        copy_data(analysisComponents, an_comps);
+      std::remove(paramsFileWritten.c_str());
+      paramsFileWriter->write_parameters_file(retry_queue, programNames[0],
+                                              an_comps, evalTagPrefix,
+                                              batchIdCntr, paramsFileWritten);
+      create_evaluation_process(BLOCK);
+
+      IntSet retry_completion, retry_failed;
+      resultsFileReader->read_results_file(retry_queue, resultsFileWritten,
+                                           batchIdCntr, retry_completion,
+                                           retry_failed);
+      file_and_workdir_cleanup(paramsFileWritten, resultsFileWritten,
+                               createdDir, retry_batch_tag);
+
+      // Successful evals in this retry go into the global completionSet.
+      for (int id : retry_completion)
+        completionSet.insert(id);
+      still_failing = retry_failed;
+    }
+  }
+  else {
+    // default: abort, listing all failed eval ids
+    Cerr << failureMessage << ": aborting due to failure in batch evaluations:";
+    for (int id : failed_eval_ids) Cerr << " " << id;
+    Cerr << "..." << std::endl;
+    abort_handler(INTERFACE_ERROR);
+  }
+}
 
 
 // ------------------------

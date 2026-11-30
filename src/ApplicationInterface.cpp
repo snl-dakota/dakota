@@ -138,10 +138,15 @@ ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_
 	 << "ApplicationInterface.\n" << std::endl;
     abort_handler(-1);
   }
+  if (batchEval && failAction == "continuation") {
+    Cerr << "\nError: failure_capture action 'continuation' is not supported "
+         << "for batch interfaces." << std::endl;
+    abort_handler(INTERFACE_ERROR);
+  }
 }
 
 
-ApplicationInterface::~ApplicationInterface() 
+ApplicationInterface::~ApplicationInterface()
 { }
 ParallelLibrary* ApplicationInterface::parallel_library_ptr() const
 {
@@ -230,6 +235,11 @@ ApplicationInterface(const IRStore& interface_store,
     Cerr << "\nError: no parameter to response mapping defined in "
          << "ApplicationInterface.\n" << std::endl;
     abort_handler(-1);
+  }
+  if (batchEval && failAction == "continuation") {
+    Cerr << "\nError: failure_capture action 'continuation' is not supported "
+         << "for batch interfaces." << std::endl;
+    abort_handler(INTERFACE_ERROR);
   }
 }
 

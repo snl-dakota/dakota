@@ -123,6 +123,12 @@ protected:
   /// batch version of test_local_evaluations()
   void test_local_evaluation_batch(PRPQueue& prp_queue);
 
+  /// Handle per-action failure behavior for a completed batch.
+  /// failed_eval_ids contains the eval ids that reported failure.
+  /// Implements abort/recover/retry per failAction; updates completion_set
+  /// for recover and successful retries.
+  void manage_batch_failures(PRPQueue& prp_queue, IntSet& failed_eval_ids);
+
 /// execute analyses synchronously on the local processor
   void synchronous_local_analyses(int start, int end, int step);
 

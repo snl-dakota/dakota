@@ -1257,11 +1257,11 @@ class CheckInterfaceBlock(ValidationRule):
                     "Batch size of 1 is not allowed; increase size or disable 'batch' concurrency."
                 )
 
-            # Validate failure_capture modes in batch mode - only abort/recover allowed
+            # Validate failure_capture modes in batch mode - only abort/recover/retry allowed
             # failure_capture is a Union, so only one mode is set at a time
             failure_capture = _resolve_path(instance, "failure_capture")
             if failure_capture is not None:
-                # Get dict representation, excluding abort and recover
+                # Get dict representation, excluding the allowed modes
                 if hasattr(failure_capture, "model_dump"):
                     fc_dict = failure_capture.model_dump(exclude_none=True)
                 elif isinstance(failure_capture, dict):
@@ -1273,6 +1273,7 @@ class CheckInterfaceBlock(ValidationRule):
 
                 fc_dict.pop("abort", None)
                 fc_dict.pop("recover", None)
+                fc_dict.pop("retry", None)
 
                 for key in fc_dict:
                     raise ValueError(

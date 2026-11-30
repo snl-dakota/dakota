@@ -1687,7 +1687,7 @@ TEST(CheckInterfaceBlock, BatchRejectsDisallowedFailureCapture) {
     }
 }
 
-TEST(CheckInterfaceBlock, BatchRejectsRetryFailureCapture) {
+TEST(CheckInterfaceBlock, BatchAllowsRetry) {
     json instance = {
         {"analysis_drivers", {
             {"drivers", {"simulator.py"}}
@@ -1699,14 +1699,14 @@ TEST(CheckInterfaceBlock, BatchRejectsRetryFailureCapture) {
             {"retry", true}
         }}
     };
-    
-    try {
-        check_interface_block(instance, {}, json::array(), "test");
-        FAIL() << "Expected ValidationError";
-    } catch (const ValidationError& e) {
-        std::string msg = e.what();
-        EXPECT_NE(msg.find("retry"), std::string::npos);
-    }
+
+    json mutations = check_interface_block(
+        instance,
+        {},
+        json::array(),
+        "test"
+    );
+    EXPECT_TRUE(mutations.empty());
 }
 
 TEST(CheckInterfaceBlock, BatchAllowsAbort) {

@@ -303,6 +303,14 @@ protected:
   /// more details in screen output
   String failureMessage;
 
+  /// failure capture action: abort, retry, recover, or continuation
+  const String& failure_action() const { return failAction; }
+  /// limit on the number of retries for the retry failure action
+  int failure_retry_limit() const { return failRetryLimit; }
+  /// function values used for the recover failure action
+  const RealVector& failure_recovery_values() const
+  { return failRecoveryFnVals; }
+
 private:
 
   //
