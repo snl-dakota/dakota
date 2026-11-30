@@ -103,6 +103,8 @@ add_subdirectory(dakota_digital_net_test)
 
 add_subdirectory(dakota_json_results_parser)
 
+add_subdirectory(dakota_batch_readers)
+
 add_subdirectory(dakota_json_utils)
 
 add_subdirectory(dakota_instruction_materializer)

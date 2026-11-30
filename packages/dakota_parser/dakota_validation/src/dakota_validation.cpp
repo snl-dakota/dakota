@@ -1019,13 +1019,14 @@ json check_interface_block(
         // }
 
         // failure_capture is a Union - only one mode active at a time.
-        // In batch mode, only 'abort' and 'recover' are permitted.
+        // In batch mode, only 'abort', 'recover', and 'retry' are permitted.
         // Absent (defaults not expanded) means the default, 'abort'.
         const json* fc = resolve_path(instance, "failure_capture");
         if (fc != nullptr) {
             json fc_copy(*fc);
             fc_copy.erase("abort");
             fc_copy.erase("recover");
+            fc_copy.erase("retry");
             if (!fc_copy.empty()) {
                 auto disallowed = fc_copy.items().begin();
                 throw ValidationError("failure_capture mode '" + disallowed.key() + "' disallowed in 'batch' mode");

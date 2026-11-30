@@ -1490,7 +1490,7 @@ class TestCheckInterfaceBlock(unittest.TestCase):
         rule(instance)  # Should not raise
     
     def test_batch_rejects_disallowed_failure_capture(self):
-        """Batch mode rejects non-abort/recover failure capture modes."""
+        """Batch mode rejects failure capture modes other than abort/recover/retry."""
         rule = CheckInterfaceBlock(context="interface")
         instance = InterfaceModel(
             analysis_drivers=AnalysisDriversModel(drivers=["simulator.py"]),
@@ -1504,19 +1504,15 @@ class TestCheckInterfaceBlock(unittest.TestCase):
         assert "failure_capture" in str(exc_info.exception)
         assert "continuation" in str(exc_info.exception)
     
-    def test_batch_rejects_retry_failure_capture(self):
-        """Batch mode rejects retry failure capture mode."""
+    def test_batch_allows_retry(self):
+        """Batch mode allows retry failure capture (failed evals re-batched)."""
         rule = CheckInterfaceBlock(context="interface")
         instance = InterfaceModel(
             analysis_drivers=AnalysisDriversModel(drivers=["simulator.py"]),
             concurrency=ConcurrencyModel(batch=BatchConcurrencyModel()),
             failure_capture=FailureCaptureRetry()
         )
-        
-        with self.assertRaises(ValueError) as exc_info:
-            rule(instance)
-        
-        assert "retry" in str(exc_info.exception)
+        rule(instance)  # Should not raise
     
     def test_batch_allows_abort(self):
         """Batch mode allows abort failure capture."""

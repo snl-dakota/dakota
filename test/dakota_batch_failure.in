@@ -1,0 +1,43 @@
+#@ s*: Label=FastTest
+#@ s3: WillFail=true
+#
+# Batch interface failure_capture. The driver reports failure for
+# evaluations whose id is divisible by 3 (see dakota_batch_failure.py).
+#  s0: text results,  failures persist,     recover
+#  s1: text results,  fail on first attempt, retry (failed evals re-batched)
+#  s2: JSON results,  failures persist,     recover
+#  s3: text results,  failures persist,     default abort (expected to fail)
+
+environment
+  tabular_data
+
+method
+  sampling
+    seed 1234
+    samples 10
+
+variables
+  uniform_uncertain 2
+    descriptors 'x1' 'x2'
+    lower_bounds -1.0 -1.0
+    upper_bounds  2.0  2.0
+
+responses
+  response_functions 1
+    descriptors 'f'
+  no_gradients
+  no_hessians
+
+interface
+  system
+  batch size 4
+    analysis_drivers '@Python3_EXECUTABLE@ dakota_batch_failure.py text always' #s0,#s3
+#   analysis_drivers '@Python3_EXECUTABLE@ dakota_batch_failure.py text once'   #s1
+#   analysis_drivers '@Python3_EXECUTABLE@ dakota_batch_failure.py json always' #s2
+  parameters_file 'params.in'
+  results_file 'results.out'
+  file_save
+#  results_format json                    #s2
+  failure_capture                         #s0,#s1,#s2
+    recover 0.0                           #s0,#s2
+#   retry 2                               #s1

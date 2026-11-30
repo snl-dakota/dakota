@@ -41,16 +41,16 @@ void JSONResultsFileReader::read_results_file(Response& response, const std::fil
 }
 
 void JSONResultsFileReader::read_results_file(PRPQueue& prp_queue, const std::string &results_path,
-		const int batch_id, IntSet &completion_set) const {
+		const int batch_id, IntSet &completion_set, IntSet& failed_eval_ids) const {
 
   std::ifstream results_file(results_path);
     if (!results_file) {
-        Cerr << "\nError: cannot open results file " << results_path << 
+        Cerr << "\nError: cannot open results file " << results_path <<
             " for batch " << std::to_string(batch_id) << std::endl;
             abort_handler(INTERFACE_ERROR); // will clean up files unless file_save was specified
     }
     json j;
-        try {
+    try {
         // results_file >> j;
         j = json::parse(results_file);
     } catch(const json::parse_error& e) {
@@ -73,16 +73,16 @@ void JSONResultsFileReader::read_results_file(PRPQueue& prp_queue, const std::st
         try {
             response.read(j_eval, false);
         }
-        catch(const FunctionEvalFailure & fneval_except) {
-	    // must be re-thrown with context so that it can be caught in
-	    // ProcessApplicInterface::wait_local_evaluation_batch(), which calls 
-	    // ApplicationInterface::manage_failure().
-            throw FunctionBatchEvalFailure(fneval_except.what(), pair, response);
+        catch(const FunctionEvalFailure &) {
+            // Record this eval as failed; keep reading remaining evals.
+            failed_eval_ids.insert(pair.eval_id());
+	    ++eval_idx;
+            continue;
         }
         catch(const FileReadException& fr_except) {
             throw FileReadException("Error(s) encountered reading batch results file " +
                     results_path + " for Evaluation " + std::to_string(pair.eval_id())
-                    + ":\n" + fr_except.what()); 
+                    + ":\n" + fr_except.what());
         }
         completion_set.insert(pair.eval_id());
 	++eval_idx;
