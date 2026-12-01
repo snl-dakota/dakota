@@ -6,16 +6,16 @@ environment
 
 method,
 	model_pointer = 'HIERARCH'
-	approximate_control_variate acv_mf	#s0,#s1,#s2,#s3,#s4,#s5,#s6,#s7,#s8,#s9,#s10,#s11
-#	  search_model_graphs	    		#s6,#s7,#s8,#s9,#s10,#s11
-#	    partial_recursion depth_limit = 2	#s6,#s7,#s8,#s9,#s10,#s11
-#	multilevel_blue		    		#s12,#s13,#s14,#s15,#s16,#s17
-	  solution_mode online_projection	#s0,#s3,#s6,#s9,#s12,#s15
-#	  solution_mode offline_projection	#s1,#s4,#s7,#s10,#s13,#s16
-#	  solution_mode offline_pilot		#s2,#s5,#s8,#s11,#s14,#s17
-#	    final_statistics estimator_performance # default for offline_pilot
-#	  import_model_covariances_file = 'diffusion5_cov25.dat' #s3,#s4,#s5,#s9,#s10,#s11,#s15,#s16,#s17
-	  export_model_covariances_file = 'diffusion5_cov25.dat' #s0,#s1,#s2,#s6,#s7,#s8,#s12,#s13,#s14
+	approximate_control_variate acv_mf	#s0,#s1,#s2,#s3,#s4,#s5,#s6,#s7,#s8,#s9,#s10,#s11,#s12,#s13
+#	  search_model_graphs	    		#s7,#s8,#s9,#s10,#s11,#s12,#s13
+#	    partial_recursion depth_limit = 2	#s7,#s8,#s9,#s10,#s11,#s12,#s13
+#	multilevel_blue		    	    	#s14,#s15,#s16,#s17,#s18,#s19,#s20
+	  solution_mode online_pilot		#s0,    #s7,     #s14
+#	  solution_mode offline_pilot		#s1,#s4,#s8,#s11,#s15,#s18
+#	  solution_mode online_projection	#s2,#s5,#s9,#s12,#s16,#s19
+#	  solution_mode offline_projection	#s3,#s6,#s10,#s13,#s17,#s20
+	  export_model_covariances_file = 'diffusion5_cov25.dat' #s0,#s1,#s2,#s3,#s7,#s8,#s9,#s10,#s14,#s15,#s16,#s17
+#	  import_model_covariances_file = 'diffusion5_cov25.dat' #s4,#s5,#s6,#s11,#s12,#s13,#s18,#s19,#s20
 	  pilot_samples = 25  seed = 8674132
 	    #fixed_seed # use to align import and no-import sample sequences
 	  max_function_evaluations = 100

@@ -1,53 +1,39 @@
 Test Number 0 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 9.9953125000000000e+01
-<<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
+<<<<< Function evaluation summary (HF_INT): 8179 total (8179 new, 0 duplicate)
+<<<<< Online number of equivalent high fidelity evaluations: 9.9953125000000000e+01
 <<<<< Variance for mean estimator:
  response_fn_1:
       Initial     MC (   25 HF samples):  1.9943203425819866e-06
-    Projected     MC (   25 HF samples):  1.9943203425819866e-06
-    Projected    ACV (sample profile):    1.2131237385659434e-08
-    Projected    ACV ratio (1 - R^2):     6.0880641036820749e-03
+       Online     MC (   25 HF samples):  1.9943203425819866e-06
+       Online    ACV (sample profile):    1.2131237385659434e-08
+       Online    ACV ratio (1 - R^2):     6.0880641036820749e-03
    Equivalent     MC (  100 HF samples):  4.9881390466330761e-07
    Equivalent    ACV ratio:               2.4320166844282034e-02
  response_fn_2:
       Initial     MC (   25 HF samples):  8.3134285398364647e-06
-    Projected     MC (   25 HF samples):  8.3134285398364647e-06
-    Projected    ACV (sample profile):    9.1076450355279651e-08
-    Projected    ACV ratio (1 - R^2):     1.0964654780651610e-02
+       Online     MC (   25 HF samples):  8.3134285398364647e-06
+       Online    ACV (sample profile):    9.1076450355279651e-08
+       Online    ACV ratio (1 - R^2):     1.0964654780651610e-02
    Equivalent     MC (  100 HF samples):  2.0793318217505617e-06
    Equivalent    ACV ratio:               4.3800825535677899e-02
  response_fn_3:
       Initial     MC (   25 HF samples):  1.9943203428582587e-06
-    Projected     MC (   25 HF samples):  1.9943203428582587e-06
-    Projected    ACV (sample profile):    1.2131237398531793e-08
-    Projected    ACV ratio (1 - R^2):     6.0880641092986958e-03
+       Online     MC (   25 HF samples):  1.9943203428582587e-06
+       Online    ACV (sample profile):    1.2131237398531793e-08
+       Online    ACV ratio (1 - R^2):     6.0880641092986958e-03
    Equivalent     MC (  100 HF samples):  4.9881390473240803e-07
    Equivalent    ACV ratio:               2.4320166866718913e-02
+Sample moment statistics for each response function:
+                                  Mean                 Std Dev                Skewness                Kurtosis
+ response_fn_1  2.5153462923090869e-02  6.5519516704378271e-03  8.2483134594206808e-01 -8.7548906628677869e-02
+ response_fn_2  1.2850732612379373e-01  1.3547919544513870e-02  6.5990089634696791e-01 -5.1689424246981819e-01
+ response_fn_3  2.5153462923363460e-02  6.5519516709686221e-03  8.2483134618523690e-01 -8.7548906368095203e-02
+95% confidence intervals for each response function:
+                          LowerCI_Mean            UpperCI_Mean
+ response_fn_1  2.4937588772574706e-02  2.5369337073607032e-02
+ response_fn_2  1.2791583104048804e-01  1.2909882120709942e-01
+ response_fn_3  2.4937588772732763e-02  2.5369337073994157e-02
 Test Number 1 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 1.0064453125000000e+02
-<<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
-<<<<< Variance for mean estimator:
- response_fn_1:
-    Projected     MC (   22 HF samples):  2.2662731165704395e-06
-    Projected    ACV (sample profile):    1.2012484739267347e-08
-    Projected    ACV ratio (1 - R^2):     5.1828724545706873e-03
-   Equivalent     MC (  101 HF samples):  4.9538716058702556e-07
-   Equivalent    ACV ratio:               2.4248680012281205e-02
- response_fn_2:
-    Projected     MC (   22 HF samples):  9.4470778861778009e-06
-    Projected    ACV (sample profile):    9.0704322677521027e-08
-    Projected    ACV ratio (1 - R^2):     9.3881583934571147e-03
-   Equivalent     MC (  101 HF samples):  2.0650472600408838e-06
-   Equivalent    ACV ratio:               4.3923606220869375e-02
- response_fn_3:
-    Projected     MC (   22 HF samples):  2.2662731168843851e-06
-    Projected    ACV (sample profile):    1.2012484751716981e-08
-    Projected    ACV ratio (1 - R^2):     5.1828724592241906e-03
-   Equivalent     MC (  101 HF samples):  4.9538716065565132e-07
-   Equivalent    ACV ratio:               2.4248680034053168e-02
-Test Number 2 succeeded
 <<<<< Function evaluation summary (HF_INT): 8613 total (8613 new, 0 duplicate)
 <<<<< Online number of equivalent high fidelity evaluations: 1.0064453125000000e+02
 <<<<< Variance for mean estimator:
@@ -79,8 +65,8 @@ Sample moment statistics for each response function:
  response_fn_1  2.5020850357600172e-02  2.5450480270246451e-02
  response_fn_2  1.2831714359449864e-01  1.2949771450795478e-01
  response_fn_3  2.5020850358231438e-02  2.5450480271100352e-02
-Test Number 3 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+Test Number 2 succeeded
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 9.9953125000000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
 <<<<< Variance for mean estimator:
@@ -105,8 +91,8 @@ Test Number 3 succeeded
     Projected    ACV ratio (1 - R^2):     6.0880641092986958e-03
    Equivalent     MC (  100 HF samples):  4.9881390473240803e-07
    Equivalent    ACV ratio:               2.4320166866718913e-02
-Test Number 4 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+Test Number 3 succeeded
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 1.0064453125000000e+02
 <<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
 <<<<< Variance for mean estimator:
@@ -128,7 +114,7 @@ Test Number 4 succeeded
     Projected    ACV ratio (1 - R^2):     5.1828724592241906e-03
    Equivalent     MC (  101 HF samples):  4.9538716065565132e-07
    Equivalent    ACV ratio:               2.4248680034053168e-02
-Test Number 5 succeeded
+Test Number 4 succeeded
 <<<<< Function evaluation summary (HF_INT): 8488 total (8488 new, 0 duplicate)
 <<<<< Online number of equivalent high fidelity evaluations: 1.0064453125000000e+02
 <<<<< Variance for mean estimator:
@@ -160,55 +146,90 @@ Sample moment statistics for each response function:
  response_fn_1  2.5012705391466161e-02  2.5442335304112440e-02
  response_fn_2  1.2819733931543292e-01  1.2937791022888906e-01
  response_fn_3  2.5012705391090101e-02  2.5442335303959014e-02
-Test Number 6 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 9.9847656250000000e+01
+Test Number 5 succeeded
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 9.9953125000000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
 <<<<< Variance for mean estimator:
  response_fn_1:
       Initial     MC (   25 HF samples):  1.9943203425819866e-06
-    Projected     MC (   30 HF samples):  1.6619336188183222e-06
-    Projected GenACV (sample profile):    5.2387182282125078e-09
-    Projected GenACV ratio (1 - R^2):     3.1646680277107727e-03
-   Equivalent     MC (  100 HF samples):  4.9934080014571869e-07
-   Equivalent GenACV ratio:               1.0491268141284938e-02
+    Projected     MC (   25 HF samples):  1.9943203425819866e-06
+    Projected    ACV (sample profile):    1.2131237385659434e-08
+    Projected    ACV ratio (1 - R^2):     6.0880641036820749e-03
+   Equivalent     MC (  100 HF samples):  4.9881390466330761e-07
+   Equivalent    ACV ratio:               2.4320166844282034e-02
  response_fn_2:
       Initial     MC (   25 HF samples):  8.3134285398364647e-06
-    Projected     MC (   30 HF samples):  6.9278571165303875e-06
-    Projected GenACV (sample profile):    6.5010422505990503e-08
-    Projected GenACV ratio (1 - R^2):     9.4210836342268223e-03
-   Equivalent     MC (  100 HF samples):  2.0815282130962552e-06
-   Equivalent GenACV ratio:               3.1232064065702989e-02
+    Projected     MC (   25 HF samples):  8.3134285398364647e-06
+    Projected    ACV (sample profile):    9.1076450355279651e-08
+    Projected    ACV ratio (1 - R^2):     1.0964654780651610e-02
+   Equivalent     MC (  100 HF samples):  2.0793318217505617e-06
+   Equivalent    ACV ratio:               4.3800825535677899e-02
  response_fn_3:
       Initial     MC (   25 HF samples):  1.9943203428582587e-06
-    Projected     MC (   30 HF samples):  1.6619336190485490e-06
-    Projected GenACV (sample profile):    5.2387182271850569e-09
-    Projected GenACV ratio (1 - R^2):     3.1646680266516985e-03
-   Equivalent     MC (  100 HF samples):  4.9934080021489206e-07
-   Equivalent GenACV ratio:               1.0491268137773974e-02
-Test Number 7 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 1.0031640625000000e+02
+    Projected     MC (   25 HF samples):  1.9943203428582587e-06
+    Projected    ACV (sample profile):    1.2131237398531793e-08
+    Projected    ACV ratio (1 - R^2):     6.0880641092986958e-03
+   Equivalent     MC (  100 HF samples):  4.9881390473240803e-07
+   Equivalent    ACV ratio:               2.4320166866718913e-02
+Test Number 6 succeeded
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 1.0064453125000000e+02
 <<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
 <<<<< Variance for mean estimator:
  response_fn_1:
-    Projected     MC (    4 HF samples):  1.2464502141137417e-05
-    Projected GenACV (sample profile):    4.5795803127253752e-09
-    Projected GenACV ratio (1 - R^2):     3.4605304167922786e-04
-   Equivalent     MC (  100 HF samples):  4.9700752278044910e-07
-   Equivalent GenACV ratio:               9.2143078380493345e-03
+    Projected     MC (   22 HF samples):  2.2662731165704395e-06
+    Projected    ACV (sample profile):    1.2012484739267347e-08
+    Projected    ACV ratio (1 - R^2):     5.1828724545706873e-03
+   Equivalent     MC (  101 HF samples):  4.9538716058702556e-07
+   Equivalent    ACV ratio:               2.4248680012281205e-02
  response_fn_2:
-    Projected     MC (    4 HF samples):  5.1958928373977906e-05
-    Projected GenACV (sample profile):    4.8876341486394389e-08
-    Projected GenACV ratio (1 - R^2):     8.8599328992832024e-04
-   Equivalent     MC (  100 HF samples):  2.0718018244987881e-06
-   Equivalent GenACV ratio:               2.3591224270795588e-02
+    Projected     MC (   22 HF samples):  9.4470778861778009e-06
+    Projected    ACV (sample profile):    9.0704322677521027e-08
+    Projected    ACV ratio (1 - R^2):     9.3881583934571147e-03
+   Equivalent     MC (  101 HF samples):  2.0650472600408838e-06
+   Equivalent    ACV ratio:               4.3923606220869375e-02
  response_fn_3:
-    Projected     MC (    4 HF samples):  1.2464502142864117e-05
-    Projected GenACV (sample profile):    4.5795803146244231e-09
-    Projected GenACV ratio (1 - R^2):     3.4605304177478966e-04
-   Equivalent     MC (  100 HF samples):  4.9700752284929933e-07
-   Equivalent GenACV ratio:               9.2143078405938442e-03
+    Projected     MC (   22 HF samples):  2.2662731168843851e-06
+    Projected    ACV (sample profile):    1.2012484751716981e-08
+    Projected    ACV ratio (1 - R^2):     5.1828724592241906e-03
+   Equivalent     MC (  101 HF samples):  4.9538716065565132e-07
+   Equivalent    ACV ratio:               2.4248680034053168e-02
+Test Number 7 succeeded
+<<<<< Function evaluation summary (HF_INT): 11352 total (11352 new, 0 duplicate)
+<<<<< Online number of equivalent high fidelity evaluations: 9.9867187500000000e+01
+<<<<< Variance for mean estimator:
+ response_fn_1:
+      Initial     MC (   25 HF samples):  1.9943203425819866e-06
+       Online     MC (   30 HF samples):  1.6157257564684339e-06
+       Online GenACV (sample profile):    5.0899410021288045e-09
+       Online GenACV ratio (1 - R^2):     3.1603419851544442e-03
+   Equivalent     MC (  100 HF samples):  4.8536234881004349e-07
+   Equivalent GenACV ratio:               1.0486888846256299e-02
+ response_fn_2:
+      Initial     MC (   25 HF samples):  8.3134285398364647e-06
+       Online     MC (   30 HF samples):  6.7119850189020621e-06
+       Online GenACV (sample profile):    6.2309719922550613e-08
+       Online GenACV ratio (1 - R^2):     9.3130900273866168e-03
+   Equivalent     MC (  100 HF samples):  2.0162733687384743e-06
+   Equivalent GenACV ratio:               3.0903408678921381e-02
+ response_fn_3:
+      Initial     MC (   25 HF samples):  1.9943203428582587e-06
+       Online     MC (   30 HF samples):  1.6157257567024782e-06
+       Online GenACV (sample profile):    5.0899410014458842e-09
+       Online GenACV ratio (1 - R^2):     3.1603419842726318e-03
+   Equivalent     MC (  100 HF samples):  4.8536234888035019e-07
+   Equivalent GenACV ratio:               1.0486888843330199e-02
+Sample moment statistics for each response function:
+                                  Mean                 Std Dev                Skewness                Kurtosis
+ response_fn_1  2.5387391516401712e-02  6.6009936611592657e-03  7.3591017219052890e-01 -2.1995930335579805e-01
+ response_fn_2  1.2895242442812138e-01  1.3689735105682494e-02  6.1900523949884334e-01 -6.7789379018867901e-01
+ response_fn_3  2.5387391516340271e-02  6.6009936613210338e-03  7.3591017248347690e-01 -2.1995930265368546e-01
+95% confidence intervals for each response function:
+                          LowerCI_Mean            UpperCI_Mean
+ response_fn_1  2.5247560193875460e-02  2.5527222838927964e-02
+ response_fn_2  1.2846317988475736e-01  1.2944166897148540e-01
+ response_fn_3  2.5247560193823401e-02  2.5527222838857142e-02
 Test Number 8 succeeded
 <<<<< Function evaluation summary (HF_INT): 12132 total (12132 new, 0 duplicate)
 <<<<< Online number of equivalent high fidelity evaluations: 1.0031640625000000e+02
@@ -242,7 +263,7 @@ Sample moment statistics for each response function:
  response_fn_2  1.2868937911175121e-01  1.2955599656628619e-01
  response_fn_3  2.5156460074023872e-02  2.5421731777714191e-02
 Test Number 9 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 9.9847656250000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
 <<<<< Variance for mean estimator:
@@ -268,7 +289,7 @@ Test Number 9 succeeded
    Equivalent     MC (  100 HF samples):  4.9934080021489206e-07
    Equivalent GenACV ratio:               1.0491268137773974e-02
 Test Number 10 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 1.0031640625000000e+02
 <<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
 <<<<< Variance for mean estimator:
@@ -323,55 +344,90 @@ Sample moment statistics for each response function:
  response_fn_2  1.2849690246668949e-01  1.2936351992122447e-01
  response_fn_3  2.5127476622091572e-02  2.5392748325781891e-02
 Test Number 12 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 9.9980468750000000e+01
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 9.9847656250000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
 <<<<< Variance for mean estimator:
  response_fn_1:
-  Pilot reference ( 25 share samples):   6.4337928227767921e-08
-  Projected MC    (    25 HF samples):   1.9943203425820006e-06
-  Projected ML BLUE  (sample profile):   5.1092137869059980e-09
-  Projected ML BLUE ratio   (1 - R^2):   2.5618822000738439e-03
- Equivalent MC    (   100 HF samples):   4.9867748359151407e-07
- Equivalent ML BLUE ratio:               1.0245527329826570e-02
+      Initial     MC (   25 HF samples):  1.9943203425819866e-06
+    Projected     MC (   30 HF samples):  1.6619336188183222e-06
+    Projected GenACV (sample profile):    5.2387182282125078e-09
+    Projected GenACV ratio (1 - R^2):     3.1646680277107727e-03
+   Equivalent     MC (  100 HF samples):  4.9934080014571869e-07
+   Equivalent GenACV ratio:               1.0491268141284938e-02
  response_fn_2:
-  Pilot reference ( 25 share samples):   2.6933875441481081e-07
-  Projected MC    (    25 HF samples):   8.3134285398364935e-06
-  Projected ML BLUE  (sample profile):   4.0988280699180626e-08
-  Projected ML BLUE ratio   (1 - R^2):   4.9303702440902644e-03
- Equivalent MC    (   100 HF samples):   2.0787631433855661e-06
- Equivalent ML BLUE ratio:               1.9717629124607863e-02
+      Initial     MC (   25 HF samples):  8.3134285398364647e-06
+    Projected     MC (   30 HF samples):  6.9278571165303875e-06
+    Projected GenACV (sample profile):    6.5010422505990503e-08
+    Projected GenACV ratio (1 - R^2):     9.4210836342268223e-03
+   Equivalent     MC (  100 HF samples):  2.0815282130962552e-06
+   Equivalent GenACV ratio:               3.1232064065702989e-02
  response_fn_3:
-  Pilot reference ( 25 share samples):   6.4337655280598599e-08
-  Projected MC    (    25 HF samples):   1.9943203428582561e-06
-  Projected ML BLUE  (sample profile):   5.1092136299269544e-09
-  Projected ML BLUE ratio   (1 - R^2):   2.5618821210059159e-03
- Equivalent MC    (   100 HF samples):   4.9867748366059151e-07
- Equivalent ML BLUE ratio:               1.0245527013616628e-02
+      Initial     MC (   25 HF samples):  1.9943203428582587e-06
+    Projected     MC (   30 HF samples):  1.6619336190485490e-06
+    Projected GenACV (sample profile):    5.2387182271850569e-09
+    Projected GenACV ratio (1 - R^2):     3.1646680266516985e-03
+   Equivalent     MC (  100 HF samples):  4.9934080021489206e-07
+   Equivalent GenACV ratio:               1.0491268137773974e-02
 Test Number 13 succeeded
-<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
-<<<<< Projected number of equivalent high fidelity evaluations: 9.9789062500000000e+01
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 1.0031640625000000e+02
 <<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
 <<<<< Variance for mean estimator:
  response_fn_1:
-  Projected MC    (     1 HF samples):   4.9858008564550012e-05
-  Projected ML BLUE  (sample profile):   3.6274111311868059e-09
-  Projected ML BLUE ratio   (1 - R^2):   7.2754833889734691e-05
- Equivalent MC    (   100 HF samples):   4.9963400111660546e-07
- Equivalent ML BLUE ratio:               7.2601366661998535e-03
+    Projected     MC (    4 HF samples):  1.2464502141137417e-05
+    Projected GenACV (sample profile):    4.5795803127253752e-09
+    Projected GenACV ratio (1 - R^2):     3.4605304167922786e-04
+   Equivalent     MC (  100 HF samples):  4.9700752278044910e-07
+   Equivalent GenACV ratio:               9.2143078380493345e-03
  response_fn_2:
-  Projected MC    (     1 HF samples):   2.0783571349591235e-04
-  Projected ML BLUE  (sample profile):   2.9753894936547726e-08
-  Projected ML BLUE ratio   (1 - R^2):   1.4316064566609202e-04
- Equivalent MC    (   100 HF samples):   2.0827504366614565e-06
- Equivalent ML BLUE ratio:               1.4285866617914008e-02
+    Projected     MC (    4 HF samples):  5.1958928373977906e-05
+    Projected GenACV (sample profile):    4.8876341486394389e-08
+    Projected GenACV ratio (1 - R^2):     8.8599328992832024e-04
+   Equivalent     MC (  100 HF samples):  2.0718018244987881e-06
+   Equivalent GenACV ratio:               2.3591224270795588e-02
  response_fn_3:
-  Projected MC    (     1 HF samples):   4.9858008571456407e-05
-  Projected ML BLUE  (sample profile):   3.6274111318389816e-09
-  Projected ML BLUE ratio   (1 - R^2):   7.2754833892737267e-05
- Equivalent MC    (   100 HF samples):   4.9963400118581535e-07
- Equivalent ML BLUE ratio:               7.2601366664994775e-03
+    Projected     MC (    4 HF samples):  1.2464502142864117e-05
+    Projected GenACV (sample profile):    4.5795803146244231e-09
+    Projected GenACV ratio (1 - R^2):     3.4605304177478966e-04
+   Equivalent     MC (  100 HF samples):  4.9700752284929933e-07
+   Equivalent GenACV ratio:               9.2143078405938442e-03
 Test Number 14 succeeded
+<<<<< Function evaluation summary (HF_INT): 11504 total (11504 new, 0 duplicate)
+<<<<< Online number of equivalent high fidelity evaluations: 9.9980468750000000e+01
+<<<<< Variance for mean estimator:
+ response_fn_1:
+  Pilot reference ( 25 share samples):   6.4337928227767921e-08
+     Online MC    (    25 HF samples):   1.9943203425820006e-06
+     Online ML BLUE  (sample profile):   4.5098115188671120e-09
+     Online ML BLUE ratio   (1 - R^2):   2.2613275423086559e-03
+ Equivalent MC    (   100 HF samples):   4.9867748359151407e-07
+ Equivalent ML BLUE ratio:               9.0435435070921957e-03
+ response_fn_2:
+  Pilot reference ( 25 share samples):   2.6933875441481081e-07
+     Online MC    (    25 HF samples):   8.3134285398364935e-06
+     Online ML BLUE  (sample profile):   3.4995488752669341e-08
+     Online ML BLUE ratio   (1 - R^2):   4.2095133896895955e-03
+ Equivalent MC    (   100 HF samples):   2.0787631433855661e-06
+ Equivalent ML BLUE ratio:               1.6834764876422683e-02
+ response_fn_3:
+  Pilot reference ( 25 share samples):   6.4337655280598599e-08
+     Online MC    (    25 HF samples):   1.9943203428582561e-06
+     Online ML BLUE  (sample profile):   4.5098114964284432e-09
+     Online ML BLUE ratio   (1 - R^2):   2.2613275307441279e-03
+ Equivalent MC    (   100 HF samples):   4.9867748366059151e-07
+ Equivalent ML BLUE ratio:               9.0435434608431182e-03
+Sample moment statistics for each response function:
+                                  Mean                 Std Dev                Skewness                Kurtosis
+ response_fn_1  2.5359153174942639e-02  6.6178247543725727e-03  7.5385441430331379e-01 -1.9424759374031364e-01
+ response_fn_2  1.2894259681933007e-01  1.3707106615276089e-02  6.2900195857821306e-01 -8.2041794071041707e-01
+ response_fn_3  2.5359153567645176e-02  6.6178226472663974e-03  7.5386046482918534e-01 -1.9425773718022521e-01
+95% confidence intervals for each response function:
+                          LowerCI_Mean            UpperCI_Mean
+ response_fn_1  2.5227531538275942e-02  2.5490774811609336e-02
+ response_fn_2  1.2857594476498774e-01  1.2930924887367240e-01
+ response_fn_3  2.5227531931305922e-02  2.5490775203984430e-02
+Test Number 15 succeeded
 <<<<< Function evaluation summary (HF_INT): 16269 total (16269 new, 0 duplicate)
 <<<<< Online number of equivalent high fidelity evaluations: 9.9789062500000000e+01
 <<<<< Variance for mean estimator:
@@ -403,8 +459,8 @@ Sample moment statistics for each response function:
  response_fn_1  2.5242062551511017e-02  2.5478151945480181e-02
  response_fn_2  1.2884483246978803e-01  1.2952099328543473e-01
  response_fn_3  2.5242062549327256e-02  2.5478151943317640e-02
-Test Number 15 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+Test Number 16 succeeded
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 9.9980468750000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
 <<<<< Variance for mean estimator:
@@ -429,8 +485,8 @@ Test Number 15 succeeded
   Projected ML BLUE ratio   (1 - R^2):   2.5618821210059159e-03
  Equivalent MC    (   100 HF samples):   4.9867748366059151e-07
  Equivalent ML BLUE ratio:               1.0245527013616628e-02
-Test Number 16 succeeded
-<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+Test Number 17 succeeded
+<<<<< Function evaluation summary (HF_INT): 125 total (125 new, 0 duplicate)
 <<<<< Projected number of equivalent high fidelity evaluations: 9.9789062500000000e+01
 <<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
 <<<<< Variance for mean estimator:
@@ -452,7 +508,7 @@ Test Number 16 succeeded
   Projected ML BLUE ratio   (1 - R^2):   7.2754833892737267e-05
  Equivalent MC    (   100 HF samples):   4.9963400118581535e-07
  Equivalent ML BLUE ratio:               7.2601366664994775e-03
-Test Number 17 succeeded
+Test Number 18 succeeded
 <<<<< Function evaluation summary (HF_INT): 16144 total (16144 new, 0 duplicate)
 <<<<< Online number of equivalent high fidelity evaluations: 9.9789062500000000e+01
 <<<<< Variance for mean estimator:
@@ -484,3 +540,52 @@ Sample moment statistics for each response function:
  response_fn_1  2.5235439286953366e-02  2.5471528680922530e-02
  response_fn_2  1.2869927324178557e-01  1.2937543405743226e-01
  response_fn_3  2.5235439285814679e-02  2.5471528679805063e-02
+Test Number 19 succeeded
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 9.9980468750000000e+01
+<<<<< Incurred cost in equivalent high fidelity evaluations: 3.3300781250000000e+01
+<<<<< Variance for mean estimator:
+ response_fn_1:
+  Pilot reference ( 25 share samples):   6.4337928227767921e-08
+  Projected MC    (    25 HF samples):   1.9943203425820006e-06
+  Projected ML BLUE  (sample profile):   5.1092137869059980e-09
+  Projected ML BLUE ratio   (1 - R^2):   2.5618822000738439e-03
+ Equivalent MC    (   100 HF samples):   4.9867748359151407e-07
+ Equivalent ML BLUE ratio:               1.0245527329826570e-02
+ response_fn_2:
+  Pilot reference ( 25 share samples):   2.6933875441481081e-07
+  Projected MC    (    25 HF samples):   8.3134285398364935e-06
+  Projected ML BLUE  (sample profile):   4.0988280699180626e-08
+  Projected ML BLUE ratio   (1 - R^2):   4.9303702440902644e-03
+ Equivalent MC    (   100 HF samples):   2.0787631433855661e-06
+ Equivalent ML BLUE ratio:               1.9717629124607863e-02
+ response_fn_3:
+  Pilot reference ( 25 share samples):   6.4337655280598599e-08
+  Projected MC    (    25 HF samples):   1.9943203428582561e-06
+  Projected ML BLUE  (sample profile):   5.1092136299269544e-09
+  Projected ML BLUE ratio   (1 - R^2):   2.5618821210059159e-03
+ Equivalent MC    (   100 HF samples):   4.9867748366059151e-07
+ Equivalent ML BLUE ratio:               1.0245527013616628e-02
+Test Number 20 succeeded
+<<<<< Function evaluation summary (HF_INT): 0 total (0 new, 0 duplicate)
+<<<<< Projected number of equivalent high fidelity evaluations: 9.9789062500000000e+01
+<<<<< Incurred cost in equivalent high fidelity evaluations: 0.0000000000000000e+00
+<<<<< Variance for mean estimator:
+ response_fn_1:
+  Projected MC    (     1 HF samples):   4.9858008564550012e-05
+  Projected ML BLUE  (sample profile):   3.6274111311868059e-09
+  Projected ML BLUE ratio   (1 - R^2):   7.2754833889734691e-05
+ Equivalent MC    (   100 HF samples):   4.9963400111660546e-07
+ Equivalent ML BLUE ratio:               7.2601366661998535e-03
+ response_fn_2:
+  Projected MC    (     1 HF samples):   2.0783571349591235e-04
+  Projected ML BLUE  (sample profile):   2.9753894936547726e-08
+  Projected ML BLUE ratio   (1 - R^2):   1.4316064566609202e-04
+ Equivalent MC    (   100 HF samples):   2.0827504366614565e-06
+ Equivalent ML BLUE ratio:               1.4285866617914008e-02
+ response_fn_3:
+  Projected MC    (     1 HF samples):   4.9858008571456407e-05
+  Projected ML BLUE  (sample profile):   3.6274111318389816e-09
+  Projected ML BLUE ratio   (1 - R^2):   7.2754833892737267e-05
+ Equivalent MC    (   100 HF samples):   4.9963400118581535e-07
+ Equivalent ML BLUE ratio:               7.2601366664994775e-03
