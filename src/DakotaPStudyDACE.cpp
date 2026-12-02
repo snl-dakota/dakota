@@ -139,7 +139,7 @@ void PStudyDACE::print_results(std::ostream& s, short results_state)
 
   if (vbdFlag)
     pStudyDACESensGlobal.print_sobol_indices(s,
-                                             iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                             iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                              ModelUtils::response_labels(*iteratedModel),
                                              vbdDropTol); // set in DakotaAnalyzer constructor
 
@@ -151,7 +151,7 @@ void PStudyDACE::print_results(std::ostream& s, short results_state)
     }
     else // ParamStudy includes active discrete vars
       pStudyDACESensGlobal.print_correlations(s,
-        iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+        iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
         ModelUtils::response_labels(*iteratedModel));
   }
 }

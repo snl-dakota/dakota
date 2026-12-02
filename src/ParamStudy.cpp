@@ -250,11 +250,11 @@ void ParamStudy::pre_run()
   Analyzer::pre_run();
 
   // Capture any changes in initialCVPoint resulting from the strategy layer's
-  // passing of best variable info between iterators.  If no such variable 
-  // passing has occurred, then this reassignment is merely repetitive of the 
-  // one in the ParamStudy constructor.  If there is a final_point 
+  // passing of best variable info between iterators.  If no such variable
+  // passing has occurred, then this reassignment is merely repetitive of the
+  // one in the ParamStudy constructor.  If there is a final_point
   // specification, then contStepVector and numSteps must be (re)computed.
-  const Variables& vars = iteratedModel->current_variables();
+  const Variables& vars = *iteratedModel->current_variables();
   const SharedVariablesData& svd = vars.shared_data();
   if (methodName == VECTOR_PARAMETER_STUDY ||
       methodName == CENTERED_PARAMETER_STUDY) {
@@ -427,7 +427,7 @@ void ParamStudy::archive_allocate_sets() const
     StringMultiArrayConstView drv_labels
                 = ModelUtils::discrete_real_variable_labels(*iteratedModel);
 
-    const StringArray& resp_labels 
+    const StringArray& resp_labels
                 = ModelUtils::response_labels(*iteratedModel);
 
     if( numContinuousVars ) {
@@ -490,12 +490,12 @@ void ParamStudy::post_run(std::ostream& s)
 {
   bool log_resp_flag = (!subIteratorFlag);
   if (methodName == MULTIDIM_PARAMETER_STUDY && log_resp_flag) {
-    pStudyDACESensGlobal.compute_correlations(allVariables, allResponses, 
+    pStudyDACESensGlobal.compute_correlations(allVariables, allResponses,
       ModelUtils::discrete_set_string_values(*iteratedModel)); // to map string variable
                                                    // values back to indices
     if(resultsDB.active()) {
       pStudyDACESensGlobal.archive_correlations(run_identifier(), resultsDB,
-                                        iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                        iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                         ModelUtils::response_labels(*iteratedModel));
     }
 
@@ -510,14 +510,14 @@ void ParamStudy::sample()
   // populate allVariables
   for (size_t i=0; i<numEvals; ++i) {
     if (numContinuousVars)
-      allVariables[i].continuous_variables(listCVPoints[i]);
+      allVariables[i]->continuous_variables(listCVPoints[i]);
     if (numDiscreteIntVars)
-      allVariables[i].discrete_int_variables(listDIVPoints[i]);
+      allVariables[i]->discrete_int_variables(listDIVPoints[i]);
     if (numDiscreteStringVars)
-      allVariables[i].discrete_string_variables(
+      allVariables[i]->discrete_string_variables(
 	listDSVPoints[boost::indices[i][idx_range(0, numDiscreteStringVars)]]);
     if (numDiscreteRealVars)
-      allVariables[i].discrete_real_variables(listDRVPoints[i]);
+      allVariables[i]->discrete_real_variables(listDRVPoints[i]);
   }
   // free up redundant memory
   listCVPoints.clear();
@@ -541,7 +541,7 @@ void ParamStudy::vector_loop()
   size_t i, j, dsi_cntr;
 
   for (i=0; i<=numSteps; ++i) {
-    Variables& vars = allVariables[i];
+    Variables& vars = *allVariables[i];
 
     // active continuous
     for (j=0; j<numContinuousVars; ++j)
@@ -587,14 +587,14 @@ void ParamStudy::centered_loop()
       "\n\n>>>>> Centered parameter study evaluation for center point\n" :
       ">>>>> Centered parameter study evaluation for center point\n";
   if (numContinuousVars)
-    allVariables[cntr].continuous_variables(initialCVPoint);
+    allVariables[cntr]->continuous_variables(initialCVPoint);
   if (numDiscreteIntVars)
-    allVariables[cntr].discrete_int_variables(initialDIVPoint);
+    allVariables[cntr]->discrete_int_variables(initialDIVPoint);
   if (numDiscreteStringVars)
-    allVariables[cntr].discrete_string_variables(
+    allVariables[cntr]->discrete_string_variables(
       initialDSVPoint[boost::indices[idx_range(0, numDiscreteStringVars)]]);
   if (numDiscreteRealVars)
-    allVariables[cntr].discrete_real_variables(initialDRVPoint);
+    allVariables[cntr]->discrete_real_variables(initialDRVPoint);
   ++cntr;
 
   // Evaluate +/- steps for each continuous variable
@@ -602,7 +602,7 @@ void ParamStudy::centered_loop()
     int i, num_steps_k = contStepsPerVariable[k];
     for (i=-num_steps_k; i<=num_steps_k; ++i)
       if (i) {
-	Variables& vars = allVariables[cntr];
+	Variables& vars = *allVariables[cntr];
 	reset(vars); c_step(k, i, vars);
 	if (outputLevel > SILENT_OUTPUT) centered_header(cv_str, k, i, cntr);
 	++cntr;
@@ -618,7 +618,7 @@ void ParamStudy::centered_loop()
       const IntSet& dsi_vals_k = dsi_values[dsi_cntr];
       for (i=-num_steps_k; i<=num_steps_k; ++i)
 	if (i) {
-	  Variables& vars = allVariables[cntr];
+	  Variables& vars = *allVariables[cntr];
 	  reset(vars); dsi_step(k, i, dsi_vals_k, vars);
 	  if (outputLevel > SILENT_OUTPUT) centered_header(div_str, k, i, cntr);
 	  ++cntr;
@@ -628,7 +628,7 @@ void ParamStudy::centered_loop()
     else {
       for (i=-num_steps_k; i<=num_steps_k; ++i)
 	if (i) {
-	  Variables& vars = allVariables[cntr];
+	  Variables& vars = *allVariables[cntr];
 	  reset(vars); dri_step(k, i, vars);
 	  if (outputLevel > SILENT_OUTPUT) centered_header(div_str, k, i, cntr);
 	  ++cntr;
@@ -643,7 +643,7 @@ void ParamStudy::centered_loop()
     const StringSet& dss_vals_k = dss_values[k];
     for (i=-num_steps_k; i<=num_steps_k; ++i)
       if (i) {
-	Variables& vars = allVariables[cntr];
+	Variables& vars = *allVariables[cntr];
 	reset(vars); dss_step(k, i, dss_vals_k, vars);
 	if (outputLevel > SILENT_OUTPUT) centered_header(dsv_str, k, i, cntr);
 	++cntr;
@@ -657,7 +657,7 @@ void ParamStudy::centered_loop()
     const RealSet& dsr_vals_k = dsr_values[k];
     for (i=-num_steps_k; i<=num_steps_k; ++i)
       if (i) {
-	Variables& vars = allVariables[cntr];
+	Variables& vars = *allVariables[cntr];
 	reset(vars); dsr_step(k, i, dsr_vals_k, vars);
 	if (outputLevel > SILENT_OUTPUT) centered_header(drv_str, k, i, cntr);
 	++cntr;
@@ -668,7 +668,7 @@ void ParamStudy::centered_loop()
 
 void ParamStudy::multidim_loop()
 {
-  // Perform a multidimensional parameter study based on the number of 
+  // Perform a multidimensional parameter study based on the number of
   // partitions specified for each variable.
 
   const BitArray&      di_set_bits = ModelUtils::discrete_int_sets(*iteratedModel);
@@ -686,7 +686,7 @@ void ParamStudy::multidim_loop()
   copy_data_partial(discRealVarPartitions, partition_limits, num_c_di_ds_vars);
 
   for (i=0; i<numEvals; ++i) {
-    Variables& vars = allVariables[i];
+    Variables& vars = *allVariables[i];
     p_cntr = 0;
     // active continuous
     for (j=0; j<numContinuousVars; ++j, ++p_cntr)
@@ -716,7 +716,7 @@ void ParamStudy::multidim_loop()
     points_file is valued-based (reals, integers, strings) so file
     input matches tabular data output.  Return false on success. */
 bool ParamStudy::
-load_distribute_points(const String& points_filename, 
+load_distribute_points(const String& points_filename,
 		       unsigned short tabular_format,
 		       bool active_only)
 {
@@ -727,19 +727,19 @@ load_distribute_points(const String& points_filename,
 
   // the easiest way to read is with a variables object
   // read all variables in spec order into a temporary Variables
-  Variables vars(iteratedModel->current_variables().copy());
+  auto vars = iteratedModel->current_variables()->copy();
 
   // then map the active data from that variables object into the
   // list*Points arrays and validate it
- 
+
   // TODO: validate the read values of inactive variables
 
   // Could read into these dynamically or into a temporary and then allocate
   numEvals = TabularIO::
-    read_data_tabular(points_filename, "List Parameter Study", 
+    read_data_tabular(points_filename, "List Parameter Study",
 		      listCVPoints, listDIVPoints, listDSVPoints, listDRVPoints,
-		      tabular_format, active_only, 
-		      iteratedModel->current_variables().copy());
+		      tabular_format, active_only,
+		      iteratedModel->current_variables()->copy());
   if (numEvals == 0) err = true;
 
 
@@ -753,8 +753,8 @@ load_distribute_points(const String& points_filename,
 
     for (size_t j=0; j<numContinuousVars; ++j)
       if (listCVPoints[i][j] < c_lb[j] || listCVPoints[i][j] > c_ub[j]) {
-	Cerr << "\nError: list value " << listCVPoints[i][j] 
-	     << " outside bounds for continuous variable " << j+1 << '.' 
+	Cerr << "\nError: list value " << listCVPoints[i][j]
+	     << " outside bounds for continuous variable " << j+1 << '.'
 	     << std::endl;
 	err = true;
       }
@@ -768,9 +768,9 @@ load_distribute_points(const String& points_filename,
     for (size_t j=0, dsi_cntr=0; j<numDiscreteIntVars; ++j)
       if (di_set_bits[j]) {
 	// set values
-	if (set_value_to_index(listDIVPoints[i][j], dsi_vals[dsi_cntr]) 
+	if (set_value_to_index(listDIVPoints[i][j], dsi_vals[dsi_cntr])
 	    == _NPOS) {
-	  Cerr << "\nError: list value " << listDIVPoints[i][j] 
+	  Cerr << "\nError: list value " << listDIVPoints[i][j]
 	       << " not admissble for discrete int set " << dsi_cntr+1 << '.'
 	       << std::endl;
 	  err = true;
@@ -780,8 +780,8 @@ load_distribute_points(const String& points_filename,
       else {
 	// range values: validate bounds
 	if (listDIVPoints[i][j] < di_lb[j] || listDIVPoints[i][j] > di_ub[j]) {
-	  Cerr << "\nError: list value " << listDIVPoints[i][j] 
-	       << " outside bounds for discrete int range variable " << j+1 
+	  Cerr << "\nError: list value " << listDIVPoints[i][j]
+	       << " outside bounds for discrete int range variable " << j+1
 	       << '.' << std::endl;
 	  err = true;
 	}
@@ -791,8 +791,8 @@ load_distribute_points(const String& points_filename,
     const StringSetArray& dss_vals = ModelUtils::discrete_set_string_values(*iteratedModel);
     for (size_t j=0; j<numDiscreteStringVars; ++j)
       if (set_value_to_index(listDSVPoints[i][j], dss_vals[j]) == _NPOS) {
-        Cerr << "\nError: list value " << listDSVPoints[i][j] 
-	     << " not admissible for discrete string set " << j+1 << '.' 
+        Cerr << "\nError: list value " << listDSVPoints[i][j]
+	     << " not admissible for discrete string set " << j+1 << '.'
 	     << std::endl;
         err = true;
       }
@@ -800,8 +800,8 @@ load_distribute_points(const String& points_filename,
     const RealSetArray& dsr_vals = ModelUtils::discrete_set_real_values(*iteratedModel);
     for (size_t j=0; j<numDiscreteRealVars; ++j)
       if (set_value_to_index(listDRVPoints[i][j], dsr_vals[j]) == _NPOS) {
-        Cerr << "\nError: list value " << listDRVPoints[i][j] 
-	     << " not admissible for discrete real set " << j+1 << '.' 
+        Cerr << "\nError: list value " << listDRVPoints[i][j]
+	     << " not admissible for discrete real set " << j+1 << '.'
 	     << std::endl;
         err = true;
       }
@@ -875,8 +875,8 @@ bool ParamStudy::distribute_list_of_points(const RealVector& list_of_pts)
           list_div_i[j]
             = set_index_to_value(div_combined[j], dsi_values[dsi_cntr]);
         } catch(std::out_of_range e) {
-          Cerr << e.what() << " for variable '" 
-            << ModelUtils::discrete_int_variable_labels(*iteratedModel)[j] << "' in method '" 
+          Cerr << e.what() << " for variable '"
+            << ModelUtils::discrete_int_variable_labels(*iteratedModel)[j] << "' in method '"
             << method_id() << "'\n";
           abort_handler(-1);
         }
@@ -897,8 +897,8 @@ bool ParamStudy::distribute_list_of_points(const RealVector& list_of_pts)
       try {
           list_dsv_i[j] = set_index_to_value(dsv_indices[j], dss_values[j]);
       } catch(std::out_of_range e) {
-          Cerr << e.what() << " for variable '" 
-            << ModelUtils::discrete_string_variable_labels(*iteratedModel)[j] << "' in method '" 
+          Cerr << e.what() << " for variable '"
+            << ModelUtils::discrete_string_variable_labels(*iteratedModel)[j] << "' in method '"
             << method_id() << "'\n";
           abort_handler(-1);
       }
@@ -916,8 +916,8 @@ bool ParamStudy::distribute_list_of_points(const RealVector& list_of_pts)
       try {
           list_drv_i[j] = set_index_to_value(drv_indices[j], dsr_values[j]);
       } catch (std::out_of_range e) {
-          Cerr << e.what() << " for variable '" 
-            << ModelUtils::discrete_real_variable_labels(*iteratedModel)[j] << "' in method '" 
+          Cerr << e.what() << " for variable '"
+            << ModelUtils::discrete_real_variable_labels(*iteratedModel)[j] << "' in method '"
             << method_id() << "'\n";
           abort_handler(-1);
       }

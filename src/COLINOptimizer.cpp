@@ -62,7 +62,7 @@ using std::runtime_error;
 //
 
 namespace Dakota {
- 
+
 //
 // - TypeManager registrations
 //
@@ -83,7 +83,7 @@ void init_colin_cache()
 
   colinCache = colin::CacheFactory().create("Local");
 
-  colin::CacheFactory().intersolver_cache() 
+  colin::CacheFactory().intersolver_cache()
     = colin::CacheFactory().evaluation_cache() = colinCache;
 }
 
@@ -108,7 +108,7 @@ int cast_from_realvector_to_vector(const Any& src, Any& dest)
   /// Cast from std::vector<double> to DAKOTA RealVector.
 
 int cast_from_vector_to_realvector(const Any& src, Any& dest)
-{ 
+{
   const vector<double>& tmp = src.expose<vector<double> >();
   RealVector& ans = dest.set<RealVector>();
   ans.resize(tmp.size());
@@ -134,7 +134,7 @@ int cast_from_intvector_to_vector(const Any& src, Any& dest)
   /// Cast from std::vector<int> to DAKOTA IntVector.
 
 int cast_from_vector_to_intvector(const Any& src, Any& dest)
-{ 
+{
   const vector<int>& tmp = src.expose<vector<int> >();
   IntVector& ans = dest.set<IntVector>();
   ans.resize(tmp.size());
@@ -147,22 +147,22 @@ int cast_from_vector_to_intvector(const Any& src, Any& dest)
   /// Cast from int to unsigned int.
 
 int cast_from_int_to_unsignedint(const Any& src, Any& dest)
-{ 
+{
   const int& tmp = src.expose<int>();
   unsigned int& ans = dest.set<unsigned int>();
   ans = (unsigned int)tmp;
-  return static_cast<int>(ans) == tmp 
+  return static_cast<int>(ans) == tmp
      ? 0 : utilib::Type_Manager::CastWarning::ValueOutOfRange;
 }
 
   /// Cast for unsigned in to int.
 
 int cast_from_unsignedint_to_int(const Any& src, Any& dest)
-{ 
+{
   const unsigned int& tmp = src.expose<unsigned int>();
   int& ans = dest.set<int>();
   ans = tmp;
-  return static_cast<unsigned int>(ans) == tmp 
+  return static_cast<unsigned int>(ans) == tmp
      ? 0 : utilib::Type_Manager::CastWarning::ValueOutOfRange;
 }
 
@@ -191,7 +191,7 @@ int cast_from_unsignedlonglong_to_int(const Any& src, Any& dest)
   /// Cast from char const* to std::string.
 
 int cast_from_charconst_to_string(const Any& src, Any& dest)
-{ 
+{
   char const* tmp = src.expose<char const*>();
   string& ans = dest.set<string>();
   ans = tmp;
@@ -203,31 +203,31 @@ int cast_from_charconst_to_string(const Any& src, Any& dest)
 bool register_dakota_cast(){
 
   TypeManager()->register_lexical_cast
-    ( typeid(RealVector), typeid(vector<double>), 
+    ( typeid(RealVector), typeid(vector<double>),
       &cast_from_realvector_to_vector);
   TypeManager()->register_lexical_cast
-    ( typeid(vector<double>), typeid(RealVector), 
+    ( typeid(vector<double>), typeid(RealVector),
       &cast_from_vector_to_realvector);
   TypeManager()->register_lexical_cast
-    ( typeid(IntVector), typeid(vector<int>), 
+    ( typeid(IntVector), typeid(vector<int>),
       &cast_from_intvector_to_vector);
   TypeManager()->register_lexical_cast
-    ( typeid(vector<int>), typeid(IntVector), 
+    ( typeid(vector<int>), typeid(IntVector),
       &cast_from_vector_to_intvector);
   TypeManager()->register_lexical_cast
-    ( typeid(int), typeid(unsigned int), 
+    ( typeid(int), typeid(unsigned int),
       &cast_from_int_to_unsignedint);
   TypeManager()->register_lexical_cast
     ( typeid(int), typeid(unsigned long long),
       &cast_from_int_to_unsignedlonglong);
   TypeManager()->register_lexical_cast
-    ( typeid(unsigned int), typeid(int), 
+    ( typeid(unsigned int), typeid(int),
       &cast_from_unsignedint_to_int);
   TypeManager()->register_lexical_cast
     ( typeid(unsigned long long), typeid(int),
       &cast_from_unsignedlonglong_to_int);
   TypeManager()->register_lexical_cast
-    ( typeid(char const*), typeid(string), 
+    ( typeid(char const*), typeid(string),
       &cast_from_charconst_to_string);
   return(true);
 }
@@ -362,7 +362,7 @@ void COLINOptimizer::core_run()
     const RealVector&  cv_init = ModelUtils::continuous_variables(*iteratedModel);
     const IntVector&  div_init = ModelUtils::discrete_int_variables(*iteratedModel);
     const RealVector& drv_init = ModelUtils::discrete_real_variables(*iteratedModel);
-    StringMultiArrayConstView dsv_init = 
+    StringMultiArrayConstView dsv_init =
 	    ModelUtils::discrete_string_variables(*iteratedModel);
     IntVector dv_init(numDiscreteIntVars
 		    + numDiscreteRealVars
@@ -469,7 +469,7 @@ void COLINOptimizer::core_run()
       utilib::PropertyDict_YamlPrinter printer;
       printer.print(Cout, colinSolver->results());
     }
- 
+
     // Getting the best and final points from the solver is done in
     // the override of post_run().
 
@@ -591,7 +591,7 @@ void COLINOptimizer::set_rng(int seed)
       colinSolver->property("seed") = (utilib::seed_t)seed;
       rng = prng;
     }
-    else 
+    else
       rng = 0;
   }
   catch(const runtime_error &exception) {
@@ -647,7 +647,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
 
     // Previous COBYLA, Pattern Search, and Solis-Wets parameters.
 
-    const Real& init_delta 
+    const Real& init_delta
       = colin_parameter<const Real>(probDescDB, method_store,
         "method.coliny.initial_delta");
     if (init_delta >= 0.0 && colinSolver->has_property("initial_step"))
@@ -717,7 +717,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
       colin_parameter<const String>(probDescDB, method_store,
         "method.initialization_type");
     if (colinSolver->has_property("population_unique")) {
-      if (pop_init_type == "simple_random") 
+      if (pop_init_type == "simple_random")
 	colinSolver->property("population_unique") = false;
       else if (pop_init_type == "unique_random")
 	colinSolver->property("population_unique") = true;
@@ -757,7 +757,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
 	colinSolver->property("keep_num") = 1;
     }
 
-    int new_solutions = 
+    int new_solutions =
       colin_parameter<int>(probDescDB, method_store,
         "method.coliny.new_solutions_generated");
     if (new_solutions >= 0 && colinSolver->has_property("num_trial_points")) {
@@ -792,7 +792,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
       }
     }
 
-    double mutation_rate  = 
+    double mutation_rate  =
       colin_parameter<const Real>(probDescDB, method_store,
         "method.mutation_rate");
     if (mutation_rate >= 0.0 && mutation_rate <= 1.0) {
@@ -804,7 +804,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
            << "\n         Using default value of 1.0.\n\n";
     }
 
-    const String& mutation_type = 
+    const String& mutation_type =
       colin_parameter<const String>(probDescDB, method_store,
         "method.mutation_type");
     if (colinSolver->has_property("realarray_mutation_type")) {
@@ -829,7 +829,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
       colinSolver->property("intarray_mutation_range") = mutation_range;
     }
 
-    const bool& mutation_adaptive = 
+    const bool& mutation_adaptive =
       colin_parameter<bool>(probDescDB, method_store,
         "method.mutation_adaptive");
     if (colinSolver->has_property("realarray_mutation_selfadaptation")) {
@@ -873,7 +873,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
       if (colinSolver->has_property("expansion_factor"))
 	colinSolver->property("expansion_factor") = 1.0/contraction_factor;
     }
-    else { // turn expansion "off" by using expansion_factor = 1.0 
+    else { // turn expansion "off" by using expansion_factor = 1.0
       if (colinSolver->has_property("expansion_factor"))
 	colinSolver->property("expansion_factor") = 1.0;
     }
@@ -993,7 +993,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
   switch (outputLevel) {
 
   case DEBUG_OUTPUT:
-      
+
     if (colinSolver->has_property("output_level"))
       colinSolver->property("output_level") = string("verbose");
     if (colinSolver->has_property("debug"))
@@ -1001,7 +1001,7 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
     break;
 
   case VERBOSE_OUTPUT:
-      
+
     if (colinSolver->has_property("output_level"))
       colinSolver->property("output_level") = string("summary");
     break;
@@ -1029,11 +1029,11 @@ void COLINOptimizer::set_solver_parameters(const IRStore* method_store)
     Optimizer. */
 void COLINOptimizer::post_run(std::ostream& s)
 {
-  // Retreive the COLIN points (local cache) in the right Application context.  
+  // Retreive the COLIN points (local cache) in the right Application context.
   PointSet ps = colinSolver->get_final_points();
 
   // Maps to hold the sorted list of variables and responses.
-  std::multimap<RealRealPair, Variables> variableSortMap;
+  std::multimap<RealRealPair, std::shared_ptr<Variables>> variableSortMap;
   std::multimap<RealRealPair, Response> responseSortMap;
 
   // COLIN Cache iterator for primary lookup mechanism
@@ -1043,7 +1043,7 @@ void COLINOptimizer::post_run(std::ostream& s)
   // Temporary data structures needed for sort.
   RealVector cdv;
   IntVector ddv;
-  Variables tmpVariableHolder = iteratedModel->current_variables().copy();
+  auto tmpVariableHolder = iteratedModel->current_variables()->copy();
   // BMA: Current convention across the code is that bestResponsesArray is
   // sized in the original problem space, even when reduction is active...
   Model& model_for_responses = localObjectiveRecast ?
@@ -1067,7 +1067,7 @@ void COLINOptimizer::post_run(std::ostream& s)
   for(i=0; cache_it != cache_end; ++i, ++cache_it) {
 
     // Extract the Colin response from the cache
-    colin::AppResponse colinResponse = 
+    colin::AppResponse colinResponse =
       cache_it->second.asResponse(colinProblem.second);
 
     // Get the mixed variables for the point from the cache.
@@ -1077,7 +1077,7 @@ void COLINOptimizer::post_run(std::ostream& s)
     // Cast the continuous variables from COLIN to DAKOTA.
 
     TypeManager()->lexical_cast(miv.Real(), cdv);
-    tmpVariableHolder.continuous_variables(cdv);
+    tmpVariableHolder->continuous_variables(cdv);
 
     // Cast the discrete variables from COLIN to a temporary vector.
 
@@ -1089,11 +1089,11 @@ void COLINOptimizer::post_run(std::ostream& s)
     for (j=0, dsi_cntr=0; j<numDiscreteIntVars; ++j) {
       if (di_set_bits[j]) { // this active discrete int var is a set type
 	int dakota_value = set_index_to_value(ddv[j], dsiv_values[dsi_cntr]);
-	tmpVariableHolder.discrete_int_variable(dakota_value, j);
+	tmpVariableHolder->discrete_int_variable(dakota_value, j);
 	++dsi_cntr;
       }
       else                  // this active discrete int var is a range type
-	tmpVariableHolder.discrete_int_variable(ddv[j], j);
+	tmpVariableHolder->discrete_int_variable(ddv[j], j);
     }
 
     // Do the same for the active discrete real vars, which are all set types
@@ -1101,7 +1101,7 @@ void COLINOptimizer::post_run(std::ostream& s)
     for (j=0; j<numDiscreteRealVars; ++j) {
       Real dakota_value
 	= set_index_to_value(ddv[j+numDiscreteIntVars], dsrv_values[j]);
-      tmpVariableHolder.discrete_real_variable(dakota_value, j);
+      tmpVariableHolder->discrete_real_variable(dakota_value, j);
     }
 
     // And again for the active discrete string vars, which are all set types
@@ -1110,7 +1110,7 @@ void COLINOptimizer::post_run(std::ostream& s)
       String dakota_value
 	= set_index_to_value(ddv[j+numDiscreteIntVars+numDiscreteRealVars],
 	    dssv_values[j]);
-      tmpVariableHolder.discrete_string_variable(dakota_value, j);
+      tmpVariableHolder->discrete_string_variable(dakota_value, j);
     }
 
     // BMA: cautiously optimistic implementation, assuming we can
@@ -1120,7 +1120,7 @@ void COLINOptimizer::post_run(std::ostream& s)
     // point.  Fn and constraint status: true if okay (needed/present
     // or unneeded).  Using two bools in case we need to later rely on
     // Dakota for one, but not the other.
-    std::pair<bool, bool> cache_status = 
+    std::pair<bool, bool> cache_status =
       colin_cache_lookup(colinResponse, tmpResponseHolder);
 
     bool cache_success = (cache_status.first && cache_status.second);
@@ -1143,7 +1143,7 @@ void COLINOptimizer::post_run(std::ostream& s)
 
     // Use the objective "reduction" even in the single objective case
     // as it will get the sense (min/max) correct
-    double obj_fn_metric = 
+    double obj_fn_metric =
       objective(fn_vals, numObjectiveFns,
 		iteratedModel->primary_response_fn_sense(),
 		iteratedModel->primary_response_fn_weights());
@@ -1153,21 +1153,20 @@ void COLINOptimizer::post_run(std::ostream& s)
     if (variableSortMap.size() < numFinalSolutions) {
       // If there's still room in the map, insert the point.
 
-      variableSortMap.insert(std::make_pair(metrics, tmpVariableHolder.copy()));
+      variableSortMap.insert(std::make_pair(metrics, tmpVariableHolder->copy()));
       responseSortMap.insert(std::make_pair(metrics, tmpResponseHolder.copy()));
     }
     else {
       // Otherwise, boot out the worst point first and then insert
       // the new point.
 
-      std::multimap<RealRealPair, Variables>::iterator var_worst_it = 
-	--variableSortMap.end();
-      std::multimap<RealRealPair, Response>::iterator resp_worst_it = 
+      auto var_worst_it = --variableSortMap.end();
+      std::multimap<RealRealPair, Response>::iterator resp_worst_it =
 	--responseSortMap.end();
 
       if(metrics < var_worst_it->first) {
 	variableSortMap.erase(var_worst_it);
-	variableSortMap.insert(std::make_pair(metrics, tmpVariableHolder.copy()));
+	variableSortMap.insert(std::make_pair(metrics, tmpVariableHolder->copy()));
       }
       if(metrics < resp_worst_it->first) {
 	responseSortMap.erase(resp_worst_it);
@@ -1187,15 +1186,12 @@ void COLINOptimizer::post_run(std::ostream& s)
   // Iterate through the map and populate bestVariablesArray and
   // bestResponseArray with sorted points and corresponding responses.
 
-  std::multimap<RealRealPair, Variables>::const_iterator var_best_it = 
-    variableSortMap.begin(); 
-  const std::multimap<RealRealPair, Variables>::const_iterator var_best_end = 
-    variableSortMap.end(); 
-  std::multimap<RealRealPair, Response>::const_iterator resp_best_it = 
-    responseSortMap.begin(); 
+  auto var_best_it = variableSortMap.cbegin();
+  auto var_best_end = variableSortMap.cend();
+  auto resp_best_it = responseSortMap.cbegin();
   ResponseArray::size_type index = 0;
   for( ; var_best_it != var_best_end; ++var_best_it, ++resp_best_it, ++index) {
-    bestVariablesArray[index] = var_best_it->second.copy();
+    bestVariablesArray[index] = var_best_it->second->copy();
     if (localObjectiveRecast)  // local_recast_retrieve used for objective...
       for (size_t i=numUserPrimaryFns;
 	   i<(numUserPrimaryFns + numNonlinearConstraints); ++i)
@@ -1235,7 +1231,7 @@ colin_cache_lookup(const colin::AppResponse& colinResponse,
 {
   bool fns_status = colinResponse.is_computed(mf_info);
   if (fns_status) {
-    RealVector fn_vals(numObjectiveFns);    
+    RealVector fn_vals(numObjectiveFns);
     colinResponse.get(mf_info, fn_vals);
     for (size_t i = 0; i < numObjectiveFns; ++i)
       tmpResponseHolder.function_value(fn_vals[i], i);

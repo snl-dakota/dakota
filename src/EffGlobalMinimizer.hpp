@@ -95,7 +95,7 @@ private:
   //
 
   /// shared ctor code for initializing Models and Minimizers for solving an
-  /// approximate sub-problem 
+  /// approximate sub-problem
   void initialize_sub_problem(const String& approx_type, int samples, int seed,
     bool use_derivs, const String& sample_reuse,
     const String& import_build_points_file = String(),
@@ -166,7 +166,7 @@ private:
   // delete a particular liar response
   //void pop_liar_response(int liar_id);
   /// evaluate and append a liar response
-  void append_liar(const Variables& vars_star, int liar_id, bool rebuild);
+  void append_liar(std::shared_ptr<Variables> vars_star, int liar_id, bool rebuild);
 
   /// manage special value when iterator has advanced to end
   int extract_id(IntVarsMCIter it, const IntVariablesMap& map);

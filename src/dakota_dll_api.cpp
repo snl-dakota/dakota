@@ -123,17 +123,17 @@ public:
     // defaults?)
     numVars = 0;
     for (const auto& v : vlist)
-      numVars += v.all_continuous_variable_labels().size() +
-      v.all_discrete_int_variable_labels().size() +
-      v.all_discrete_real_variable_labels().size();
+      numVars += v->all_continuous_variable_labels().size() +
+      v->all_discrete_int_variable_labels().size() +
+      v->all_discrete_real_variable_labels().size();
     // if appropriate, populate name array
     if (numVars > 0) {
       varNames = new char* [numVars];
       size_t j, idx = 0;
       for (const auto& v : vlist) {
-        auto acv_labels = v.all_continuous_variable_labels();
-        auto adiv_labels = v.all_discrete_int_variable_labels();
-        auto adrv_labels = v.all_discrete_real_variable_labels();
+        auto acv_labels = v->all_continuous_variable_labels();
+        auto adiv_labels = v->all_discrete_int_variable_labels();
+        auto adrv_labels = v->all_discrete_real_variable_labels();
         for (j=0; j<acv_labels.size(); ++j, ++idx)
           varNames[idx] = strdup(acv_labels[j].c_str());
 	      for (j=0; j<adiv_labels.size(); ++j, ++idx)

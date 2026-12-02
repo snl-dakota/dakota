@@ -361,7 +361,7 @@ class JEGAOptimizer::Evaluator :
          * \param group The group of Design class objects to be evaluated.
          * \return true if all evaluations completed and false otherwise.
          */
-        
+
         bool
         Evaluate(
             DesignGroup& group
@@ -380,7 +380,7 @@ class JEGAOptimizer::Evaluator :
          *         otherwise.  Never actually returns here.  Issues a fatal
          *         error.  Otherwise, it would always return false.
          */
-        
+
         bool
         Evaluate(
             Design& des
@@ -390,7 +390,7 @@ class JEGAOptimizer::Evaluator :
 
             JEGALOG_II_F(this->GetLogger(), this,
                 text_entry(lfatal(),
-                    this->GetName() + 
+                    this->GetName() +
                     ": You cannot use Evaluate(Design&) with this "
                     "evaluator...ever.")
                 )
@@ -401,7 +401,7 @@ class JEGAOptimizer::Evaluator :
         /**
          * \return See Name().
          */
-        
+
         std::string
         GetName(
             ) const override
@@ -414,7 +414,7 @@ class JEGAOptimizer::Evaluator :
         /**
          * \return See Description().
          */
-        
+
         std::string
         GetDescription(
             ) const override
@@ -430,7 +430,7 @@ class JEGAOptimizer::Evaluator :
          * \param algorithm The GA for which the clone is being created.
          * \return A clone of this operator.
          */
-        
+
         GeneticAlgorithmOperator*
         Clone(
             GeneticAlgorithm& algorithm
@@ -556,7 +556,7 @@ class JEGAOptimizer::EvaluatorCreator :
          * \param alg The GA for which the evaluator is to be created.
          * \return A pointer to a newly created Evaluator.
          */
-        
+
         GeneticAlgorithmEvaluator*
         CreateEvaluator(
             GeneticAlgorithm& alg
@@ -853,7 +853,7 @@ JEGAOptimizer::core_run(
     // and variables.  If this is MOGA, the array will then contain
     // the Pareto set.  If it is SOGA, it will contain all the
     // solutions with the same best "fitness".
-      
+
     // populate the sorted map of best solutions (fairly lightweight
     // map) key is pair<constraintViolation, fitness>, where fitness
     // is either utopia distance (MOGA) or objective value (SOGA)
@@ -869,17 +869,17 @@ JEGAOptimizer::core_run(
     // load the map into the DAKOTA vectors
     resize_best_resp_array(designSortMap.size());
     resize_best_vars_array(designSortMap.size());
-    
-    std::multimap<RealRealPair, Design*>::const_iterator best_it = 
-        designSortMap.begin(); 
-    const std::multimap<RealRealPair, Design*>::const_iterator best_end = 
-        designSortMap.end(); 
+
+    std::multimap<RealRealPair, Design*>::const_iterator best_it =
+        designSortMap.begin();
+    const std::multimap<RealRealPair, Design*>::const_iterator best_end =
+        designSortMap.end();
     ResponseArray::size_type index = 0;
     for( ; best_it != best_end; ++best_it, ++index)
     {
         this->LoadDakotaResponses(
         *(best_it->second),
-            this->bestVariablesArray[index],
+            *this->bestVariablesArray[index],
             this->bestResponseArray[index]
             );
     }
@@ -965,7 +965,7 @@ JEGAOptimizer::LoadDakotaResponses(
 
     // Finally, set the discrete string vars. These are mapped to discrete
     // integers in JEGA, so they must be unmapped. Here, they also are set in
-    // vars using the single value setter to avoid creating a 
+    // vars using the single value setter to avoid creating a
     // StringMultiArrayConstView
 
 //PDH: JEGA variables to Dakota variables.
@@ -1105,7 +1105,7 @@ JEGAOptimizer::LoadTheParameterDatabase(
         "method.convergence_tolerance");
     this->_theParamDB->AddDoubleParam(
         "method.convergence_tolerance",
-	(conv_tol < 0) ? 1.0e-4 : conv_tol 
+	(conv_tol < 0) ? 1.0e-4 : conv_tol
         );
     this->_theParamDB->AddDoubleParam(
         "method.jega.shrinkage_percentage",
@@ -1192,7 +1192,7 @@ JEGAOptimizer::LoadTheParameterDatabase(
     this->_theParamDB->AddBooleanParam("method.jega.cache_niched_designs", true);
 
     // now get all the strings.
-    
+
     // Dakota does not expose the ability to specify the weighted sum
     // only fitness assessor b/c it is only for use with the favor
     // feasible selector.  Likewise, the favor feasible selector can
@@ -1212,7 +1212,7 @@ JEGAOptimizer::LoadTheParameterDatabase(
     else if (this->methodName == MOGA)
       this->_theParamDB->AddStringParam(
 	  "method.replacement_type", "below_limit");
-    
+
     const string& fitness = jega_parameter<const String>(probDescDB, method_store,
         "method.fitness_type");
     if(selector == "favor_feasible")
@@ -1258,7 +1258,7 @@ JEGAOptimizer::LoadTheParameterDatabase(
     else
       this->_theParamDB->AddStringParam(
 	  "method.mutation_type", "replace_uniform");
- 
+
    this->_theParamDB->AddIntegralParam(
         "method.output",
         jega_parameter<short>(probDescDB, method_store,
@@ -1278,8 +1278,8 @@ JEGAOptimizer::LoadTheParameterDatabase(
     // Dakota does not currently expose the input that allows one to specify
     // the location of any data files written by JEGA.  Use the default but
     // specify it explicitly here to prevent any problems.
-    this->_theParamDB->AddStringParam( 
-        "method.jega.data_directory", "./" 
+    this->_theParamDB->AddStringParam(
+        "method.jega.data_directory", "./"
         );
 
     // Dakota does not currently expose the final data file name pattern
@@ -1359,7 +1359,7 @@ JEGAOptimizer::LoadTheParameterDatabase(
         "method.jega.distance_vector",
         distance_vector
         );
- 
+
     // when recasting is active, the weights may be transformed; get off Model
     dak_rv = &iteratedModel->primary_response_fn_weights();
     JEGA::DoubleVector mow_vector(
@@ -1474,7 +1474,7 @@ JEGAOptimizer::LoadTheDesignVariables(
 
     const RealVector& clbs = ModelUtils::continuous_lower_bounds(m);
     const RealVector& cubs = ModelUtils::continuous_upper_bounds(m);
-    StringMultiArrayConstView clabels = m.current_variables().continuous_variable_labels();
+    StringMultiArrayConstView clabels = m.current_variables()->continuous_variable_labels();
     for(i=0; i<this->numContinuousVars; ++i)
       pConfig.AddContinuumRealVariable(clabels[i], clbs[i], cubs[i], 6);
 
@@ -1483,7 +1483,7 @@ JEGAOptimizer::LoadTheDesignVariables(
     // discrete_variable_labels.
     const IntVector& dilbs = ModelUtils::discrete_int_lower_bounds(m);
     const IntVector& diubs = ModelUtils::discrete_int_upper_bounds(m);
-    StringMultiArrayConstView dilabels = m.current_variables().discrete_int_variable_labels();
+    StringMultiArrayConstView dilabels = m.current_variables()->discrete_int_variable_labels();
     const BitArray& di_set_bits = ModelUtils::discrete_int_sets(m);
     const IntSetArray& dsiv = ModelUtils::discrete_set_int_values(m);
     for(i=0, dsi_cntr=0; i<this->numDiscreteIntVars; ++i)
@@ -1500,7 +1500,7 @@ JEGAOptimizer::LoadTheDesignVariables(
 
     // Next, load in the "discrete set of real" variables.
     const RealSetArray& dsrv = ModelUtils::discrete_set_real_values(m);
-    StringMultiArrayConstView drlabels = m.current_variables().discrete_real_variable_labels();
+    StringMultiArrayConstView drlabels = m.current_variables()->discrete_real_variable_labels();
     for(i=0; i<this->numDiscreteRealVars; ++i)
     {
       const RealSet& dak_set = dsrv[i];
@@ -1512,7 +1512,7 @@ JEGAOptimizer::LoadTheDesignVariables(
 
     // Finally, load in the "discrete set of string" variables. These must
     // be mapped to discrete integer variables.
-    StringMultiArrayConstView dslabels = m.current_variables().discrete_string_variable_labels();
+    StringMultiArrayConstView dslabels = m.current_variables()->discrete_string_variable_labels();
     const StringSetArray& dssv_values = ModelUtils::discrete_set_string_values(m);
     for (i=0; i<this->numDiscreteStringVars; ++i) {
       const size_t &num_elements = dssv_values[i].size(); //assume > 0
@@ -1520,13 +1520,13 @@ JEGAOptimizer::LoadTheDesignVariables(
       for (j=0; j<num_elements; ++j)
 	element_index[j] = j;
       pConfig.AddDiscreteIntegerVariable(dslabels[i],
-	            JEGA::IntVector(element_index.begin(), 
+	            JEGA::IntVector(element_index.begin(),
 		      element_index.end()) );
     }
 
     // Now make sure that an info was created for each variable.
     EDDY_ASSERT(pConfig.GetDesignTarget().GetNDV() == (this->numContinuousVars +
-		this->numDiscreteIntVars + this->numDiscreteRealVars + 
+		this->numDiscreteIntVars + this->numDiscreteRealVars +
 		this->numDiscreteStringVars));
 }
 
@@ -1750,7 +1750,7 @@ JEGAOptimizer::GetBestMOSolutions(
         double utopiaDistance = 0.0;
         if(constraintViolation > 0.0)
             utopiaDistance = DBL_MAX;
-        else 
+        else
         {
             // compute the sum-of-squares between the current point
             // and the utopia point; if the feasible set is empty,
@@ -1766,11 +1766,11 @@ JEGAOptimizer::GetBestMOSolutions(
 
         if(designSortMap.size() < this->numFinalSolutions)
             designSortMap.insert(std::make_pair(metrics, *design_it));
-        else 
+        else
         {
             // if this Design is better than the worst, remove worst
             // and insert this one
-            std::multimap<RealRealPair, Design*>::iterator worst_it = 
+            std::multimap<RealRealPair, Design*>::iterator worst_it =
                 --designSortMap.end();
 
             if(metrics < worst_it->first)
@@ -1806,15 +1806,15 @@ JEGAOptimizer::GetBestSOSolutions(
     // in order to order the points, need the weights; get them from
     // the GA to ensure solver/final results consistency
     JEGA::DoubleVector weights;
-    try 
+    try
     {
-        const JEGA::Algorithms::SOGA& 
+        const JEGA::Algorithms::SOGA&
 	    the_ga = dynamic_cast<const JEGA::Algorithms::SOGA&>(theGA);
 	weights = the_ga.GetWeights();
     }
-    catch(const std::bad_cast& bc_except) 
+    catch(const std::bad_cast& bc_except)
     {
-      Cerr << "\nError: could not cast GeneticAlgorithm to SOGA; exception:\n" 
+      Cerr << "\nError: could not cast GeneticAlgorithm to SOGA; exception:\n"
 	   << bc_except.what() << std::endl;
       abort_handler(-1);
     }
@@ -1836,7 +1836,7 @@ JEGAOptimizer::GetBestSOSolutions(
         // Multi-objective sum for this Design over objective functions.
         // In the single objective case we can store
         // objective even if there's a constraint violation.
-        double objectiveFunction = 
+        double objectiveFunction =
             SingleObjectiveStatistician::ComputeWeightedSum(
                 **design_it, weights
                 );
@@ -1846,7 +1846,7 @@ JEGAOptimizer::GetBestSOSolutions(
 
         if(designSortMap.size() < this->numFinalSolutions)
             designSortMap.insert(std::make_pair(metrics, *design_it));
-        else 
+        else
         {
             // if this Design is better than the worst, remove worst
             // and insert this one
@@ -1879,9 +1879,9 @@ JEGAOptimizer::ToDoubleMatrix(
         it!=variables.end(); ++it, ++i)
     {
         // Store the continuous and discrete variables arrays for use below.
-        const RealVector& cvs  = (*it).continuous_variables();
-        const IntVector&  divs = (*it).discrete_int_variables();
-        const RealVector& drvs = (*it).discrete_real_variables();
+        const RealVector& cvs  = (*it)->continuous_variables();
+        const IntVector&  divs = (*it)->discrete_int_variables();
+        const RealVector& drvs = (*it)->discrete_real_variables();
 
         // Prepare the row we are working with to hold all variable values.
         ret[i].reserve(cvs.length() + divs.length() + drvs.length());
@@ -2097,9 +2097,9 @@ JEGAOptimizer::~JEGAOptimizer(
     delete this->_theEvalCreator;
     delete this->_theParamDB;
     this->numInstances--;
-    if(this->numInstances == 0) // Force JEGA's global log file to close. See the comment on numInstances. 
+    if(this->numInstances == 0) // Force JEGA's global log file to close. See the comment on numInstances.
       JEGA::Logging::Logger::Global().Gate().get_log().get_first_log().close_stream();
-    
+
 }
 
 
@@ -2132,7 +2132,7 @@ JEGAOptimizer::Evaluator::SeparateVariables(
       StringMultiArray::extent_gen extents;
       intoDiscString.resize(extents[num_dsv]);
     }
-    
+
     // Because we cannot easily distinguish real from integral variables
     // (true of both continuum and discrete), we will rely on the fact that
     // the infos are stored in the order in which we added them which is the
@@ -2313,15 +2313,15 @@ JEGAOptimizer::Evaluator::Evaluate(
 	// Strings set by calling single value setter for each
 	for (size_t i=0; i<discStringVars.num_elements(); ++i)
 	  ModelUtils::discrete_string_variable(this->_model, discStringVars[i],i);
-	// Could use discrete_string_varables to avoid overhead of repeated 
+	// Could use discrete_string_varables to avoid overhead of repeated
 	// function calls, but it takes a StringMultiArrayConstView, which
 	// must be created from discStringVars. Maybe there's a simpler way,
 	// but...
 	// const size_t &dsv_len = discStringVars.num_elements();
-	// StringMultiArrayConstView dsv_view = discStringVars[ 
+	// StringMultiArrayConstView dsv_view = discStringVars[
 	//   boost::indices[idx_range(0,dsv_len)]];
         // ModelUtils::discrete_string_variables(this->_model, dsv_view);
-	
+
         // now request the evaluation in synchronous or asyncronous mode.
         if(this->_model.asynch_flag())
         {

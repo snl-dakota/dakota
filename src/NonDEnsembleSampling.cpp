@@ -23,8 +23,8 @@ static const char rcsId[]="@(#) $Id: NonDEnsembleSampling.cpp 7035 2010-10-22 21
 
 namespace Dakota {
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDEnsembleSampling::
 NonDEnsembleSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -403,7 +403,7 @@ accumulate_online_cost(const IntResponseMap& resp_map, RealVector& accum_cost,
     start = end;
     cntr += cost_mdi.second; // offset by size of metadata for model, even if
                              // for the next resolution within the same model
-  } 
+  }
 }
 
 
@@ -561,7 +561,7 @@ print_multimodel_summary(std::ostream& s, const String& summary_type,
 void NonDEnsembleSampling::
 export_all_samples(const Model& model, const String& tabular_filename)
 {
-  Variables vars(model.current_variables().copy());
+  auto vars = model.current_variables()->copy();
 
   String context_message("NonDEnsembleSampling::export_all_samples");
   StringArray no_resp_labels;
@@ -572,13 +572,13 @@ export_all_samples(const Model& model, const String& tabular_filename)
   //write_precision = 16; // override
   std::ofstream tabular_stream;
   TabularIO::open_file(tabular_stream, tabular_filename, context_message);
-  TabularIO::write_header_tabular(tabular_stream, vars, no_resp_labels,
+  TabularIO::write_header_tabular(tabular_stream, *vars, no_resp_labels,
 				  cntr_label, interf_label,exportSamplesFormat);
   const String& iface_id = model.interface_id();
   size_t i, num_samp = allSamples.numCols();
   for (i=0; i<num_samp; ++i) {
     sample_to_variables(allSamples[i], vars); // NonDSampling version
-    TabularIO::write_data_tabular(tabular_stream, vars, iface_id, i+1,
+    TabularIO::write_data_tabular(tabular_stream, *vars, iface_id, i+1,
 				  exportSamplesFormat);
   }
 

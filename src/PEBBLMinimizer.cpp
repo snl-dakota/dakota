@@ -14,7 +14,7 @@
 #include "LibraryRuntimeSupport.hpp"
 #include <stdexcept>
 
-namespace Dakota 
+namespace Dakota
 {
 
 PebbldMinimizer::PebbldMinimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
@@ -23,7 +23,7 @@ PebbldMinimizer::PebbldMinimizer(ProblemDescDB& problem_db, ParallelLibrary& par
   // While this copy will be replaced in best update, initialize here
   // since relied on in Minimizer::initialize_run when a sub-iterator
   bestVariablesArray.push_back(
-    iteratedModel->current_variables().copy());
+    iteratedModel->current_variables()->copy());
 
   // Instantiate the approximate sub-problem minimizer
   const String& subprob_method_ptr
@@ -105,7 +105,7 @@ PebbldMinimizer::PebbldMinimizer(const IRStore& method_store, std::shared_ptr<Mo
   // Branching operates on a relaxed (continuous) discrete domain.  The
   // ProblemDescDB path infers it from the method; in DI the variables are
   // built first, so the domain must be requested on the variables spec.
-  short view = iteratedModel->current_variables().view().first;
+  short view = iteratedModel->current_variables()->view().first;
   if (view != RELAXED_ALL && (view < RELAXED_DESIGN || view > RELAXED_STATE))
     throw std::runtime_error(
       "branch_and_bound requires variables with a relaxed domain; specify "
@@ -114,7 +114,7 @@ PebbldMinimizer::PebbldMinimizer(const IRStore& method_store, std::shared_ptr<Mo
   // While this copy will be replaced in best update, initialize here
   // since relied on in Minimizer::initialize_run when a sub-iterator
   bestVariablesArray.push_back(
-    iteratedModel->current_variables().copy());
+    iteratedModel->current_variables()->copy());
 
   if (method) { // method_pointer
     detail::validate_services("PebbldMinimizer", study_services(),
@@ -133,11 +133,11 @@ PebbldMinimizer::PebbldMinimizer(const IRStore& method_store, std::shared_ptr<Mo
 }
 
 PebbldMinimizer::PebbldMinimizer(std::shared_ptr<Model> model)
-	: Minimizer(BRANCH_AND_BOUND, model, std::shared_ptr<TraitsBase>(new PebbldTraits())) 
+	: Minimizer(BRANCH_AND_BOUND, model, std::shared_ptr<TraitsBase>(new PebbldTraits()))
 {//branchAndBound(model)
 };
 
-PebbldMinimizer::PebbldMinimizer(std::shared_ptr<Model> model, int random_seed, size_t max_iter, size_t max_eval) 
+PebbldMinimizer::PebbldMinimizer(std::shared_ptr<Model> model, int random_seed, size_t max_iter, size_t max_eval)
        : Minimizer(BRANCH_AND_BOUND, model, std::shared_ptr<TraitsBase>(new PebbldTraits()))
 {//branchAndBound(model,random_seed, max_iter, max_eval)
 };
@@ -150,12 +150,12 @@ void PebbldMinimizer::core_run()
 	branchAndBound->search();
 
 	pebbl::arraySolution<double>* newSolution = dynamic_cast<pebbl::arraySolution<double>*>(branchAndBound->getSolution());
-	  
+
 	RealVector variables(numContinuousVars);
 	RealVector best_fns(1);
 	for (size_t i=0; i<numContinuousVars; i++)
 	  variables[i] = newSolution->array[i];
-	bestVariablesArray.front().continuous_variables(variables);
+	bestVariablesArray.front()->continuous_variables(variables);
 	best_fns[0] = newSolution->value;
 	bestResponseArray.front().function_values(best_fns);
 }
@@ -168,8 +168,8 @@ void PebbldMinimizer::print_results(std::ostream& s, short results_state)
   if (num_best != bestResponseArray.size()) {
     Cerr << "\nError: mismatch in lengths of bestVariables and bestResponses."
          << std::endl;
-    abort_handler(-1); 
-  } 
+    abort_handler(-1);
+  }
 
   const String& interface_id = iteratedModel->interface_id();
   activeSet.request_values(1);
@@ -181,7 +181,7 @@ void PebbldMinimizer::print_results(std::ostream& s, short results_state)
     // output best variables
     s << "<<<<< Best parameters          ";
     if (num_best > 1) s << "(set " << i+1 << ") ";
-    s << "=\n" << bestVariablesArray[i];
+    s << "=\n" << *bestVariablesArray[i];
     // output best response
     const RealVector& best_fns = bestResponseArray[i].function_values();
     if (optimizationFlag) {
@@ -190,7 +190,7 @@ void PebbldMinimizer::print_results(std::ostream& s, short results_state)
       if (num_best > 1) s << "(set " << i+1 << ") "; s << "=\n";
       write_data_partial(s, (size_t)0, numUserPrimaryFns, best_fns);
     }
-    else 
+    else
       print_residuals(numUserPrimaryFns, best_fns,
                               RealVector(),
                               num_best, i,

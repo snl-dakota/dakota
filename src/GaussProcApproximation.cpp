@@ -52,10 +52,10 @@ Real getdist(const RealVector& x1, const RealVector& x2)
 {
   int j,d;
   d = x1.length();
-  if (d!=x2.length()) 
-    Cerr << "Size mismatch in getdist in GaussProcApproximation\n"; 
-  if (d==0) 
-    Cerr << "Zero dimension in getdist in GaussProcApproximation\n"; 
+  if (d!=x2.length())
+    Cerr << "Size mismatch in getdist in GaussProcApproximation\n";
+  if (d==0)
+    Cerr << "Zero dimension in getdist in GaussProcApproximation\n";
   Real result;
   result = 0.0;
   for (j=0; j<d; j++) {
@@ -68,7 +68,7 @@ Real getdist(const RealVector& x1, const RealVector& x2)
 /** Returns the minimum distance between the point x and the points in
     the set xset (compares against all points in xset except point
     "except"): if except is not needed, pass 0. */
-Real mindist(const RealVector& x, const RealMatrix& xset, int except) 
+Real mindist(const RealVector& x, const RealMatrix& xset, int except)
 {
   int i,j,n,d;
   d = x.length();
@@ -94,7 +94,7 @@ Real mindistindx(const RealVector& x, const RealMatrix& xset,
   d = x.length();
   n = xset.numRows();
   nindx = indx.size();
-  if (nindx > n) 
+  if (nindx > n)
     Cerr << "Size error in mindistinx in GaussProcApproximation\n";
   Real dist, result = std::numeric_limits<Real>::max();
   RealVector xp(d);
@@ -107,15 +107,15 @@ Real mindistindx(const RealVector& x, const RealMatrix& xset,
 }
 
 
-/** Gets the maximum of the min distance between each point and the 
+/** Gets the maximum of the min distance between each point and the
     rest of the set. */
 Real getRmax(const RealMatrix& xset)
 {
   int i,j,d,n;
   d = xset.numCols();
   n = xset.numRows();
-  if (n==0 || d==0) 
-    Cerr << "Zero size in getRmax in GaussProcApproximation.  n:" 
+  if (n==0 || d==0)
+    Cerr << "Zero size in getRmax in GaussProcApproximation.  n:"
 	 << n << "  d:" << d << std::endl;
   Real mini, result = -std::numeric_limits<Real>::max();
   RealVector xp(d);
@@ -157,7 +157,7 @@ void GaussProcApproximation::initialize(const SpecSource& spec)
   else if (trend_string == "linear")            trendOrder = 1;
   else if (trend_string == "reduced_quadratic") trendOrder = 2;
   else {
-    Cerr << "\nError (global_gaussian): unsupported trend " << trend_string 
+    Cerr << "\nError (global_gaussian): unsupported trend " << trend_string
 	 << "; valid options are constant, linear, or reduced_quadratic"
 	 << std::endl;
     abort_handler(-1);
@@ -166,8 +166,8 @@ void GaussProcApproximation::initialize(const SpecSource& spec)
 #ifdef HAVE_NCSU
   Cout << "Using NCSU DIRECT to optimize correlation coefficients."<<std::endl;
 #else
-  Cerr << "Error: NCSU DIRECT Optimizer is not available to calculate " 
-       << "the correlation coefficients governing the Gaussian process." 
+  Cerr << "Error: NCSU DIRECT Optimizer is not available to calculate "
+       << "the correlation coefficients governing the Gaussian process."
        << "Aborting process. " << std::endl;
   abort_handler(-1);
 #endif
@@ -233,13 +233,13 @@ void GaussProcApproximation::GPmodel_build()
 {
   // Point selection is off by default, but will be forced if a large
   //   number of points are present
-  // Note that even if the point selector uses all the points, it is not 
-  //   equivalent to no point selection, b/c the point selector will 
-  //   probably use only a subset of the points for MLE, so the theta 
+  // Note that even if the point selector uses all the points, it is not
+  //   equivalent to no point selection, b/c the point selector will
+  //   probably use only a subset of the points for MLE, so the theta
   //   parameters may be different.
   numObs = trainValues.numRows();
   // bool use_point_selection = false;
-  //if (someLogicToTurnOnPointSelection) 
+  //if (someLogicToTurnOnPointSelection)
   //  use_point_selection = true;
 
   // Normalize the inputs and output
@@ -250,19 +250,19 @@ void GaussProcApproximation::GPmodel_build()
 
   size_t num_v = sharedDataRep->numVars;
   switch (trendOrder) {
-  case 0: 
+  case 0:
     betaCoeffs.shape(1,1);
     break;
-  case 1:  
+  case 1:
     betaCoeffs.shape(num_v+1,1);
     break;
-  case 2:  
+  case 2:
     betaCoeffs.shape(2*num_v+1,1);
     break;
   }
 
   thetaParams.sizeUninitialized(num_v);
-  
+
   // Calculate the trend function
   get_trend();
 
@@ -271,11 +271,11 @@ void GaussProcApproximation::GPmodel_build()
     numObsAll          = numObs;
     normTrainPointsAll = normTrainPoints;
     trainValuesAll     = trainValues;
-    trendFunctionAll   = trendFunction; 
+    trendFunctionAll   = trendFunction;
     run_point_selection();
   }
   else {
-    Cout << "\nBuilding GP using all " << numObs <<" training points...\n"; 
+    Cout << "\nBuilding GP using all " << numObs <<" training points...\n";
     //optimize_theta_multipoint();
     optimize_theta_global();
     get_cov_matrix();
@@ -340,7 +340,7 @@ void GaussProcApproximation::normalize_training_data()
   for (i=0; i<num_v; i++)
     for (j=0; j<numObs; j++)
       normTrainPoints(j,i) /= trainStdvs(i);
- 
+
 #ifdef DEBUG_FULL
   for (j=0; j<numObs; j++) {
     for (i=0; i<num_v; i++)
@@ -355,13 +355,13 @@ void GaussProcApproximation::get_trend()
 {
   size_t num_v = sharedDataRep->numVars;
   switch (trendOrder) {
-  case 0: 
+  case 0:
     trendFunction.shapeUninitialized(numObs,1);
     break;
-  case 1: 
+  case 1:
     trendFunction.shapeUninitialized(numObs,num_v+1);
     break;
-  case 2: 
+  case 2:
     trendFunction.shapeUninitialized(numObs,2*num_v+1);
     break;
   }
@@ -369,12 +369,12 @@ void GaussProcApproximation::get_trend()
   // all orders require ones in first column
   for (size_t i=0; i<numObs; i++)
     trendFunction(i,0) = 1.;
- 
+
   if (trendOrder > 0) {
     for (size_t j=0; j<num_v; j++) {
       for (size_t i=0; i<numObs; i++) {
         trendFunction(i,j+1) = normTrainPoints(i,j);
-        if (trendOrder == 2) 
+        if (trendOrder == 2)
           trendFunction(i,num_v+j+1)
 	    = normTrainPoints(i,j)*normTrainPoints(i,j);
       }
@@ -394,7 +394,7 @@ void GaussProcApproximation::optimize_theta_global()
   size_t num_v = sharedDataRep->numVars;
   RealVector theta_lbnds(num_v, false), theta_ubnds(num_v, false);
   theta_lbnds = -9.; theta_ubnds = 5.;
-#ifdef HAVE_NCSU  
+#ifdef HAVE_NCSU
   // NCSU DIRECT optimize of Negative Log Likelihood
   // Uses default convergence tolerance settings in NCSUOptimizer wrapper!
   size_t max_iter = 1000, max_eval = 10000;
@@ -406,7 +406,7 @@ void GaussProcApproximation::optimize_theta_global()
      lin_eq_coeffs, lin_eq_tgt, nln_ineq_lb, nln_ineq_ub, nln_eq_tgt,
      max_iter, max_eval, negloglikNCSU);
   nll_optimizer->run(); // no pl_iter needed for this optimization
-  const Variables& vars_star = nll_optimizer->variables_results();
+  const Variables& vars_star = *nll_optimizer->variables_results();
   const Response&  resp_star = nll_optimizer->response_results();
   copy_data(vars_star.continuous_variables(), thetaParams);
 
@@ -427,7 +427,7 @@ void GaussProcApproximation::get_cov_matrix()
   size_t i, j, k, num_v = sharedDataRep->numVars;
   covMatrix.shape(numObs);
   RealVector expThetaParms(num_v);
-  
+
   for (i=0; i<num_v; i++){
     expThetaParms[i]=std::exp(thetaParams[i]);
   }
@@ -493,7 +493,7 @@ int GaussProcApproximation::get_cholesky_factor()
     return 0;
   }
 }
-  
+
 
 void GaussProcApproximation::get_beta_coefficients()
 {
@@ -526,7 +526,7 @@ void GaussProcApproximation::get_beta_coefficients()
   RealMatrix FT_Rinv_Y(trend_dim, 1, false);
   FT_Rinv_Y.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1.0, trendFunction,
 		     Rinv_Y, 0.0);
-  
+
   RealMatrix Rinv_F(numObs, trend_dim, false);
   if (ordinary) {
     eye_slvr.setVectors( rcp(&Rinv_F, false), rcp(&trendFunction, false) );
@@ -545,7 +545,7 @@ void GaussProcApproximation::get_beta_coefficients()
   //Teuchos::symMatTripleProduct(Teuchos::TRANS, 1., trendFunction,
   //                             Rinv, FT_Rinv_F);
   //RealSpdSolver Temp_slvr;
- 
+
   RealMatrix temphold5(trend_dim, 1, false);
   RealSolver Temp_slvr;
   Temp_slvr.setMatrix( rcp(&FT_Rinv_F, false) );
@@ -557,7 +557,7 @@ void GaussProcApproximation::get_beta_coefficients()
   for (size_t i=0; i<trend_dim; i++)
     betaCoeffs(i,0) = temphold5(i,0);
 
-  if (betaCoeffs(0,0) != betaCoeffs(0,0)) 
+  if (betaCoeffs(0,0) != betaCoeffs(0,0))
     Cerr << "Nan for beta at exit of get_beta in GaussProcApproximation\n";
 }
 
@@ -567,7 +567,7 @@ void GaussProcApproximation::get_process_variance()
   RealMatrix YFb(numObs, 1, false),
     temphold3(1, 1, false);
 
-  Rinv_YFb.shape(numObs, 1); 
+  Rinv_YFb.shape(numObs, 1);
   YFb.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1., trendFunction,
 	       betaCoeffs, 0.);
   YFb.scale(-1);
@@ -577,9 +577,9 @@ void GaussProcApproximation::get_process_variance()
   covSlvr.solve();
 
   temphold3.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., YFb, Rinv_YFb, 0.);
- 
+
   procVar = temphold3(0,0)/double(numObs);
- 
+
 }
 
 
@@ -589,16 +589,16 @@ void GaussProcApproximation::get_cov_vector()
   size_t i, j, num_v = sharedDataRep->numVars;
 
   RealVector expThetaParms(num_v);
-  
+
   for (i=0; i<num_v; i++){
     expThetaParms[i]=std::exp(thetaParams[i]);
   }
   for (j=0; j<numObs; j++){
-    Real sume = 0.;    
+    Real sume = 0.;
     for (i=0; i<num_v; i++){
       //sume += thetaParams[i]
       //     *  std::pow((normTrainPoints(j,i)-approxPoint(0,i)),2);
-      
+
       sume += expThetaParms[i]*(normTrainPoints(j,i)-approxPoint(0,i))*
 	(normTrainPoints(j,i)-approxPoint(0,i));
     }
@@ -644,7 +644,7 @@ void GaussProcApproximation::predict(bool variance_flag, bool gradients_flag)
 		      Rinv_YFb, 0.);
 
   RealMatrix f_beta(1, 1, false);
-  f_beta.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1., f_xstar, 
+  f_beta.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1., f_xstar,
 		  betaCoeffs, 0.);
 
   approxValue = approx_val(0,0) + f_beta(0,0);
@@ -666,7 +666,7 @@ void GaussProcApproximation::predict(bool variance_flag, bool gradients_flag)
     for (i=0; i<num_v; i++) {
       // First set up gradCovVector_i to be the ith column of the matrix
       // gradCovVector -- Teuchos allow for a more elegant way of doing this...
-      for (j=0; j<numObs; j++) 
+      for (j=0; j<numObs; j++)
     	gradCovVector_i(j,0) = gradCovVector(j,i);
         // Grad_i = dot_prod(gradCovVector_i, inv(R)*YFb)
       dotProd.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., Rinv_YFb,
@@ -703,19 +703,19 @@ void GaussProcApproximation::predict(bool variance_flag, bool gradients_flag)
     bool full_var_flag = true;
     if (full_var_flag) {
       size_t trend_dim = 1 + trendOrder * num_v;
-      
+
       //RealMatrix full_variance(1,1);
       RealMatrix f_FT_Rinv_r(trend_dim, 1, false),
 	f_xstar_T(trend_dim, 1, false),	Rinv_F(numObs, trend_dim, false),
 	temp9(trend_dim, 1, false), temp10(1,1, false);
       f_FT_Rinv_r.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., trendFunction,
-			   Rinv_covvec, 0.); 
+			   Rinv_covvec, 0.);
       f_FT_Rinv_r.scale(-1);
 
-      for (size_t i=0; i<trend_dim; i++) 
+      for (size_t i=0; i<trend_dim; i++)
 	f_xstar_T(i,0) = f_xstar(0,i);
       f_FT_Rinv_r += f_xstar_T;
-      
+
       covSlvr.setVectors( rcp(&Rinv_F, false), rcp(&trendFunction, false) );
       covSlvr.solve();
 
@@ -735,7 +735,7 @@ void GaussProcApproximation::predict(bool variance_flag, bool gradients_flag)
       Temp_slvr.factor();
       Temp_slvr.solve();
 
-      temp10.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., temp9, 
+      temp10.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., temp9,
 		      f_FT_Rinv_r, 0.);
 
       //full_variance(0,0)=procVar*(1.0-rT_Rinv_r(0,0)+temp10(0,0));
@@ -746,7 +746,7 @@ void GaussProcApproximation::predict(bool variance_flag, bool gradients_flag)
       Cout << "full variance " << approxVariance << "\n\n";
 #endif //DEBUG_FULL
     }
- 
+
     // check for small (possibly negative) variance
     if (approxVariance < 1.e-9)
       approxVariance = 1.e-9;
@@ -793,11 +793,11 @@ Real GaussProcApproximation::calc_nll()
 
     nll = numObs*std::log(procVar) + std::log(det);
   }
-  else { 
+  else {
 #ifdef DEBUG_FULL
     Cout << "Singular covariance encountered" << std::endl;
 #endif
-    nll = 5.e100; 
+    nll = 5.e100;
   }
   return (nll);
 }
@@ -828,8 +828,8 @@ void GaussProcApproximation::optimize_theta_multipoint()
   theta_ubnds = 5.;
   RealMatrix lin_ineq_coeffs, lin_eq_coeffs;
   RealVector lin_ineq_lower_bnds, lin_ineq_upper_bnds, lin_eq_targets,
-    nln_ineq_lower_bnds, nln_ineq_upper_bnds, nln_eq_targets; 
-  
+    nln_ineq_lower_bnds, nln_ineq_upper_bnds, nln_eq_targets;
+
   size_t i,j;
   RealVector THETA_INIT_STARTS(3);
   THETA_INIT_STARTS[0] = std::log(0.1);
@@ -848,13 +848,13 @@ void GaussProcApproximation::optimize_theta_multipoint()
 	lin_eq_targets, nln_ineq_lower_bnds, nln_ineq_upper_bnds,
 	nln_eq_targets, negloglik, constraint_eval);
     nll_optimizer->run(); // no pl_iter needed for this optimization
-    const Variables& vars_star = nll_optimizer->variables_results();
+    const Variables& vars_star = *nll_optimizer->variables_results();
     const Response&  resp_star = nll_optimizer->response_results();
     copy_data(vars_star.continuous_variables(), thetaParams);
     nll = resp_star.function_value(0);
     if (nll < nll_best) {
       nll_best = nll;
-      for (j=0; j<num_v; j++) 
+      for (j=0; j<num_v; j++)
 	theta_best[j] = thetaParams[j];
     }
   }
@@ -863,7 +863,7 @@ void GaussProcApproximation::optimize_theta_multipoint()
     thetaParams[j] = theta_best[j];
   nll = nll_best;
 #endif //OPTPP
-  
+
 #ifdef DEBUG
   Cout << "Optimal NLL = " << nll << '\n';
 #endif //DEBUG
@@ -901,7 +901,7 @@ void GaussProcApproximation::calc_grad_nll()
 
     // Note: Rk is symmetric, but trace=inv(R)*Rk is not.  This is the
     // only time we need to do a matrix fill of a symmetric matrix
- 
+
     for (i=0; i<num_v; i++){
       for (k=0; k<numObs; k++){
 	for (j=k; j<numObs; j++){
@@ -911,17 +911,17 @@ void GaussProcApproximation::calc_grad_nll()
 	  Rk(k,j) = Rk(j,k);  //fill upper part without redoing the calcs
 	}
       }
-  
+
       covSlvr.setVectors( rcp(&trace, false), rcp(&Rk, false) );
       covSlvr.solve();
 
       trace_i = 0.;
       for (j=0; j<numObs; j++)
 	trace_i += trace(j,j);
-    
+
       temphold5.multiply(Teuchos::NO_TRANS, Teuchos::NO_TRANS, 1., Rk,
 			 Rinv_Y, 0.);
-      temphold6.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., Rinv_Y, 
+      temphold6.multiply(Teuchos::TRANS, Teuchos::NO_TRANS, 1., Rinv_Y,
 			 temphold5, 0.);
 
       gradNegLogLikTheta(i,0) = trace_i - ((1./procVar)*temphold6(0,0));
@@ -940,7 +940,7 @@ void GaussProcApproximation::calc_grad_nll()
 
 #ifdef HAVE_OPTPP
 void GaussProcApproximation::
-negloglik(int mode, int n, const Teuchos::SerialDenseVector<int, double>& x, Real& fx, 
+negloglik(int mode, int n, const Teuchos::SerialDenseVector<int, double>& x, Real& fx,
 	  Teuchos::SerialDenseVector<int, double>& grad_f, int& result_mode)
 {
   for (size_t i=0; i<n; i++)
@@ -961,8 +961,8 @@ negloglik(int mode, int n, const Teuchos::SerialDenseVector<int, double>& x, Rea
 
 
 void GaussProcApproximation::
-constraint_eval(int mode, int n, const Teuchos::SerialDenseVector<int, double>& x, 
-		Teuchos::SerialDenseVector<int, double>& g, Teuchos::SerialDenseMatrix<int, double>& grad_c, 
+constraint_eval(int mode, int n, const Teuchos::SerialDenseVector<int, double>& x,
+		Teuchos::SerialDenseVector<int, double>& g, Teuchos::SerialDenseMatrix<int, double>& grad_c,
 		int& res_mode)
 { }
 #endif //HAVE_OPTPP
@@ -1001,7 +1001,7 @@ void GaussProcApproximation::run_point_selection()
       optimize_theta_global();
       //optimize_theta_multipoint();
 #ifdef DEBUG_FULL
-      Cout << "New theta values:  " << thetaParams[0] << "  " 
+      Cout << "New theta values:  " << thetaParams[0] << "  "
 	   << thetaParams[1] << std::endl;
 #endif
     }
@@ -1016,15 +1016,15 @@ void GaussProcApproximation::run_point_selection()
     ++counter;
 
     // Need to allow maxdelta to go up one or two times to avoid stopping too early
-  } while(maxdelta > TOLDELTA && numObs < N_MAX && counter < LOOP_MAX 
+  } while(maxdelta > TOLDELTA && numObs < N_MAX && counter < LOOP_MAX
 	  && numObs< numObsAll && delta_increase_count<=5);
 
   get_process_variance(); //in case variance estimates are needed
 
   Cout << "Number of points used:  " << numObs << std::endl;
   Cout << "Maximum CV error at next to last iteration:  " << maxdelta;
-  if (numObsAll-(numObs-nadded)<=5) 
-    Cout << "  (only " << numObsAll-(numObs-nadded) << " CV test point(s))" 
+  if (numObsAll-(numObs-nadded)<=5)
+    Cout << "  (only " << numObsAll-(numObs-nadded) << " CV test point(s))"
 	 << std::endl;
   else Cout << std::endl;
 
@@ -1034,9 +1034,9 @@ void GaussProcApproximation::run_point_selection()
 #endif //DEBUG_FULL
 
   if (numObs < numObsAll/2.5 && numObs < 100*num_v) {
-    Cerr << "***Possible early termination of point selection in " 
+    Cerr << "***Possible early termination of point selection in "
 	 << "GaussProcApproximation***" << std::endl;
-    Cerr << "***Only " << numObs << " of " << numObsAll 
+    Cerr << "***Only " << numObs << " of " << numObsAll
 	 << " points were used" << std::endl;
   }
 }
@@ -1051,9 +1051,9 @@ void GaussProcApproximation::initialize_point_selection()
 {
   size_t i, ninit, num_v = sharedDataRep->numVars;
 
-  if (num_v==1) 
+  if (num_v==1)
     ninit = (5 <= numObs) ? 5 : numObs;
-  else 
+  else
     ninit = (num_v*num_v+1 <= numObs) ? num_v*num_v+1 : numObs;
 
   size_t q; // dimension of trend function
@@ -1079,8 +1079,8 @@ void GaussProcApproximation::pointsel_get_errors(RealArray& delta)
   RealVector xpred(num_v, false);
 
   for (i=0; i<numObsAll; i++) {
-    for (j=0; j<num_v; j++) 
-      xpred[j] = trainPoints(i,j);  
+    for (j=0; j<num_v; j++)
+      xpred[j] = trainPoints(i,j);
     //Here we want to pass un-normalized values to the predictor
     GPmodel_apply(xpred,false,false);
     delta[i]  = std::fabs(approxValue - trainValuesAll(i,0));
@@ -1151,11 +1151,11 @@ int GaussProcApproximation::pointsel_add_sel(const RealArray& delta)
 
   if (added_index.size()>0)
     nadded = added_index.size()-1;
-  else 
+  else
     nadded = 0;
 
 #ifdef DEBUG_FULL
-  Cout << "Added " << nadded << " of " << ntest << " new points" << "\n"; 
+  Cout << "Added " << nadded << " of " << ntest << " new points" << "\n";
   // The - 1 above is to not count the first point added (the maxdelta point)
   Cout << "Total points:  " << numObs << "\n" << "\n" << std::endl;
 #endif
@@ -1172,7 +1172,7 @@ Real GaussProcApproximation::maxval(const RealArray& x) const
 {
   Real result = -std::numeric_limits<Real>::max();
   for (size_t i=0; i<x.size(); i++) {
-    if (x[i]>result || i==0) 
+    if (x[i]>result || i==0)
       result = x[i];
   }
   return result;
@@ -1191,7 +1191,7 @@ int GaussProcApproximation::addpoint(int pnum, IntArray& added_index)
   // covariance
 
   for (i=0; i<numObs; i++) {
-    if (pnum==pointsAddedIndex[i]) 
+    if (pnum==pointsAddedIndex[i])
       already_in = true;
   }
 
@@ -1203,10 +1203,10 @@ int GaussProcApproximation::addpoint(int pnum, IntArray& added_index)
     trendFunction.reshape(numObs,q);
     trainValues.reshape(numObs,1);
 
-    for (i=0; i<num_v; i++) 
+    for (i=0; i<num_v; i++)
       normTrainPoints(numObs-1,i) = normTrainPointsAll(pnum,i);
 
-    for (i=0; i<q; i++) 
+    for (i=0; i<q; i++)
       trendFunction(numObs-1,i) = trendFunctionAll(pnum,i);
 
     trainValues(numObs-1,0) = trainValuesAll(pnum,0);
@@ -1252,7 +1252,7 @@ void GaussProcApproximation::lhood_2d_grid_eval()
       get_cov_matrix();
       get_cholesky_factor();
       nll = calc_nll();
-      if (nll > 10000) 
+      if (nll > 10000)
 	nll = 1000.0;
       fout << thetaParams[0] << " " << thetaParams[1] << " " << nll << std::endl;
       thetaParams[0] += eps;
@@ -1269,13 +1269,13 @@ void GaussProcApproximation::writeCovMat(char filename[])
   std::ofstream fout(filename);
   size_t i,j;
   for (i=0; i<numObs; i++) {
-    for (j=0; j<numObs; j++) 
+    for (j=0; j<numObs; j++)
       fout << covMatrix(i,j) << "\t";
     fout << std::endl;
   }
   fout.close();
 }
-  
+
 
 void GaussProcApproximation::writex(const char filename[])
 {

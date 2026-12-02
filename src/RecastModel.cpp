@@ -75,7 +75,7 @@ RecastModel(std::shared_ptr<Model> sub_model, const Sizet2DArray& vars_map_indic
   // can be applied when they are NULL.  Other constructors must alter logic
   // for deferred recasting details.
 
-  const Variables&           submodel_vars = subModel->current_variables();
+  const Variables&           submodel_vars = *subModel->current_variables();
   const SharedVariablesData& submodel_svd  = submodel_vars.shared_data();
   bool consistent_vars = true,
      new_vars_view = (recast_vars_view != submodel_vars.view());
@@ -85,13 +85,13 @@ RecastModel(std::shared_ptr<Model> sub_model, const Sizet2DArray& vars_map_indic
   else if (new_vars_view) {
     SharedVariablesData recast_svd(submodel_svd.copy(recast_vars_view));
     currentVariables = submodel_vars.copy(recast_svd);
-    numDerivVars = currentVariables.cv();
+    numDerivVars = currentVariables->cv();
   }
   else {
-    // variables are not mapped: deep copy of vars to allow independence, but 
+    // variables are not mapped: deep copy of vars to allow independence, but
     // shallow copy of svd since types/labels/ids can be kept consistent
     currentVariables = submodel_vars.copy(); // shared svd
-    numDerivVars = currentVariables.cv();
+    numDerivVars = currentVariables->cv();
   }
 
   // synchronize output level and grad/Hess settings with subModel
@@ -105,13 +105,13 @@ RecastModel(std::shared_ptr<Model> sub_model, const Sizet2DArray& vars_map_indic
   init_constraints(consistent_vars, num_recast_nln_ineq, num_recast_nln_eq);
   init_distribution(consistent_vars);
 
-  if (nonlinearRespMapping.size() != 
+  if (nonlinearRespMapping.size() !=
       primaryRespMapIndices.size() + secondaryRespMapIndices.size()) {
     Cerr << "Error: size mismatch in response mapping configuration." << endl;
     abort_handler(-1);
   }
   if (primaryRespMapping || secondaryRespMapping)
-    init_response(primaryRespMapIndices.size(), secondaryRespMapIndices.size(), 
+    init_response(primaryRespMapIndices.size(), secondaryRespMapIndices.size(),
 		  recast_resp_order);
   //else if (recast_resp_view != currentResponse.view()) {// when resp has views
   //}
@@ -120,7 +120,7 @@ RecastModel(std::shared_ptr<Model> sub_model, const Sizet2DArray& vars_map_indic
     numFns = currentResponse.num_functions();
     if (new_vars_view)
       currentResponse.active_set_derivative_vector(
-        currentVariables.continuous_variable_ids());// reset DVV for view change
+        currentVariables->continuous_variable_ids());// reset DVV for view change
   }
 
   init_metadata();
@@ -179,11 +179,11 @@ RecastModel(std::shared_ptr<Model> sub_model, const ShortShortPair& recast_vars_
   // can be applied when they are NULL.  Other constructors must alter logic
   // for deferred recasting details.
 
-  const Variables& submodel_vars = subModel->current_variables();
+  const Variables& submodel_vars = *subModel->current_variables();
   const SharedVariablesData& submodel_svd = submodel_vars.shared_data();
   SharedVariablesData recast_svd(submodel_svd.copy(recast_vars_view));
   currentVariables = submodel_vars.copy(recast_svd);
-  numDerivVars     = currentVariables.cv();
+  numDerivVars     = currentVariables->cv();
 
   // synchronize output level and grad/Hess settings with subModel
   initialize_data_from_submodel();
@@ -195,7 +195,7 @@ RecastModel(std::shared_ptr<Model> sub_model, const ShortShortPair& recast_vars_
 
   currentResponse = subModel->current_response().copy();
   currentResponse.active_set_derivative_vector(
-    currentVariables.continuous_variable_ids()); // reset DVV for view change
+    currentVariables->continuous_variable_ids()); // reset DVV for view change
   numFns = currentResponse.num_functions();
 
   init_metadata();
@@ -218,7 +218,7 @@ RecastModel::RecastModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_li
     as subspace models: variables and response come from this model's own
     specification; mappings are initialized later. */
 RecastModel::RecastModel(std::shared_ptr<StudyServices> services,
-			 const IRStore& model_store, const Variables& variables,
+			 const IRStore& model_store, std::shared_ptr<Variables> variables,
 			 const Response& response, std::shared_ptr<Model> sub_model):
   Model(std::move(services), model_store, variables, response),
   subModel(sub_model), recastModelEvalCntr(0), variablesMapping(NULL),
@@ -245,7 +245,7 @@ RecastModel::RecastModel(std::shared_ptr<Model> sub_model):
   setMapping(NULL), primaryRespMapping(NULL), secondaryRespMapping(NULL),
   invVarsMapping(NULL), invSetMapping(NULL), invPriRespMapping(NULL),
   invSecRespMapping(NULL)
-{ 
+{
   init_basic();
   numFns = ModelUtils::response_size(*sub_model); // not defined in ctor chain
 }
@@ -269,7 +269,7 @@ init_sizes(const ShortShortPair& recast_vars_view,
 {
   // recasting of variables; only reshape if change in variable type counts
   init_variables(recast_vars_view, vars_comps_totals, all_relax_di,
-		 all_relax_dr, consistent_vars); 
+		 all_relax_dr, consistent_vars);
 
   size_t num_recast_nln_ineq = recast_secondary_offset,
          num_recast_nln_eq   = num_recast_secondary_fns - num_recast_nln_ineq;
@@ -279,7 +279,7 @@ init_sizes(const ShortShortPair& recast_vars_view,
   //init_distribution(consistent_vars);
 
   // recasting of response and constraints
-  init_response(num_recast_primary_fns, num_recast_secondary_fns, 
+  init_response(num_recast_primary_fns, num_recast_secondary_fns,
 		recast_resp_order);
 
   init_metadata();
@@ -358,7 +358,7 @@ init_variables(const ShortShortPair& recast_vars_view,
 	       const BitArray& all_relax_di, const BitArray& all_relax_dr,
 	       bool& consistent_vars)
 {
-  const Variables&           sm_vars = subModel->current_variables();
+  const Variables&           sm_vars = *subModel->current_variables();
   const SharedVariablesData& sm_svd  = sm_vars.shared_data();
 
   // BMA: We actually don't allow the case of a change in vars_comp_totals but
@@ -367,12 +367,12 @@ init_variables(const ShortShortPair& recast_vars_view,
   // copy variables values only if no change in variables structure
   // > Note: specific cases (e.g. a simple variable scaling) can violate this
   //   simple copy logic, but this is only for value initialization
-  consistent_vars = 
+  consistent_vars =
     ( vars_comps_totals.empty() ||
       sm_svd.components_totals()         == vars_comps_totals ) &&
     ( all_relax_di.empty() ||
       sm_svd.all_relaxed_discrete_int()  == all_relax_di )      &&
-    ( all_relax_dr.empty() || 
+    ( all_relax_dr.empty() ||
       sm_svd.all_relaxed_discrete_real() == all_relax_dr );
 
   bool new_vars_view = (recast_vars_view != sm_vars.view());
@@ -392,11 +392,11 @@ init_variables(const ShortShortPair& recast_vars_view,
     // variables are resized; use new SVD instance and default values
     SharedVariablesData recast_svd(recast_vars_view, vars_comps_totals,
 				   all_relax_di, all_relax_dr);
-    currentVariables = Variables(recast_svd); // no copying of values
+    currentVariables = Variables::temp_create(recast_svd); // no copying of values
   }
 
   // propagate number of active continuous vars to derivative vars
-  numDerivVars = currentVariables.cv();
+  numDerivVars = currentVariables->cv();
 }
 
 
@@ -406,8 +406,8 @@ void RecastModel::init_distribution(bool consistent_vars)
   if (consistent_vars) {
     // variables are mapped but not resized: deep copies of both vars and
     // incoming svd, since types may change in transformed space
-    const Variables& sm_vars = subModel->current_variables();
-    if (currentVariables.view() == sm_vars.view()) {
+    const Variables& sm_vars = *subModel->current_variables();
+    if (currentVariables->view() == sm_vars.view()) {
       // Share rep rather than copy data
       // > tramples an mvDist construction from Model(BaseConstructor) ....
       // > populates mvDist for Model(LightWtBaseConstructor)
@@ -431,7 +431,7 @@ init_constraints(bool consistent_vars, size_t num_recast_nln_ineq,
 {
   // share SVD with currentVariables, regardless of whether its SVD is new
   // > this ctor: shapes all*Bnds, builds active/inactive views of all*Bnds
-  const SharedVariablesData& svd = currentVariables.shared_data();
+  const SharedVariablesData& svd = currentVariables->shared_data();
   userDefinedConstraints = Constraints(svd);
 
   // Variable bounds (both counts and views are recastable)
@@ -442,7 +442,7 @@ init_constraints(bool consistent_vars, size_t num_recast_nln_ineq,
   // Nonlinear constraints (count is recastable), not affected by active vars
 
   const SharedVariablesData& sm_svd
-    = subModel->current_variables().shared_data();
+    = subModel->current_variables()->shared_data();
   const ShortShortPair& sm_view = sm_svd.view();
   const Constraints&    sm_cons = subModel->user_defined_constraints();
 
@@ -455,7 +455,7 @@ init_constraints(bool consistent_vars, size_t num_recast_nln_ineq,
   //  userDefinedConstraints.reshape_linear(0, 0); // remove linear cons
   if (svd.view() != sm_view)
     userDefinedConstraints.reshape_update_linear(sm_svd,
-      currentVariables.shared_data());
+      currentVariables->shared_data());
 
   // response-related (nonlinear cons)
   if (primaryRespMapping || secondaryRespMapping ||
@@ -475,7 +475,7 @@ init_response(size_t num_recast_primary_fns, size_t num_recast_secondary_fns,
   numFns = num_recast_primary_fns + num_recast_secondary_fns;
 
   // recasting of response
-  const Variables& sub_model_vars = subModel->current_variables();
+  const Variables& sub_model_vars = *subModel->current_variables();
   const Response&  sub_model_resp = subModel->current_response();
   bool grad_flag = (recast_resp_order & 2),
        hess_flag = (recast_resp_order & 4),
@@ -490,9 +490,9 @@ init_response(size_t num_recast_primary_fns, size_t num_recast_secondary_fns,
   else // shared srd for now (can be separated downstream if needed)
     currentResponse = sub_model_resp.copy();  // shallow srd (for deep resp)
 
-  if (currentVariables.view() != sub_model_vars.view())
+  if (currentVariables->view() != sub_model_vars.view())
     currentResponse.active_set_derivative_vector(
-      currentVariables.continuous_variable_ids()); // reset DVV for view change
+      currentVariables->continuous_variable_ids()); // reset DVV for view change
 }
 
 
@@ -535,14 +535,14 @@ void RecastModel::derived_evaluate(const ActiveSet& set)
   ++recastModelEvalCntr;
 
   // transform from recast (Iterator) to sub-model (user) variables
-  transform_variables(currentVariables, subModel->current_variables());
+  transform_variables(*currentVariables, *subModel->current_variables());
 
   // the incoming set is for the recast problem, which must be converted
   // back to the underlying response set for evaluation by the subModel.
   ActiveSet sub_model_set;
-  transform_set(currentVariables, set, sub_model_set);
+  transform_set(*currentVariables, set, sub_model_set);
 
-  // evaluate the subModel in the original fn set definition.  Doing this here 
+  // evaluate the subModel in the original fn set definition.  Doing this here
   // eliminates the need for eval tracking logic within the separate eval fns.
   subModel->evaluate(sub_model_set);
 
@@ -550,7 +550,7 @@ void RecastModel::derived_evaluate(const ActiveSet& set)
   // ("iterator space")
   currentResponse.active_set(set);
   if (primaryRespMapping || secondaryRespMapping)
-    transform_response(currentVariables, subModel->current_variables(),
+    transform_response(*currentVariables, *subModel->current_variables(),
 		       subModel->current_response(), currentResponse);
   else
     currentResponse.update(subModel->current_response());
@@ -569,14 +569,14 @@ void RecastModel::derived_evaluate_nowait(const ActiveSet& set)
   ++recastModelEvalCntr;
 
   // transform from recast (Iterator) to sub-model (user) variables
-  transform_variables(currentVariables, subModel->current_variables());
+  transform_variables(*currentVariables, *subModel->current_variables());
 
   // the incoming set is for the recast problem, which must be converted
   // back to the underlying response set for evaluation by the subModel.
   ActiveSet sub_model_set;
-  transform_set(currentVariables, set, sub_model_set);
+  transform_set(*currentVariables, set, sub_model_set);
 
-  // evaluate the subModel in the original fn set definition.  Doing this here 
+  // evaluate the subModel in the original fn set definition.  Doing this here
   // eliminates the need for eval tracking logic within the separate eval fns.
   subModel->evaluate_nowait(sub_model_set);
   // in almost all cases, use of the subModel eval ids is sufficient, but
@@ -588,10 +588,10 @@ void RecastModel::derived_evaluate_nowait(const ActiveSet& set)
   // bookkeep variables for use in primaryRespMapping/secondaryRespMapping
   if (primaryRespMapping || secondaryRespMapping) {
     recastSetMap[recastModelEvalCntr]  = set;
-    recastVarsMap[recastModelEvalCntr] = currentVariables.copy();
+    recastVarsMap[recastModelEvalCntr] = currentVariables->copy();
     if (variablesMapping)
       subModelVarsMap[recastModelEvalCntr]
-	= subModel->current_variables().copy();
+	= subModel->current_variables()->copy();
   }
 }
 
@@ -698,7 +698,7 @@ transform_set(const Variables& recast_vars, const ActiveSet& recast_set,
       // Bit deletions: for NLS recasting for full Newton without LeastSq term
       // Hessians, could remove 4 bit based on {gradient,hessian}Type, but this
       // is better accomplished from an Iterator's configuration using the
-      // setMapping plug-in below (e.g., see Optimizer::gnewton_set_recast()). 
+      // setMapping plug-in below (e.g., see Optimizer::gnewton_set_recast()).
 
       // Bit additions: for nonlinear resp mappings, derivatives require all
       // lower order data. The nonlinearity of each fn contribution is employed.
@@ -716,7 +716,7 @@ transform_set(const Variables& recast_vars, const ActiveSet& recast_set,
   // For different views, we still want the same derivative component ids.
   // For variablesMapping, we will assume 1-to-1 at this level.
   //short active_view = recast_vars.view().first,
-  //   sm_active_view = subModel.current_variables().view().first;
+  //   sm_active_view = subModel.current_variables()->view().first;
   //if (active_view == sm_active_view)
   sub_model_set.derivative_vector(recast_set.derivative_vector());
   //else if ( (sm_active_view == RELAXED_ALL || sm_active_view == MIXED_ALL) &&
@@ -785,7 +785,7 @@ inverse_transform_set(const Variables& sub_model_vars,
       // Bit deletions: for NLS recasting for full Newton without LeastSq term
       // Hessians, could remove 4 bit based on {gradient,hessian}Type, but this
       // is better accomplished from an Iterator's configuration using the
-      // setMapping plug-in below (e.g., see Optimizer::gnewton_set_recast()). 
+      // setMapping plug-in below (e.g., see Optimizer::gnewton_set_recast()).
 
       // Bit additions: for nonlinear resp mappings, derivatives require all
       // lower order data. The nonlinearity of each fn contribution is employed.
@@ -895,7 +895,7 @@ transform_response_map(const IntResponseMap& old_resp_map,
 
     Response new_resp(currentResponse.copy()); // correct size, labels, etc.
     new_resp.active_set(s_it->second);
-    transform_response(v_it->second, sm_v_it->second, r_cit->second, new_resp);
+    transform_response(*v_it->second, *sm_v_it->second, r_cit->second, new_resp);
     new_resp_map[native_id] = new_resp;
 
     // cleanup
@@ -931,7 +931,7 @@ void RecastModel::initialize_data_from_submodel()
 
   scalingOpts           = subModel->scaling_options();
 
-  if (currentVariables.is_null()) { // some ctor chains defer vars init
+  if (!currentVariables || currentVariables->is_null()) { // some ctor chains defer vars init
     fdGradStepSize       = subModel->fd_gradient_step_size();
     fdHessByFnStepSize   = subModel->fd_hessian_by_fn_step_size();
     fdHessByGradStepSize = subModel->fd_hessian_by_grad_step_size();
@@ -947,20 +947,20 @@ void RecastModel::initialize_data_from_submodel()
 void RecastModel::
 recast_vector(const RealVector& submodel_vec, RealVector& vec) const
 {
-  const Variables& sm_vars = subModel->current_variables();
-  short active_view = currentVariables.view().first,
+  const Variables& sm_vars = *subModel->current_variables();
+  short active_view = currentVariables->view().first,
      sm_active_view = sm_vars.view().first;
   size_t sm_vec_len = submodel_vec.length();
   if (active_view == sm_active_view || sm_vec_len <= 1)
     vec = submodel_vec;
   else if ( ( sm_active_view == RELAXED_ALL || sm_active_view == MIXED_ALL ) &&
 	    active_view >= RELAXED_DESIGN) // contract
-    copy_data_partial(submodel_vec, currentVariables.cv_start(),
-		      currentVariables.cv(), vec);
+    copy_data_partial(submodel_vec, currentVariables->cv_start(),
+		      currentVariables->cv(), vec);
   else if ( ( active_view == RELAXED_ALL || active_view == MIXED_ALL ) &&
 	    sm_active_view >= RELAXED_DESIGN) { // inflate
     size_t i, sm_cv_start = sm_vars.cv_start(), sm_cv = sm_vars.cv(),
-      cv = currentVariables.cv();
+      cv = currentVariables->cv();
     vec.sizeUninitialized(cv);
     for (i=0; i<sm_cv_start; ++i)
       vec[i] = 0.001; // default for {fdGrad,fdHessByGrad}StepSize
@@ -994,7 +994,7 @@ bool RecastModel::update_variables_from_model(Model& model)
     assign_instance();
 
     // generally restricted to active variables
-    invVarsMapping(model.current_variables(), currentVariables);
+    invVarsMapping(*model.current_variables(), *currentVariables);
 
     // BMA TODO: there may be cases where we also want to update the
     // constraints and values, but there's currently no mechanism to
@@ -1042,17 +1042,17 @@ void RecastModel::update_all_variables(const Model& model)
 {
   // Lacking a variableMapping, all-variable counts should be consistent
   // regardless of recasting an active view
-  size_t num_acv = currentVariables.acv(), num_sm_acv = ModelUtils::acv(model);
+  size_t num_acv = currentVariables->acv(), num_sm_acv = ModelUtils::acv(model);
   if (num_acv == num_sm_acv) {
-    currentVariables.all_continuous_variables(ModelUtils::all_continuous_variables(model));
+    currentVariables->all_continuous_variables(ModelUtils::all_continuous_variables(model));
     userDefinedConstraints.all_continuous_lower_bounds(
       ModelUtils::all_continuous_lower_bounds(model));
     userDefinedConstraints.all_continuous_upper_bounds(
       ModelUtils::all_continuous_upper_bounds(model));
-    currentVariables.all_continuous_variable_labels(
+    currentVariables->all_continuous_variable_labels(
       ModelUtils::all_continuous_variable_labels(model));
   }
-  else if (num_acv - currentVariables.cv() == num_sm_acv - ModelUtils::cv(model))
+  else if (num_acv - currentVariables->cv() == num_sm_acv - ModelUtils::cv(model))
     update_continuous_variables_active_complement_from_model(model);
 
   update_all_discrete_variables(model);
@@ -1063,42 +1063,42 @@ void RecastModel::update_all_discrete_variables(const Model& model)
 {
   // Lacking a variableMapping, all-variable counts should be consistent
   // regardless of recasting an active view
-  size_t num_adiv = currentVariables.adiv(), num_sm_adiv = ModelUtils::adiv(model);
+  size_t num_adiv = currentVariables->adiv(), num_sm_adiv = ModelUtils::adiv(model);
   if (num_adiv == num_sm_adiv) {
-    currentVariables.all_discrete_int_variables(
+    currentVariables->all_discrete_int_variables(
       ModelUtils::all_discrete_int_variables(model));
     userDefinedConstraints.all_discrete_int_lower_bounds(
       ModelUtils::all_discrete_int_lower_bounds(model));
     userDefinedConstraints.all_discrete_int_upper_bounds(
       ModelUtils::all_discrete_int_upper_bounds(model));
-    currentVariables.all_discrete_int_variable_labels(
+    currentVariables->all_discrete_int_variable_labels(
       ModelUtils::all_discrete_int_variable_labels(model));
   }
-  else if (num_adiv - currentVariables.div() == num_sm_adiv - ModelUtils::div(model))
+  else if (num_adiv - currentVariables->div() == num_sm_adiv - ModelUtils::div(model))
     update_discrete_int_variables_active_complement_from_model(model);
 
-  size_t num_adsv = currentVariables.adsv(), num_sm_adsv = ModelUtils::adsv(model);
+  size_t num_adsv = currentVariables->adsv(), num_sm_adsv = ModelUtils::adsv(model);
   if (num_adsv == num_sm_adsv) {
-    currentVariables.all_discrete_string_variables(
+    currentVariables->all_discrete_string_variables(
       ModelUtils::all_discrete_string_variables(model));
-    currentVariables.all_discrete_string_variable_labels(
+    currentVariables->all_discrete_string_variable_labels(
       ModelUtils::all_discrete_string_variable_labels(model));
   }
-  else if (num_adsv - currentVariables.dsv() == num_sm_adsv - ModelUtils::dsv(model))
+  else if (num_adsv - currentVariables->dsv() == num_sm_adsv - ModelUtils::dsv(model))
     update_discrete_string_variables_active_complement_from_model(model);
 
-  size_t num_adrv = currentVariables.adrv(), num_sm_adrv = ModelUtils::adrv(model);
+  size_t num_adrv = currentVariables->adrv(), num_sm_adrv = ModelUtils::adrv(model);
   if (num_adrv == num_sm_adrv) {
-    currentVariables.all_discrete_real_variables(
+    currentVariables->all_discrete_real_variables(
       ModelUtils::all_discrete_real_variables(model));
     userDefinedConstraints.all_discrete_real_lower_bounds(
       ModelUtils::all_discrete_real_lower_bounds(model));
     userDefinedConstraints.all_discrete_real_upper_bounds(
       ModelUtils::all_discrete_real_upper_bounds(model));
-    currentVariables.all_discrete_real_variable_labels(
+    currentVariables->all_discrete_real_variable_labels(
       ModelUtils::all_discrete_real_variable_labels(model));
   }
-  else if (num_adrv - currentVariables.drv() == num_sm_adrv - ModelUtils::drv(model))
+  else if (num_adrv - currentVariables->drv() == num_sm_adrv - ModelUtils::drv(model))
     update_discrete_real_variables_active_complement_from_model(model);
 }
 
@@ -1168,12 +1168,12 @@ update_continuous_variables_active_complement_from_model(const Model& model)
   // > cases like SubspaceModel can compute an offset for {c,di,ds,dr}v_end
   //   if views are the same
 
-  short active_view = currentVariables.view().first,
-     sm_active_view = model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = model.current_variables()->view().first;
   int cv_offset = 0, offset_i;
   if (active_view == sm_active_view)
-    cv_offset = ModelUtils::cv(model) - currentVariables.cv(); // > 0 if dim reduction
-  else if (currentVariables.acv() != ModelUtils::acv(model)) {
+    cv_offset = ModelUtils::cv(model) - currentVariables->cv(); // > 0 if dim reduction
+  else if (currentVariables->acv() != ModelUtils::acv(model)) {
     // Disallow change in both view and active size
     Cerr << "Error: recasting of both view and active sizes not supported in "
 	 << "RecastModel::update_continuous_variables_active_complement_from_"
@@ -1182,26 +1182,26 @@ update_continuous_variables_active_complement_from_model(const Model& model)
   }
   // else retain offsets = 0
 
-  size_t i, cv_begin = currentVariables.cv_start(),
-    num_cv  = currentVariables.cv(), cv_end = cv_begin + num_cv,
-    num_acv = currentVariables.acv();
+  size_t i, cv_begin = currentVariables->cv_start(),
+    num_cv  = currentVariables->cv(), cv_end = cv_begin + num_cv,
+    num_acv = currentVariables->acv();
   const RealVector& acv = ModelUtils::all_continuous_variables(model);
   const RealVector& acv_l_bnds = ModelUtils::all_continuous_lower_bounds(model);
   const RealVector& acv_u_bnds = ModelUtils::all_continuous_upper_bounds(model);
   StringMultiArrayConstView acv_labels
     = ModelUtils::all_continuous_variable_labels(model);
   for (i=0; i<cv_begin; ++i) {
-    currentVariables.all_continuous_variable(acv[i], i);
+    currentVariables->all_continuous_variable(acv[i], i);
     userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[i], i);
     userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[i], i);
-    currentVariables.all_continuous_variable_label(acv_labels[i], i);
+    currentVariables->all_continuous_variable_label(acv_labels[i], i);
   }
   for (i=cv_end; i<num_acv; ++i) {
     offset_i = i + cv_offset;
-    currentVariables.all_continuous_variable(acv[offset_i], i);
+    currentVariables->all_continuous_variable(acv[offset_i], i);
     userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[offset_i], i);
     userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[offset_i], i);
-    currentVariables.all_continuous_variable_label(acv_labels[offset_i], i);
+    currentVariables->all_continuous_variable_label(acv_labels[offset_i], i);
   }
 }
 
@@ -1215,12 +1215,12 @@ update_discrete_int_variables_active_complement_from_model(const Model& model)
   // > cases like SubspaceModel can compute an offset for {c,di,ds,dr}v_end
   //   if views are the same
 
-  short active_view = currentVariables.view().first,
-     sm_active_view = model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = model.current_variables()->view().first;
   int div_offset = 0, offset_i;
   if (active_view == sm_active_view)
-    div_offset = ModelUtils::div(model) - currentVariables.div();
-  else if (currentVariables.adiv() != ModelUtils::adiv(model)) {
+    div_offset = ModelUtils::div(model) - currentVariables->div();
+  else if (currentVariables->adiv() != ModelUtils::adiv(model)) {
     // Disallow change in both view and active size
     Cerr << "Error: recasting of both view and active sizes not supported in "
 	 << "RecastModel::update_discrete_int_variables_active_complement_"
@@ -1229,28 +1229,28 @@ update_discrete_int_variables_active_complement_from_model(const Model& model)
   }
   // else retain offsets = 0
 
-  size_t i, div_begin = currentVariables.div_start(),
-    num_div  = currentVariables.div(), div_end = div_begin + num_div,
-    num_adiv = currentVariables.adiv();
+  size_t i, div_begin = currentVariables->div_start(),
+    num_div  = currentVariables->div(), div_end = div_begin + num_div,
+    num_adiv = currentVariables->adiv();
   const IntVector& adiv = ModelUtils::all_discrete_int_variables(model);
   const IntVector& adiv_l_bnds = ModelUtils::all_discrete_int_lower_bounds(model);
   const IntVector& adiv_u_bnds = ModelUtils::all_discrete_int_upper_bounds(model);
   StringMultiArrayConstView adiv_labels
     = ModelUtils::all_discrete_int_variable_labels(model);
   for (i=0; i<div_begin; ++i) {
-    currentVariables.all_discrete_int_variable(adiv[i], i);
+    currentVariables->all_discrete_int_variable(adiv[i], i);
     userDefinedConstraints.all_discrete_int_lower_bound(adiv_l_bnds[i], i);
     userDefinedConstraints.all_discrete_int_upper_bound(adiv_u_bnds[i], i);
-    currentVariables.all_discrete_int_variable_label(adiv_labels[i], i);
+    currentVariables->all_discrete_int_variable_label(adiv_labels[i], i);
   }
   for (i=div_end; i<num_adiv; ++i) {
     offset_i = i + div_offset;
-    currentVariables.all_discrete_int_variable(adiv[offset_i], i);
+    currentVariables->all_discrete_int_variable(adiv[offset_i], i);
     userDefinedConstraints.all_discrete_int_lower_bound(adiv_l_bnds[offset_i],
 							i);
     userDefinedConstraints.all_discrete_int_upper_bound(adiv_u_bnds[offset_i],
 							i);
-    currentVariables.all_discrete_int_variable_label(adiv_labels[offset_i], i);
+    currentVariables->all_discrete_int_variable_label(adiv_labels[offset_i], i);
   }
 }
 
@@ -1265,12 +1265,12 @@ update_discrete_string_variables_active_complement_from_model(
   // > cases like SubspaceModel can compute an offset for {c,di,ds,dr}v_end
   //   if views are the same
 
-  short active_view = currentVariables.view().first,
-     sm_active_view = model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = model.current_variables()->view().first;
   int dsv_offset = 0, offset_i;
   if (active_view == sm_active_view)
-    dsv_offset = ModelUtils::dsv(model) - currentVariables.dsv();
-  else if (currentVariables.adsv() != ModelUtils::adsv(model)) {
+    dsv_offset = ModelUtils::dsv(model) - currentVariables->dsv();
+  else if (currentVariables->adsv() != ModelUtils::adsv(model)) {
     // Disallow change in both view and active size
     Cerr << "Error: recasting of both view and active sizes not supported in "
 	 << "RecastModel::update_discrete_string_variables_active_complement_"
@@ -1279,20 +1279,20 @@ update_discrete_string_variables_active_complement_from_model(
   }
   // else retain offsets = 0
 
-  size_t i, dsv_begin = currentVariables.dsv_start(),
-    num_dsv  = currentVariables.dsv(), dsv_end = dsv_begin + num_dsv,
-    num_adsv = currentVariables.adsv();
+  size_t i, dsv_begin = currentVariables->dsv_start(),
+    num_dsv  = currentVariables->dsv(), dsv_end = dsv_begin + num_dsv,
+    num_adsv = currentVariables->adsv();
   StringMultiArrayConstView adsv = ModelUtils::all_discrete_string_variables(model);
   StringMultiArrayConstView adsv_labels
     = ModelUtils::all_discrete_string_variable_labels(model);
   for (i=0; i<dsv_begin; ++i) {
-    currentVariables.all_discrete_string_variable(adsv[i], i);
-    currentVariables.all_discrete_string_variable_label(adsv_labels[i], i);
+    currentVariables->all_discrete_string_variable(adsv[i], i);
+    currentVariables->all_discrete_string_variable_label(adsv_labels[i], i);
   }
   for (i=dsv_end; i<num_adsv; ++i) {
     offset_i = i + dsv_offset;
-    currentVariables.all_discrete_string_variable(adsv[offset_i], i);
-    currentVariables.all_discrete_string_variable_label(adsv_labels[offset_i],
+    currentVariables->all_discrete_string_variable(adsv[offset_i], i);
+    currentVariables->all_discrete_string_variable_label(adsv_labels[offset_i],
 							i);
   }
 }
@@ -1307,12 +1307,12 @@ update_discrete_real_variables_active_complement_from_model(const Model& model)
   // > cases like SubspaceModel can compute an offset for {c,di,ds,dr}v_end
   //   if views are the same
 
-  short active_view = currentVariables.view().first,
-     sm_active_view = model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = model.current_variables()->view().first;
   int drv_offset = 0, offset_i;
   if (active_view == sm_active_view)
-    drv_offset = ModelUtils::drv(model) - currentVariables.drv();
-  else if (currentVariables.adrv() != ModelUtils::adrv(model)) {
+    drv_offset = ModelUtils::drv(model) - currentVariables->drv();
+  else if (currentVariables->adrv() != ModelUtils::adrv(model)) {
     // Disallow change in both view and active size
     Cerr << "Error: recasting of both view and active sizes not supported in "
 	 << "RecastModel::update_discrete_real_variables_active_complement_"
@@ -1321,28 +1321,28 @@ update_discrete_real_variables_active_complement_from_model(const Model& model)
   }
   // else retain offsets = 0
 
-  size_t i, drv_begin = currentVariables.drv_start(),
-    num_drv  = currentVariables.drv(), drv_end = drv_begin + num_drv,
-    num_adrv = currentVariables.adrv();
+  size_t i, drv_begin = currentVariables->drv_start(),
+    num_drv  = currentVariables->drv(), drv_end = drv_begin + num_drv,
+    num_adrv = currentVariables->adrv();
   const RealVector& adrv = ModelUtils::all_discrete_real_variables(model);
   const RealVector& adrv_l_bnds = ModelUtils::all_discrete_real_lower_bounds(model);
   const RealVector& adrv_u_bnds = ModelUtils::all_discrete_real_upper_bounds(model);
   StringMultiArrayConstView adrv_labels
     = ModelUtils::all_discrete_real_variable_labels(model);
   for (i=0; i<drv_begin; ++i) {
-    currentVariables.all_discrete_real_variable(adrv[i], i);
+    currentVariables->all_discrete_real_variable(adrv[i], i);
     userDefinedConstraints.all_discrete_real_lower_bound(adrv_l_bnds[i], i);
     userDefinedConstraints.all_discrete_real_upper_bound(adrv_u_bnds[i], i);
-    currentVariables.all_discrete_real_variable_label(adrv_labels[i], i);
+    currentVariables->all_discrete_real_variable_label(adrv_labels[i], i);
   }
   for (i=drv_end; i<num_adrv; ++i) {
     offset_i = i + drv_offset;
-    currentVariables.all_discrete_real_variable(adrv[offset_i], i);
+    currentVariables->all_discrete_real_variable(adrv[offset_i], i);
     userDefinedConstraints.all_discrete_real_lower_bound(adrv_l_bnds[offset_i],
 							 i);
     userDefinedConstraints.all_discrete_real_upper_bound(adrv_u_bnds[offset_i],
 							 i);
-    currentVariables.all_discrete_real_variable_label(adrv_labels[offset_i], i);
+    currentVariables->all_discrete_real_variable_label(adrv_labels[offset_i], i);
   }
 }
 
@@ -1376,7 +1376,7 @@ void RecastModel::update_primary_response(const Model& model)
 
   // primary response function labels
   const StringArray& sm_resp_labels = ModelUtils::response_labels(model);
-  size_t i, num_primary = numFns 
+  size_t i, num_primary = numFns
     - userDefinedConstraints.num_nonlinear_eq_constraints()
     - userDefinedConstraints.num_nonlinear_ineq_constraints();
   for (i=0; i<num_primary; i++)
@@ -1446,7 +1446,7 @@ const RealVector& RecastModel::error_estimates()
     sm_error_est.function_values(subModel->error_estimates());
     if (outputLevel >= DEBUG_OUTPUT) // distinguish ScalingModel debug blocks
       Cout << "Transforming Error Estimates:\n";
-    transform_response(currentVariables, subModel->current_variables(),
+    transform_response(*currentVariables, *subModel->current_variables(),
 		       sm_error_est, recast_error_est);
     mappedErrorEstimates = recast_error_est.function_values();
     return mappedErrorEstimates;
@@ -1532,20 +1532,20 @@ void RecastModel::resize_response_mapping()
 
 
 bool RecastModel::
-db_lookup(const Variables& search_vars, const ActiveSet& search_set,
+db_lookup(std::shared_ptr<Variables> search_vars, const ActiveSet& search_set,
 	  Response& found_resp)
 {
   // transform from recast (Iterator) to sub-model (user) variables;
   // making copy to avoid modifying submodel state during the lookup
-  Variables sub_model_vars(subModel->current_variables().copy());
-  transform_variables(search_vars, sub_model_vars);
+  std::shared_ptr<Variables> sub_model_vars = subModel->current_variables()->copy();
+  transform_variables(*search_vars, *sub_model_vars);
 
   // the incoming set is for the recast problem, which must be converted
   // back to the underlying response set for evaluation by the subModel.
   ActiveSet sub_model_set;
-  transform_set(search_vars, search_set, sub_model_set);
+  transform_set(*search_vars, search_set, sub_model_set);
 
-  // invoke submodel lookup; making copy to avoid modifying submodel state 
+  // invoke submodel lookup; making copy to avoid modifying submodel state
   // during the lookup
   Response sub_model_resp(subModel->current_response().copy());
   // sub_model_resp must have right ASV so lookup's update will pull right data
@@ -1558,7 +1558,7 @@ db_lookup(const Variables& search_vars, const ActiveSet& search_set,
   // recast the subModel response ("user space") into the "iterator space"
   found_resp.active_set(search_set);
   if (primaryRespMapping || secondaryRespMapping)
-    transform_response(search_vars, sub_model_vars, sub_model_resp, found_resp);
+    transform_response(*search_vars, *sub_model_vars, sub_model_resp, found_resp);
   else
     found_resp.update(sub_model_resp);
 
@@ -1584,7 +1584,7 @@ ActiveSet RecastModel::default_active_set()
   // and that gradients/hessians, if available, are computed by a submodel and
   // hence can be provided by this model.
   ActiveSet set;
-  set.derivative_vector(currentVariables.all_continuous_variable_ids());
+  set.derivative_vector(currentVariables->all_continuous_variable_ids());
   bool has_deriv_vars = set.derivative_vector().size() != 0;
   ShortArray asv(numFns, 1);
   if(has_deriv_vars) {

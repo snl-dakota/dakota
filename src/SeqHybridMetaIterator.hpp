@@ -41,7 +41,7 @@ class SeqHybridMetaIterator: public MetaIterator
   friend class IteratorExecutor;
 
 public:
-  
+
   //
   //- Heading: Constructors and destructor
   //
@@ -79,7 +79,8 @@ protected:
   IntIntPair estimate_partition_bounds() override;
 
   /// return the final solution from selectedIterators (variables)
-  const Variables& variables_results() const override;
+  std::shared_ptr<Variables> variables_results() override;
+  std::shared_ptr<const Variables> variables_results() const override;
   /// return the final solution from selectedIterators (response)
   const Response&  response_results() const override;
 
@@ -149,7 +150,10 @@ private:
 };
 
 
-inline const Variables& SeqHybridMetaIterator::variables_results() const
+inline std::shared_ptr<Variables> SeqHybridMetaIterator::variables_results()
+{ return selectedIterators[methodStrings.size()-1]->variables_results(); }
+
+inline std::shared_ptr<const Variables> SeqHybridMetaIterator::variables_results() const
 { return selectedIterators[methodStrings.size()-1]->variables_results(); }
 
 
@@ -211,7 +215,7 @@ initialize_iterator(const VariablesArray& param_sets)
   // > all of parameterSets (numIteratorJobs == 1)
   size_t num_param_sets = param_sets.size();
   if (num_param_sets == 1)
-    selectedModels[seqCount]->current_variables().active_variables(param_sets[0]);
+    selectedModels[seqCount]->current_variables()->active_variables(*param_sets[0]);
   else if (selectedIterators[seqCount]->accepts_multiple_points())
     selectedIterators[seqCount]->initial_points(param_sets);
   else {

@@ -849,7 +849,7 @@ void SurrBasedMinimizer::print_results(std::ostream& s, short results_state)
     // output best variables
     s << "<<<<< Best parameters          ";
     if (num_best > 1) s << "(set " << i+1 << ") ";
-    s << "=\n" << bestVariablesArray[i];
+    s << "=\n" << *bestVariablesArray[i];
     // output best response
     const RealVector& best_fns = bestResponseArray[i].function_values();
     if (optimizationFlag) {

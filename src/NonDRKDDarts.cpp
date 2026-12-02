@@ -9,6 +9,7 @@
 
 
 #include "NonDRKDDarts.hpp"
+#include "DakotaVariables.hpp"
 #include "dakota_data_types.hpp"
 #include "dakota_system_defs.hpp"
 #include "ProblemDescDB.hpp"
@@ -54,7 +55,7 @@ NonDRKDDarts::NonDRKDDarts(ProblemDescDB& problem_db, ParallelLibrary& parallel_
     std::cout << "------------------" << std::endl;
     std::cout << "*** LAUNCH RKD ***" << std::endl;
     std::cout << "------------------" << std::endl;
-    
+
     if (emulatorSamples==0) emulatorSamples = 1E6;
 }
 
@@ -88,7 +89,7 @@ bool NonDRKDDarts::resize()
 
   return parent_reinit_comms;
 }
-    
+
     // --------------------------
     /** Generate Parameter Sets. */
     void NonDRKDDarts::pre_run()
@@ -96,29 +97,29 @@ bool NonDRKDDarts::resize()
         Analyzer::pre_run();
 
         Cout << "*** Generating " << samples << " points *** " << '\n';
-        
+
         initiate_random_number_generator(seed);
 
         init_rkd_darts(); // prepare global containers
-        
+
     }
     // --------------------------
     /** Loop over the set of samples and compute responses. */
     void NonDRKDDarts::core_run()
     {
         Cout << "*** Quantifying uncertainty *** " << '\n';
-        
+
         _eval_error = false;
-        
+
         if (fabs(seed - 1.0) < 1E-10) seed  = time(0); // Automated seed
         else if (fabs(seed - 1.0) < 2)
         {
             seed = 1234567890;
             _eval_error = true;
-            
+
             std::cout << "Evaluate Error: (0: No, 1: SmoothHerbie, 2: Herbie, 3: PlanarCross, 4: CircularCone) ";
             std::cin >> _test_function;
-            
+
             if (_test_function == 0) _eval_error = false;
             if (_test_function == 1) std::cout << "\nSmooth Herbie" << std::endl;
             if (_test_function == 2) std::cout << "\nHerbie" << std::endl;
@@ -132,14 +133,14 @@ bool NonDRKDDarts::resize()
     void NonDRKDDarts::post_run(std::ostream& s)
     {
         // generate outputs
-        
+
         iteratedModel->print_evaluation_summary(s);
-        
+
         s << "-----------------------------------------------------------------\n";
         Cout << "*** Printing integration results *** " << '\n';
         print_integration_results(s);
         s << "-----------------------------------------------------------------\n";
-        
+
         exit_rkd_darts(); // clean up memory
 
 	Analyzer::post_run(s);
@@ -157,16 +158,16 @@ bool NonDRKDDarts::resize()
         size_t i;
         size_t qlen = indx = sizeof Q / sizeof Q[0];
         for (i = 0; i < qlen; i++) Q[i] = 0;
-        
+
         c = 0.0; zc = 0.0;	/* current CSWB and SWB `borrow` */
         zx = 5212886298506819.0 / 9007199254740992.0;	/* SWB seed1 */
         zy = 2020898595989513.0 / 9007199254740992.0;	/* SWB seed2 */
-        
+
         size_t j;
         double s, t;	 /* Choose 32 bits for x, 32 for y */
         if (x == 0) x = 123456789; /* default seeds */
         unsigned long y = 362436069; /* default seeds */
-        
+
         /* Next, seed each Q[i], one bit at a time, */
         for (i = 0; i < qlen; i++)
         { /* using 9th bit from Cong+Xorshift */
@@ -204,7 +205,7 @@ bool NonDRKDDarts::resize()
             zy = t;
             zc = 0.0;
         }
-        
+
         /* Then get t as the next lag-1220 CSWB value */
         if (indx < 1220)
             t = Q[indx++];
@@ -229,7 +230,7 @@ bool NonDRKDDarts::resize()
             indx = 1;
             t = Q[0]; /* set indx, exit 'else' with t=Q[0] */
         } /* end else segment; return t-zy mod 1 */
-        
+
         return ((t < zy) ? 1.0 + (t - zy) : t - zy);
     }
     // ----------------------------------------------------------------
@@ -242,27 +243,27 @@ bool NonDRKDDarts::resize()
         _evaluation_budget = samples;
         _max_num_neighbors = 4;
         _discont_jump_threshold = 0.8;
-        
+
         initialize_level_mappings();
-        
+
         _xmin = new double[_num_dim];
         _xmax = new double[_num_dim];
-        
+
         const RealVector&  lower_bounds = ModelUtils::continuous_lower_bounds(*iteratedModel);
         const RealVector&  upper_bounds = ModelUtils::continuous_upper_bounds(*iteratedModel);
-        
+
         for (size_t idim = 0; idim < _num_dim; idim++)
         {
             _xmin[idim] = lower_bounds[idim];
             _xmax[idim] = upper_bounds[idim];
         }
-        
+
         initiate_random_number_generator(seed);
-        
+
         create_rkd_containers(100 * samples); // To be reviewed?
-        
+
         _num_inserted_points = 0;
-        
+
         _fval = new double*[numFunctions];
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) _fval[resp_fn_count] = new double[100 * samples];
     }
@@ -283,7 +284,7 @@ bool NonDRKDDarts::resize()
         _sample_right_interp_err = new double[_max_num_samples];
         _sample_left_ev_err = new double[_max_num_samples];
         _sample_right_ev_err = new double[_max_num_samples];
-        
+
         // root sample index = 0
         _sample_dim[0] = 0; // has no meaning
         _sample_parent[0] = UINT_MAX; // has no meaning
@@ -298,7 +299,7 @@ bool NonDRKDDarts::resize()
         _sample_left_ev_err[0] = 0.0; // has no meaning
         _sample_right_ev_err[0] = 0.0; // has no meaning
         _num_samples++;
-        
+
         _I_RKD = new double[numFunctions];
     }
     // ----------------------------------------------------------------
@@ -312,21 +313,21 @@ bool NonDRKDDarts::resize()
     {
         delete[] _xmin;
         delete[] _xmax;
-        
+
         delete[] _sample_dim;
         delete[] _sample_parent;
         delete[] _sample_first_child;
         delete[] _sample_num_children;
         delete[] _sample_left;
         delete[] _sample_right;
-        
+
         delete[] _sample_coord;
         delete[] _sample_value;
         delete[] _sample_left_interp_err;
         delete[] _sample_right_interp_err;
         delete[] _sample_left_ev_err;
         delete[] _sample_right_ev_err;
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++) delete[] _fval[resp_fn_count];
         delete[] _fval;
     }
@@ -337,14 +338,14 @@ bool NonDRKDDarts::resize()
         clock_t start_time, end_time;
         double cpu_time, total_time(0.0);
         start_time = clock();
-        
+
         create_initial_children(0);
-        
+
         while (_num_evaluations < _evaluation_budget) improve_parent_evaluation(0);
-        
+
         end_time = clock();
         cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-        
+
         estimate_rkd_surrogate();
     }
     // ----------------------------------------------------------------
@@ -352,16 +353,16 @@ bool NonDRKDDarts::resize()
     void NonDRKDDarts::create_initial_children(size_t parent)
     {
         double u, dx, xx;
-        
+
         size_t child_dim = _sample_dim[parent] + 1;
         if (parent == 0) child_dim = 0;
-        
+
         size_t left_child = _num_samples;
         u = generate_a_random_number();
         dx = _xmax[child_dim] - _xmin[child_dim];
         xx = _xmin[child_dim] + 0.125 * dx + 0.25 * u * dx;
         create_new_sample(parent, 0, 0, xx); // hyperplane
-        
+
         size_t right_child = _num_samples;
         u = generate_a_random_number();
         dx = _xmax[child_dim] - _xmin[child_dim];
@@ -374,11 +375,11 @@ bool NonDRKDDarts::resize()
     void NonDRKDDarts::create_new_sample(size_t parent, size_t left, size_t right, double position)
     {
         if (_num_evaluations == _evaluation_budget) return;
-        
+
         size_t sample = _num_samples;
         size_t idim = _sample_dim[parent] + 1;
         if (parent == 0) idim = 0;
-        
+
         _sample_dim[sample] = idim;
         _sample_parent[sample] = parent;
         _sample_first_child[sample] = 0; // means has no child yet
@@ -395,12 +396,12 @@ bool NonDRKDDarts::resize()
         _sample_right_ev_err[sample] = 0.0; // initial guess
         _num_samples++;  _sample_num_children[parent]++; _sample_num_children[sample] = 0;
         //std::cout << "New sample created, index = " << sample  << ", left = " << _sample_left[sample] << " , x = " << _sample_coord[sample] << ", parent = "<< parent << std::endl;
-        
+
         if (idim < _num_dim - 1)
         {
             create_initial_children(sample);
             double err = get_surrogate_interp_error(sample);
-            
+
             double min_err_neighbor = DBL_MAX;
             if (left > 0) min_err_neighbor = get_surrogate_interp_error(left);
             if (right > 0)
@@ -413,7 +414,7 @@ bool NonDRKDDarts::resize()
                 improve_parent_evaluation(sample);
                 err = get_surrogate_interp_error(sample);
             }
-            
+
             min_err_neighbor = err;
             if (left > 0)
             {
@@ -424,7 +425,7 @@ bool NonDRKDDarts::resize()
                     err = get_surrogate_interp_error(left);
                 }
             }
-            
+
             if (right > 0)
             {
                 err = get_surrogate_interp_error(right);
@@ -447,20 +448,20 @@ bool NonDRKDDarts::resize()
                 cc = pp;
             }
             compute_response(x);
-            
-            
+
+
             for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
             {
                 double fval = iteratedModel->current_response().function_value(resp_fn_count);
                 _fval[resp_fn_count][_num_evaluations] = fval;
             }
             _sample_value[sample] = _fval[0][_num_evaluations];
-            
+
             _num_evaluations++;
-            
+
             delete[] x;
         }
-        
+
         evaluate_1d_surrogate(parent);
     }
     // ----------------------------------------------------------------
@@ -470,7 +471,7 @@ bool NonDRKDDarts::resize()
         size_t num_samples = _sample_num_children[parent];
         size_t* samples = new size_t[num_samples];
         get_children(parent, samples);
-        
+
         double err(0.0);
         for (size_t i = 0; i < num_samples; i++)
         {
@@ -488,16 +489,16 @@ bool NonDRKDDarts::resize()
         size_t child_dim = _sample_dim[parent] + 1;
         if (parent == 0) child_dim = 0;
         if (child_dim == _num_dim - 1) return 0.0;
-        
+
         size_t num_samples = _sample_num_children[parent];
         size_t* samples = new size_t[num_samples];
         get_children(parent, samples);
-        
+
         double surrogate_ev_err(0.0);
         for (size_t i = 0; i < num_samples; i++)
         {
             size_t sample_index = samples[i];
-            
+
             size_t idim = _sample_dim[sample_index];
             double xseed = _sample_coord[sample_index];
             double xmin = _xmin[idim]; double xmax = _xmax[idim];
@@ -511,12 +512,12 @@ bool NonDRKDDarts::resize()
                 size_t right = _sample_right[sample_index];
                 xmax = 0.5 * (_sample_coord[sample_index] + _sample_coord[right]);
             }
-            
+
             double eval_err = get_surrogate_interp_error(sample_index);
-            
+
             _sample_left_ev_err[sample_index] = eval_err * (xseed - xmin);
             _sample_right_ev_err[sample_index] = eval_err * (xmax - xseed);
-            
+
             surrogate_ev_err+= _sample_left_ev_err[sample_index];
             surrogate_ev_err+= _sample_right_ev_err[sample_index];
         }
@@ -584,12 +585,12 @@ bool NonDRKDDarts::resize()
     {
         double* x_quad;
         double* w_quad;
-        
+
         size_t poly_order = num_data_points - 1;
         size_t num_quadrature_points = (poly_order + 1) / 2 + 1;
         x_quad = new double[num_quadrature_points];
         w_quad = new double[num_quadrature_points];
-        
+
         if (num_quadrature_points == 1)
         {
             x_quad[0] = 0.0000000000000000; w_quad[0] = 2.0000000000000000;
@@ -676,7 +677,7 @@ bool NonDRKDDarts::resize()
             x_quad[9] =  0.9739065285171717; w_quad[9] = 0.0666713443086881;
         }
         else std::cout<< "*** Error:: Too many quadrature points are needed!!" << std::endl;
-        
+
         double sum(0.0), err(0.0);
         for (size_t i = 0; i < num_quadrature_points; i++)
         {
@@ -697,9 +698,9 @@ bool NonDRKDDarts::resize()
         size_t num_samples = _sample_num_children[parent];
         size_t* samples = new size_t[num_samples];
         get_children(parent, samples);
-        
+
         double tot_interp_err(0.0), tot_ev_err(0.0);
-        
+
         for (size_t i = 0; i < num_samples; i++)
         {
             size_t sample_index = samples[i];
@@ -708,18 +709,18 @@ bool NonDRKDDarts::resize()
             tot_ev_err+= _sample_left_ev_err[sample_index];
             tot_ev_err+= _sample_right_ev_err[sample_index];
         }
-        
+
         //if (parent == 0)
         //std::cout<< "*** surrogate = " << parent << " , interp_err = " << tot_interp_err << " , ev_err = " << tot_ev_err << std::endl;
-        
+
         double tot_err = tot_interp_err + tot_ev_err;
-        
+
         double u = generate_a_random_number();
-        
+
         if (u < tot_interp_err / tot_err)
         {
             //::cout<< "   -> improving interpolation ... " << std::endl;
-            
+
             // improve interpolation error
             u = generate_a_random_number();
             double sum = 0.0;
@@ -729,7 +730,7 @@ bool NonDRKDDarts::resize()
                 size_t idim = _sample_dim[sample_index];
                 sum += _sample_left_interp_err[sample_index]/tot_interp_err;
                 sum +=  _sample_right_interp_err[sample_index]/tot_interp_err;
-                
+
                 if (u < sum + 1E-10)
                 {
                     // refine cell to improve interpolation error
@@ -758,7 +759,7 @@ bool NonDRKDDarts::resize()
                         size_t right = _sample_right[sample_index];
                         double xmin = 0.5 *  _sample_coord[sample_index] +  0.5 * _xmax[idim];
                         double xmax = (1.0/6.0) *_sample_coord[sample_index] + (5.0/6.0) * _xmax[idim];
-                        
+
                         if (right > 0)
                         {
                             xmin = (2.0/3.0) * _sample_coord[sample_index] + (1.0/3.0) * _sample_coord[right];
@@ -783,7 +784,7 @@ bool NonDRKDDarts::resize()
                 size_t idim = _sample_dim[sample_index];
                 sum += _sample_left_ev_err[sample_index]/tot_ev_err;
                 sum += _sample_right_ev_err[sample_index]/tot_ev_err;
-                
+
                 if (u < sum + 1E-10)
                 {
                     // improve evaluation of this sample
@@ -793,7 +794,7 @@ bool NonDRKDDarts::resize()
             }
         }
         evaluate_1d_surrogate(parent);
-        
+
         delete[] samples;
     }
     // ----------------------------------------------------------------
@@ -802,15 +803,15 @@ bool NonDRKDDarts::resize()
         size_t num_samples = _sample_num_children[parent];
         size_t* samples = new size_t[num_samples];
         get_children(parent, samples);
-        
+
         size_t num_neighbors;
         size_t* neighbors = new size_t[_max_num_neighbors];
         double* data_x    = new double[_max_num_neighbors + 1];
         double* data_f    = new double[_max_num_neighbors + 1];
-        
+
         bool rc_left(true);
         size_t rc_seed;
-        
+
         double integ(0.0), total_interp_err(0.0), discont_err(0.0), rc(0.0);
         for (size_t i = 0; i < num_samples; i++)
         {
@@ -824,7 +825,7 @@ bool NonDRKDDarts::resize()
             }
             data_x[num_neighbors] = _sample_coord[sample_index];
             data_f[num_neighbors] = _sample_value[sample_index];
-            
+
             size_t idim = _sample_dim[sample_index];
             double xseed = _sample_coord[sample_index];
             double xmin = _xmin[idim]; double xmax = _xmax[idim];
@@ -838,7 +839,7 @@ bool NonDRKDDarts::resize()
                 size_t right = _sample_right[sample_index];
                 xmax = 0.5 * (_sample_coord[sample_index] + _sample_coord[right]);
             }
-            
+
             if (num_neighbors == 0)
             {
                 _sample_left_interp_err[sample_index] = 0.0;
@@ -850,10 +851,10 @@ bool NonDRKDDarts::resize()
                 integ += integrate_legendre_gauss(xmin, xseed, num_neighbors + 1, data_x, data_f, _sample_left_interp_err[sample_index]);
                 integ += integrate_legendre_gauss(xseed, xmax, num_neighbors + 1, data_x, data_f, _sample_right_interp_err[sample_index]);
             }
-            
+
             total_interp_err+= _sample_left_interp_err[sample_index];
             total_interp_err+= _sample_right_interp_err[sample_index];
-            
+
             // adding err due to discontinuity
             size_t left = _sample_left[sample_index];
             if (left > 0)
@@ -866,7 +867,7 @@ bool NonDRKDDarts::resize()
                     discont_err += dF * (xseed - xmin);
                 }
             }
-            
+
             size_t right = _sample_right[sample_index];
             if (right > 0)
             {
@@ -878,7 +879,7 @@ bool NonDRKDDarts::resize()
                     discont_err += dF * (xmax - xseed);
                 }
             }
-            
+
             if (xseed - xmin > rc)
             {
                 rc = xseed - xmin; rc_left = true;
@@ -900,10 +901,10 @@ bool NonDRKDDarts::resize()
             if (rc_left) _sample_left_interp_err[rc_seed] = rc;
             else         _sample_right_interp_err[rc_seed] = rc;
         }
-        
+
         _sample_value[parent] = integ;
         estimate_surrogate_evaluation_err(parent);
-        
+
         delete[] samples;
         delete[] neighbors;
         delete[] data_x;
@@ -914,19 +915,19 @@ bool NonDRKDDarts::resize()
     {
         RealVector newX(_num_dim);
         for (size_t idim = 0; idim < _num_dim; idim++) newX[idim] = x[idim];
-        
+
         ModelUtils::continuous_variables(*iteratedModel, newX);
         // bypass the surrogate model to evaluate the underlying truth model
         iteratedModel->surrogate_response_mode(BYPASS_SURROGATE);
         iteratedModel->evaluate();
-        
+
         // TODO: later, generalize DataFitSurrModel to automatically
         // cache the points when in bypass mode
         add_surrogate_data(iteratedModel->current_variables(),
                            iteratedModel->current_response());
     }
     // ----------------------------------------------------------------
-    void NonDRKDDarts::add_surrogate_data(const Variables& vars, const Response& resp)
+    void NonDRKDDarts::add_surrogate_data(std::shared_ptr<Variables> vars, const Response& resp)
     {
         // TODO: have the surrogate model instead cache the data when in
         // bypass mode
@@ -950,38 +951,38 @@ bool NonDRKDDarts::resize()
             ModelUtils::continuous_variable(*iteratedModel, x[vi], vi);
         // TODO: use active_set_vector for efficiency if you truly only
         // need 1 response function?
-        
+
         iteratedModel->evaluate();
-        
+
         const RealVector& fn_vals = iteratedModel->current_response().function_values();
-        
+
         return fn_vals[function_index];
     }
     // ----------------------------------------------------------------
     void NonDRKDDarts::estimate_rkd_surrogate()
     {
         clock_t start_time, end_time; double cpu_time, total_time(0.0);
-        
+
         start_time = clock();
-        
+
         // Build a surrogate over the final sample set. Type: as specified in the input spec
         build_surrogate();
-        
+
         end_time = clock();
         cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-        
+
         std::cout.precision(4);
         std::cout <<  "<<<<< RKD :: Surrogate model built in " << std::fixed << cpu_time << " seconds." << std::endl<< std::endl;
-        
+
         // evaluate the surrogate for the given function
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
             _I_RKD[resp_fn_count]= 0.0;
-        
+
         start_time = clock();
-        
+
         double rkd_exact = 0.0;
-        
+
         double* tmp_pnt = new double[_num_dim];
         for (size_t isample = 0; isample < emulatorSamples; isample++)
         {
@@ -990,14 +991,14 @@ bool NonDRKDDarts::resize()
             {
                 tmp_pnt[idim] = _xmin[idim] + generate_a_random_number() * (_xmax[idim] - _xmin[idim]);
             }
-            
+
             double f_exact = 0.0;
             if (_eval_error)
             {
                 f_exact = f_true(tmp_pnt);
                 rkd_exact+= f_exact;
             }
-            
+
             for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
             {
                 // evaluate sample point using surrogate
@@ -1007,24 +1008,24 @@ bool NonDRKDDarts::resize()
         }
         end_time = clock();
         cpu_time = ((double) (end_time - start_time)) / CLOCKS_PER_SEC; total_time += cpu_time;
-        
+
         std::cout <<  "<<<<< RKD :: Surrogate model evaluated in " << std::fixed << cpu_time << " seconds." << std::endl << std::endl;
-        
+
         double vol(1.0);
         for (size_t idim = 0; idim < _num_dim; idim++) vol *= _xmax[idim] - _xmin[idim];
-        
-        
+
+
         // Passing results to gloabl containers
         if (_eval_error)
         {
             rkd_exact*= vol/emulatorSamples;
         }
-        
+
         for (size_t resp_fn_count = 0; resp_fn_count < numFunctions; resp_fn_count++)
         {
             _I_RKD[resp_fn_count]*= vol/emulatorSamples;
         }
-        
+
         if (_eval_error)
         {
             std::cout.precision(15);
@@ -1085,20 +1086,20 @@ bool NonDRKDDarts::resize()
             h = std::sqrt(h);
             return h;
         }
-        
+
         return 0.0;
     }
     // ----------------------------------------------------------------
     void NonDRKDDarts::print_integration_results(std::ostream& s)
     {
         size_t width = write_precision+7, w2p2 = 2*width+2, w3p4 = 3*width+4;
-        
+
         StringMultiArrayConstView uv_labels
         = ModelUtils::continuous_variable_labels(*iteratedModel);
         const StringArray& fn_labels = ModelUtils::response_labels(*iteratedModel);
-        
+
         std::cout << std::endl;
-        
+
         std::cout << "RKD Numerical Integration results using " << samples << " samples:" << std::endl << std::endl;
 
         for (size_t i = 0; i < numFunctions; i++) {
@@ -1106,7 +1107,7 @@ bool NonDRKDDarts::resize()
         }
     }
     ///////////////////////////////////////////////////////////////////
-    
+
 // --------------------------------------------------------------------
 } // namespace Dakota
 

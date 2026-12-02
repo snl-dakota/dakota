@@ -59,7 +59,7 @@ public:
   /// @return Pointer to the cached or new Iterator
   static std::shared_ptr<Iterator> get_iterator(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib);
 
-    
+
   /// @brief retrieve existing Iterator if it exists or instantiate a new one
   /// @param problem_db Instantiate from this database
   /// @param model If Iterator is instantiated, construct using this model
@@ -70,12 +70,12 @@ public:
   /// @param method_name Name (i.e. type) of the method
   /// @param model Cached Iterator must use this model; also, if Iterator is instantiated, construct using this model
   /// @return Pointer to the cached or new Iterator
-  static std::shared_ptr<Iterator> get_iterator( 
+  static std::shared_ptr<Iterator> get_iterator(
     const String& method_name, std::shared_ptr<Model> model);
 
 
   /// @brief Return a reference to the instantiated Iterators for a study
-  /// @param problem_db 
+  /// @param problem_db
   /// @return Instantiated iterators
   static std::list<std::shared_ptr<Iterator>>& iterator_cache(ProblemDescDB& problem_db);
 
@@ -144,7 +144,7 @@ public:
   virtual void pre_output();
   /// read tabular data for post-run mode
   virtual void post_input();
-  
+
   /// restore initial state for repeated sub-iterator executions
   virtual void reset();
 
@@ -161,7 +161,7 @@ public:
 					const ShortArray& ds_target2,
 					const ShortArray& dr_target2);
   /// set primaryResponseCoefficients, secondaryResponseCoefficients
-  /// within derived Iterators; Necessary for scalarization case in 
+  /// within derived Iterators; Necessary for scalarization case in
   /// MLMC NonDMultilevelSampling to map scalarization in nested context
   virtual void nested_response_mappings(const RealMatrix& primary_coeffs,
 					const RealMatrix& secondary_coeffs);
@@ -187,7 +187,8 @@ public:
   virtual void update_local_results(int job_index);
 
   /// return a single final iterator solution (variables)
-  virtual const Variables& variables_results() const;
+  virtual std::shared_ptr<Variables> variables_results();
+  virtual std::shared_ptr<const Variables> variables_results() const;
   /// return a single final iterator solution (response)
   virtual const Response&  response_results() const;
 
@@ -271,9 +272,9 @@ public:
   /// get the current number of samples
   virtual size_t num_samples() const;
   /// reset sampling iterator to use at least min_samples
-  virtual void sampling_reset(size_t min_samples, bool all_data_flag, 
+  virtual void sampling_reset(size_t min_samples, bool all_data_flag,
 			      bool stats_flag);
-  /// set reference number of samples, which is a lower bound during reset 
+  /// set reference number of samples, which is a lower bound during reset
   virtual void sampling_reference(size_t samples_ref);
 
   /// increment to next in sequence of refinement samples
@@ -434,7 +435,7 @@ protected:
   /// constructor initializes the base class part of letter classes
   /// (BaseConstructor overloading avoids infinite recursion in the
   /// derived class constructors - Coplien, p. 139)
-  Iterator(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, 
+  Iterator(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib,
 	   std::shared_ptr<TraitsBase> traits =
 	   std::shared_ptr<TraitsBase>(new TraitsBase()));
   /// DI constructor using a method IR store plus study services
@@ -621,7 +622,7 @@ private:
   //
   //- Heading: Data
   //
-  
+
 
   /// method identifier string from the input file, or an
   /// auto-generated ID, such that each instance of an Iterator has a
@@ -677,7 +678,7 @@ parallel_configuration_iterator_map() const
 
 inline void Iterator::iterated_model(std::shared_ptr<Model> model)
 {
-  iteratedModel = model; 
+  iteratedModel = model;
 }
 
 
@@ -741,7 +742,7 @@ inline void Iterator::maximum_iterations(size_t max_iter)
 
 inline void Iterator::convergence_tolerance(Real conv_tol)
 {
-  convergenceTol = conv_tol; 
+  convergenceTol = conv_tol;
 }
 
 
@@ -751,7 +752,7 @@ inline Real Iterator::convergence_tolerance() const
 
 inline void Iterator::output_level(short out_lev)
 {
-  outputLevel = out_lev; 
+  outputLevel = out_lev;
 }
 
 
@@ -760,8 +761,8 @@ inline short Iterator::output_level() const
 
 
 inline void Iterator::summary_output(bool summary_output_flag)
-{ 
-  summaryOutputFlag = summary_output_flag; 
+{
+  summaryOutputFlag = summary_output_flag;
 }
 
 
@@ -770,7 +771,7 @@ inline size_t Iterator::num_final_solutions() const
 
 
 inline void Iterator::num_final_solutions(size_t num_final)
-{ 
+{
   numFinalSolutions = num_final;
 }
 

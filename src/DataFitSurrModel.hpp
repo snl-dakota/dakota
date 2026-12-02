@@ -46,7 +46,7 @@ class StudyServices;
 class DataFitSurrModel: public SurrogateModel, public std::enable_shared_from_this<DataFitSurrModel>
 {
 public:
-  
+
   //
   //- Heading: Constructors and destructor
   //
@@ -56,7 +56,7 @@ public:
   DataFitSurrModel(const IRStore& model_store,
                    std::shared_ptr<Model> truth_model,
                    std::shared_ptr<Iterator> dace_iterator,
-                   const Variables& variables, const Response& response,
+                   std::shared_ptr<Variables> variables, const Response& response,
                    std::shared_ptr<StudyServices> services);
   /// alternate constructor for instantiations on the fly
   DataFitSurrModel(std::shared_ptr<Iterator> dace_iterator, std::shared_ptr<Model> actual_model,
@@ -104,7 +104,7 @@ public:
   /// it if requested
   void append_approximation(bool rebuild_flag) override;
   /// appends a point to a global approximation and rebuilds it if requested
-  void append_approximation(const Variables& vars,
+  void append_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr,
 			    bool rebuild_flag) override;
   /// appends a matrix of points to a global approximation and rebuilds it
@@ -119,7 +119,7 @@ public:
   /// if requested
   void append_approximation(const IntVariablesMap& vars_map,
 			    const IntResponseMap&  resp_map, bool rebuild_flag) override;
-          
+
   /// return this model instance
   std::shared_ptr<Model> surrogate_model(size_t i = _NPOS) override;
   /// return this model instance
@@ -141,14 +141,14 @@ public:
   void update_model(std::shared_ptr<Model> model) override;
   void update_from_model(std::shared_ptr<Model> model) override;
 
-  
+
   const SizetArray& nested_acv1_indices() const override;
   const ShortArray& nested_acv2_targets() const override;
   short query_distribution_parameter_derivatives() const override;
 
   void check_submodel_compatibility(const Model& sub_model) override;
 
-  // Perform the response computation portions specific to this derived 
+  // Perform the response computation portions specific to this derived
   // class.  In this case, it simply employs approxInterface->map()/synch()/
   // synch_nowait() where approxInterface is a local, multipoint, or global
   // approximation.
@@ -175,7 +175,7 @@ public:
   /// remove all model keys within approxInterface
   void clear_model_keys() override;
 
-  
+
   /// return actualModel
   std::shared_ptr<Model> truth_model() override;
   /// return actualModel
@@ -218,7 +218,7 @@ public:
   /// Builds the local/multipoint/global approximation using
   /// daceIterator/actualModel to generate new data points that
   /// augment the passed vars/response anchor point
-  bool build_approximation(const Variables& vars,
+  bool build_approximation(std::shared_ptr<Variables> vars,
 			   const IntResponsePair& response_pr) override;
 
 
@@ -233,7 +233,7 @@ public:
   /// rebuilds the approximation if requested
   void update_approximation(bool rebuild_flag) override;
   /// replaces the anchor point, and rebuilds the approximation if requested
-  void update_approximation(const Variables& vars,
+  void update_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr,
 			    bool rebuild_flag) override;
   /// replaces the current points array and rebuilds the approximation
@@ -272,7 +272,7 @@ public:
   bool formulation_updated() const override;
   /// update the formulation status in approxInterface
   void formulation_updated(bool update) override;
-  
+
   /// execute the DACE iterator to generate build data
   void run_dace() override;
 
@@ -374,7 +374,7 @@ public:
   const Real convergenceTolerance;
   /// Max number of iterations for which there is no average improvement
   const int softConvergenceLimit;
-  /// Type of error metric to test for surrogate refinement convegence 
+  /// Type of error metric to test for surrogate refinement convegence
   const String refineCVMetric;
   /// Number of cross validation folds for surrogate refinement
   const int refineCVFolds;
@@ -393,7 +393,7 @@ private:
   /// finalize file stream for exporting surrogate evaluations
   void finalize_export();
   /// initialize file stream for exporting surrogate evaluations
-  void export_point(int eval_id, const Variables& vars, const Response& resp);
+  void export_point(int eval_id, std::shared_ptr<Variables> vars, const Response& resp);
 
   /// Common code for processing of approximate response maps shared by
   /// derived_synchronize() and derived_synchronize_nowait()
@@ -405,7 +405,7 @@ private:
   /// Builds a local or multipoint approximation using actualModel
   void build_local_multipoint();
   /// Builds a local or multipoint approximation using actualModel
-  void build_local_multipoint(const Variables& vars,
+  void build_local_multipoint(std::shared_ptr<Variables> vars,
 			      const IntResponsePair& response_pr);
 
   /// Updates fit arrays for global approximations
@@ -422,7 +422,7 @@ private:
   /// clear current data from approxInterface
   void clear_approx_interface();
   /// update anchor data in approxInterface
-  void update_approx_interface(const Variables& vars,
+  void update_approx_interface(std::shared_ptr<Variables> vars,
 			       const IntResponsePair& response_pr);
   /// build the approxInterface surrogate, passing variable bounds
   void build_approx_interface();
@@ -971,7 +971,7 @@ inline void DataFitSurrModel::
 serve_run(ParLevLIter pl_iter, int max_eval_concurrency)
 {
   // don't recurse, as actualModel->serve() will set actualModel comms
-  set_communicators(pl_iter, max_eval_concurrency, false);       
+  set_communicators(pl_iter, max_eval_concurrency, false);
 
   if (actualModel) {
     if(daceIterator)

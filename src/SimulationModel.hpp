@@ -41,10 +41,10 @@ public:
   //
 
   SimulationModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
-  SimulationModel(const IRStore& model_store, const Variables& variables,
+  SimulationModel(const IRStore& model_store, std::shared_ptr<Variables> variables,
                   std::shared_ptr<Interface> interface, const Response& response,
                   std::shared_ptr<StudyServices> services); ///< DI constructor
-  
+
   /// Return the "default" or maximal ActiveSet for the model
   //ActiveSet default_active_set();
 
@@ -91,7 +91,7 @@ protected:
   /// return costMetadataIndex
   size_t cost_metadata_index() const override;
 
-  // Perform the response computation portions specific to this derived 
+  // Perform the response computation portions specific to this derived
   // class.  In this case, it simply employs userDefinedInterface->map()/
   // synch()/synch_nowait()
   //
@@ -176,7 +176,7 @@ protected:
   /// set the hierarchical eval ID tag prefix
   void eval_tag_prefix(const String& eval_id_str) override;
 
-  
+
   /// Return the "default" or maximal ActiveSet for the userDefinedInterface
   ActiveSet default_interface_active_set();
 
@@ -246,7 +246,7 @@ inline void SimulationModel::derived_interface(std::shared_ptr<Interface> di)
 
 
 /* There is a default solution level (nominal settings) even if no
-   solution control is provided */ 
+   solution control is provided */
 inline size_t SimulationModel::solution_levels() const
 { return solnCntlCostMap.size(); }
 
@@ -275,15 +275,15 @@ inline void SimulationModel::derived_evaluate(const ActiveSet& set)
   ++simModelEvalCntr;
 
   if(interfEvaluationsDBState == EvaluationsDBState::UNINITIALIZED)
-      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, 
-          interface_id(), "simulation", currentVariables, currentResponse, 
+      interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId,
+          interface_id(), "simulation", *currentVariables, currentResponse,
           default_interface_active_set(), userDefinedInterface->analysis_components());
 
   userDefinedInterface->map(currentVariables, set, currentResponse);
 
   if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE) {
     evaluationsDB.store_interface_variables(modelId, interface_id(),
-        userDefinedInterface->evaluation_id(), set, currentVariables);
+        userDefinedInterface->evaluation_id(), set, *currentVariables);
     evaluationsDB.store_interface_response(modelId, interface_id(),
         userDefinedInterface->evaluation_id(), currentResponse);
   }
@@ -298,14 +298,14 @@ inline void SimulationModel::derived_evaluate_nowait(const ActiveSet& set)
 
   if(interfEvaluationsDBState == EvaluationsDBState::UNINITIALIZED)
     interfEvaluationsDBState = evaluationsDB.interface_allocate(modelId, interface_id(),
-        "simulation", currentVariables, currentResponse, default_interface_active_set(), 
+        "simulation", *currentVariables, currentResponse, default_interface_active_set(),
         userDefinedInterface->analysis_components());
 
   userDefinedInterface->map(currentVariables, set, currentResponse, true);
 
-  if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE) 
+  if(interfEvaluationsDBState == EvaluationsDBState::ACTIVE)
       evaluationsDB.store_interface_variables(modelId, interface_id(),
-      userDefinedInterface->evaluation_id(), set, currentVariables);
+      userDefinedInterface->evaluation_id(), set, *currentVariables);
 
   // Even though each evaluate on SimulationModel results in a corresponding
   // Interface mapping, we utilize an id mapping to protect against the case
@@ -362,7 +362,7 @@ inline void SimulationModel::serialize_threshold(size_t thresh)
 
 inline bool SimulationModel::derived_scheduler_overload() const
 {
-  return ( userDefinedInterface->iterator_eval_dedicated_scheduler() && 
+  return ( userDefinedInterface->iterator_eval_dedicated_scheduler() &&
            userDefinedInterface->multi_proc_eval() ) ? true : false;
 }
 

@@ -74,7 +74,7 @@ public:
   /// print best evaluation matching vars and set, or partial matches
   /// with matching variables only.
   static void print_best_eval_ids(const String& interface_id,
-				  const Variables& best_vars,
+				  std::shared_ptr<Variables> best_vars,
 				  const ActiveSet& active_set,
 				  std::ostream& s);
 
@@ -103,10 +103,10 @@ protected:
   //
 
   /// default constructor
-  Minimizer(std::shared_ptr<TraitsBase> traits = 
+  Minimizer(std::shared_ptr<TraitsBase> traits =
       std::shared_ptr<TraitsBase>(new TraitsBase()));
   /// standard constructor
-  Minimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib,  std::shared_ptr<Model> model, 
+  Minimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib,  std::shared_ptr<Model> model,
       std::shared_ptr<TraitsBase> traits =
       std::shared_ptr<TraitsBase>(new TraitsBase()));
   /// DI constructor using method IR plus optional runtime services
@@ -117,17 +117,17 @@ protected:
       const ViewRequest& view_req = ViewRequest(ViewRequest::DESIGN));
 
   /// alternate constructor for "on the fly" instantiations
-  Minimizer(unsigned short method_name, std::shared_ptr<Model> model, 
-      std::shared_ptr<TraitsBase> traits = 
+  Minimizer(unsigned short method_name, std::shared_ptr<Model> model,
+      std::shared_ptr<TraitsBase> traits =
       std::shared_ptr<TraitsBase>(new TraitsBase()));
   /// alternate constructor for "on the fly" instantiations
   Minimizer(unsigned short method_name, size_t num_lin_ineq, size_t num_lin_eq,
-	    size_t num_nln_ineq, size_t num_nln_eq, 
-            std::shared_ptr<TraitsBase> traits = 
+	    size_t num_nln_ineq, size_t num_nln_eq,
+            std::shared_ptr<TraitsBase> traits =
             std::shared_ptr<TraitsBase>(new TraitsBase()));
   /// alternate constructor for "on the fly" instantiations
   Minimizer(std::shared_ptr<Model> model, size_t max_iter, size_t max_eval, Real conv_tol,
-	    std::shared_ptr<TraitsBase> traits = 
+	    std::shared_ptr<TraitsBase> traits =
 	    std::shared_ptr<TraitsBase>(new TraitsBase()));
 
   /// destructor
@@ -228,7 +228,7 @@ protected:
 
   /// archive the index'th set of constraints
   void archive_best_constraints() const;
-  
+
   /// Archive residuals when calibration terms are used
   void archive_best_residuals() const;
 
@@ -242,7 +242,7 @@ protected:
 
   /// infers MOO/NLS solution from the solution of a single-objective
   /// optimizer and returns true if lookup succeeds
-  bool local_recast_retrieve(const Variables& vars, Response& response) const;
+  bool local_recast_retrieve(std::shared_ptr<Variables> vars, Response& response) const;
 
   /// reshape input/output sizes within best{Variables,Response}Array
   void reshape_best(size_t num_cv, size_t num_fns);
@@ -302,17 +302,17 @@ protected:
 
   /// flag indicating whether user-supplied calibration data is active
   bool calibrationDataFlag;
-  /// Container for experimental data to which to calibrate model 
+  /// Container for experimental data to which to calibrate model
   /// using least squares or other formulations which minimize SSE
   ExperimentData expData;
   /// number of experiments
-  size_t numExperiments; 
-  /// number of total calibration terms (sum over experiments of 
+  size_t numExperiments;
+  /// number of total calibration terms (sum over experiments of
   /// number of experimental data per experiment, including field data)
   size_t numTotalCalibTerms;
   /// Shallow copy of the data transformation model, when present
   /// (cached in case further wrapped by other transformations)
-  std::shared_ptr<Model> dataTransformModel; 
+  std::shared_ptr<Model> dataTransformModel;
 
   /// whether Iterator-level scaling is active
   bool scaleFlag;
@@ -344,7 +344,7 @@ private:
 };
 
 
-inline Minimizer::Minimizer(std::shared_ptr<TraitsBase> traits): 
+inline Minimizer::Minimizer(std::shared_ptr<TraitsBase> traits):
   Iterator(traits), calibrationDataFlag(false), scaleFlag(false)
 { }
 
@@ -392,7 +392,7 @@ inline void Minimizer::reshape_best(size_t num_cv, size_t num_fns)
 
   // assume single SVD shared among all enries in bestVariablesArray
   const SharedVariablesData& old_svd
-    = bestVariablesArray.front().shared_data();
+    = bestVariablesArray.front()->shared_data();
   SizetArray vc_totals = old_svd.components_totals(); // copy
   vc_totals[TOTAL_CDV] = num_cv; // update
   // SVD has a limited API, so rather than copy+reshape, build a new one
@@ -400,7 +400,7 @@ inline void Minimizer::reshape_best(size_t num_cv, size_t num_fns)
 			      old_svd.all_relaxed_discrete_int(),
 			      old_svd.all_relaxed_discrete_real());
   for (i=0; i<num_best; ++i) {
-    bestVariablesArray[i].reshape(new_svd); // pulls sizing from new svd
+    bestVariablesArray[i]->reshape(new_svd); // pulls sizing from new svd
     bestResponseArray[i].reshape(num_fns, num_cv, false, false);
   }
 }

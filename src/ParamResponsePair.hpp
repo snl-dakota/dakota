@@ -40,10 +40,10 @@ class ParamResponsePair
   //
 
   /// equality operator
-  friend bool operator==(const ParamResponsePair& pair1, 
+  friend bool operator==(const ParamResponsePair& pair1,
 			 const ParamResponsePair& pair2);
   /// inequality operator
-  friend bool operator!=(const ParamResponsePair& pair1, 
+  friend bool operator!=(const ParamResponsePair& pair1,
 			 const ParamResponsePair& pair2);
 
   /// allow boost access to serialize this class
@@ -58,10 +58,10 @@ public:
   /// default constructor
   ParamResponsePair();
   /// alternate constructor for temporaries
-  ParamResponsePair(const Variables& vars, const String& interface_id,
+  ParamResponsePair(std::shared_ptr<Variables> vars, const String& interface_id,
 		    const Response& response, bool deep_copy = false);
   /// standard constructor for history uses
-  ParamResponsePair(const Variables& vars, const String& interface_id,
+  ParamResponsePair(std::shared_ptr<Variables> vars, const String& interface_id,
 		    const Response& response, const int eval_id,
 		    bool deep_copy = true);
   /// copy constructor
@@ -118,11 +118,11 @@ public:
   const IntStringPair& eval_interface_ids() const;
 
   /// return the parameters object
-  const Variables& variables() const;
+  std::shared_ptr<const Variables> variables() const;
   /// return the parameters object
-  Variables& variables();
+  std::shared_ptr<Variables> variables();
   /// set the parameters object
-  void variables(const Variables& vars);
+  void variables(std::shared_ptr<Variables> vars);
 
   /// return the response object
   const Response& response() const;
@@ -150,7 +150,7 @@ private:
   //
 
   /// the set of parameters for the function evaluation
-  Variables prpVariables;
+  std::shared_ptr<Variables> prpVariables;
   /// the response set for the function evaluation
   Response  prpResponse;
 
@@ -168,7 +168,8 @@ private:
 };
 
 
-inline ParamResponsePair::ParamResponsePair()
+inline ParamResponsePair::ParamResponsePair():
+  prpVariables(Variables::temp_create())
 { }
 
 
@@ -178,9 +179,9 @@ inline ParamResponsePair::ParamResponsePair()
     instantiations that go out of scope prior to any changes to
     values; i.e., they are not used for history). */
 inline ParamResponsePair::
-ParamResponsePair(const Variables& vars, const String& interface_id, 
+ParamResponsePair(std::shared_ptr<Variables>  vars, const String& interface_id,
 		  const Response& response, bool deep_copy):
-  prpVariables( (deep_copy) ? vars.copy()     : vars     ),
+  prpVariables( (deep_copy) ? vars->copy()     : vars     ),
   prpResponse(  (deep_copy) ? response.copy() : response ),
   evalInterfaceIds(0, interface_id)
 { }
@@ -190,9 +191,9 @@ ParamResponsePair(const Variables& vars, const String& interface_id,
     deep copies are used when history mechanisms (e.g., data_pairs and
     beforeSynchCorePRPQueue) are involved. */
 inline ParamResponsePair::
-ParamResponsePair(const Variables& vars, const String& interface_id,
+ParamResponsePair(std::shared_ptr<Variables> vars, const String& interface_id,
 		  const Response& response, const int eval_id, bool deep_copy):
-  prpVariables( (deep_copy) ? vars.copy()     : vars     ),
+  prpVariables( (deep_copy) ? vars->copy()     : vars     ),
   prpResponse(  (deep_copy) ? response.copy() : response ),
   evalInterfaceIds(eval_id, interface_id)
 { }
@@ -239,15 +240,15 @@ inline const IntStringPair& ParamResponsePair::eval_interface_ids() const
 { return evalInterfaceIds; }
 
 
-inline const Variables& ParamResponsePair::variables() const
+inline std::shared_ptr< const Variables > ParamResponsePair::variables() const
 { return prpVariables; }
 
 
-inline Variables& ParamResponsePair::variables()
+inline std::shared_ptr< Variables > ParamResponsePair::variables()
 { return prpVariables; }
 
 
-inline void ParamResponsePair::variables(const Variables& vars)
+inline void ParamResponsePair::variables(std::shared_ptr<Variables> vars)
 { prpVariables = vars; }
 
 
@@ -275,18 +276,18 @@ inline void ParamResponsePair::active_set(const ActiveSet& set)
 { prpResponse.active_set(set); }
 
 
-// The binary read and write operators are used to read from and write to the 
+// The binary read and write operators are used to read from and write to the
 // binary restart file and the ASCII write operator is used to echo a pair
-// read from the restart file to cout (in manage_restart() in main.cpp). The 
+// read from the restart file to cout (in manage_restart() in main.cpp). The
 // ASCII read operator is not currently used. The MPIPackBuffer/MPIUnpackBuffer
 // operators are used to pass a source point for the continuation algorithm.
 inline void ParamResponsePair::read(std::istream& s)
-{ s >> prpVariables >> prpResponse; }
+{ s >> *prpVariables >> prpResponse; }
 
 
 inline void ParamResponsePair::write(std::ostream& s) const
 {
-  s << "Parameters:\n" << prpVariables;
+  s << "Parameters:\n" << *prpVariables;
   if (!(evalInterfaceIds.second.empty() || evalInterfaceIds.second == "NO_ID"))
     s << "\nInterface identifier = " << evalInterfaceIds.second << '\n';
   s << "\nActive response data:\n"<< prpResponse << std::endl;
@@ -306,13 +307,13 @@ inline std::ostream& operator<<(std::ostream& s, const ParamResponsePair& pair)
 /** interfaceId is omitted since scheduler processor retains interface
     ids and communicates asv and response data only with servers. */
 inline void ParamResponsePair::read(MPIUnpackBuffer& s)
-{ s >> prpVariables >> prpResponse >> evalInterfaceIds.first; }
+{ s >> *prpVariables >> prpResponse >> evalInterfaceIds.first; }
 
 
 /** interfaceId is omitted since scheduler processor retains interface
     ids and communicates asv and response data only with servers. */
 inline void ParamResponsePair::write(MPIPackBuffer& s) const
-{ s << prpVariables << prpResponse << evalInterfaceIds.first; }
+{ s << *prpVariables << prpResponse << evalInterfaceIds.first; }
 
 
 /// MPIUnpackBuffer extraction operator for ParamResponsePair
@@ -330,7 +331,7 @@ inline bool operator==(const ParamResponsePair& pair1,
 		       const ParamResponsePair& pair2)
 {
   // equality check includes interfaceId; evalId need not match
-  return (pair1.prpVariables            == pair2.prpVariables &&
+  return (*pair1.prpVariables           == *pair2.prpVariables &&
 	  pair1.evalInterfaceIds.second == pair2.evalInterfaceIds.second &&
 	  pair1.prpResponse             == pair2.prpResponse);
 }
@@ -345,7 +346,7 @@ inline bool operator!=(const ParamResponsePair& pair1,
 
 
 // Since we may serialize this class through a temporary, disallow tracking
-BOOST_CLASS_TRACKING(Dakota::ParamResponsePair, 
+BOOST_CLASS_TRACKING(Dakota::ParamResponsePair,
 		     boost::serialization::track_never)
 
 #endif

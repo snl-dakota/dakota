@@ -240,9 +240,9 @@ std::shared_ptr<OutputManager> Study::output_manager() const
 std::shared_ptr<RunOptions> Study::run_options() const
 { return runOptions; }
 
-Variables Study::variables(const IRStore& variables_store) const
+std::shared_ptr<Variables> Study::variables(const IRStore& variables_store) const
 {
-  return Variables(variables_store);
+  return Variables::temp_create(variables_store);
 }
 
 Response Study::responses(const IRStore& responses_store,
@@ -251,9 +251,9 @@ Response Study::responses(const IRStore& responses_store,
   return Response(responses_store, variables);
 }
 
-Variables Study::variables(const nlohmann::json& variables_json) const
+std::shared_ptr<Variables> Study::variables(const nlohmann::json& variables_json) const
 {
-  return variables(validate_and_materialize_variables(variables_json));
+  return Variables::temp_create(validate_and_materialize_variables(variables_json));
 }
 
 Response Study::responses(const nlohmann::json& responses_json,
@@ -690,29 +690,29 @@ Study::ModelFactory::ModelFactory(const Study& study_ref):
 
 std::shared_ptr<SimulationModel>
 Study::ModelFactory::single(const IRStore& model_store,
-                                const Variables& variables,
+                                std::shared_ptr<Variables> variables,
                                 std::shared_ptr<Interface> interface,
                                 const Response& response) const
 {
   return std::make_shared<SimulationModel>(
-    model_store, variables, std::move(interface), response, study.services());
+    model_store, std::move(variables), std::move(interface), response, study.services());
 }
 
 std::shared_ptr<SimulationModel>
 Study::ModelFactory::single(const nlohmann::json& model_json,
-                                const Variables& variables,
+                                std::shared_ptr<Variables> variables,
                                 std::shared_ptr<Interface> interface,
                                 const Response& response) const
 {
   return single(validate_and_materialize_selected_model(model_json, "single"),
-                    variables, std::move(interface), response);
+                    std::move(variables), std::move(interface), response);
 }
 
 std::shared_ptr<NestedModel>
 Study::ModelFactory::nested(const IRStore& model_store,
                             std::shared_ptr<Iterator> sub_iterator,
                             std::shared_ptr<Interface> optional_interface,
-                            const Variables& variables,
+                            std::shared_ptr<Variables> variables,
                             const Response& response) const
 {
   return nested(model_store, std::move(sub_iterator),
@@ -723,7 +723,7 @@ std::shared_ptr<NestedModel>
 Study::ModelFactory::nested(const IRStore& model_store,
                             std::shared_ptr<Iterator> sub_iterator,
                             std::shared_ptr<Interface> optional_interface,
-                            const Variables& variables,
+                            std::shared_ptr<Variables> variables,
                             const Response& response,
                             const Response& optional_interface_responses) const
 {
@@ -736,7 +736,7 @@ std::shared_ptr<NestedModel>
 Study::ModelFactory::nested(const nlohmann::json& model_json,
                             std::shared_ptr<Iterator> sub_iterator,
                             std::shared_ptr<Interface> optional_interface,
-                            const Variables& variables,
+                            std::shared_ptr<Variables> variables,
                             const Response& response) const
 {
   return nested(model_json, std::move(sub_iterator),
@@ -747,29 +747,29 @@ std::shared_ptr<NestedModel>
 Study::ModelFactory::nested(const nlohmann::json& model_json,
                             std::shared_ptr<Iterator> sub_iterator,
                             std::shared_ptr<Interface> optional_interface,
-                            const Variables& variables,
+                            std::shared_ptr<Variables> variables,
                             const Response& response,
                             const Response& optional_interface_responses) const
 {
   return nested(validate_and_materialize_selected_model(model_json, "nested"),
                 std::move(sub_iterator), std::move(optional_interface),
-                variables, response, optional_interface_responses);
+                std::move(variables), response, optional_interface_responses);
 }
 
 std::shared_ptr<EnsembleSurrModel>
 Study::ModelFactory::ensemble_surrogate(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
   std::vector<std::shared_ptr<Model>> approximation_models,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return std::make_shared<EnsembleSurrModel>(
     model_store, std::move(truth_model), std::move(approximation_models),
-    variables, response, study.services());
+    std::move(variables), response, study.services());
 }
 
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::global_surrogate(
-  const IRStore& model_store, const Variables& variables,
+  const IRStore& model_store, std::shared_ptr<Variables> variables,
   const Response& response, std::shared_ptr<Model> truth_model,
   std::shared_ptr<Iterator> dace_iterator) const
 {
@@ -780,7 +780,7 @@ Study::ModelFactory::global_surrogate(
 
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::global_surrogate(
-  const nlohmann::json& model_json, const Variables& variables,
+  const nlohmann::json& model_json, std::shared_ptr<Variables> variables,
   const Response& response, std::shared_ptr<Model> truth_model,
   std::shared_ptr<Iterator> dace_iterator) const
 {
@@ -792,17 +792,17 @@ Study::ModelFactory::global_surrogate(
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::local_surrogate(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return std::make_shared<DataFitSurrModel>(
-    model_store, std::move(truth_model), nullptr, variables, response,
-    study.services());
+    model_store, std::move(truth_model), nullptr,
+    variables, response, study.services());
 }
 
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::local_surrogate(
   const nlohmann::json& model_json, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return local_surrogate(
     validate_and_materialize_selected_model(model_json, "local_surrogate"),
@@ -812,17 +812,17 @@ Study::ModelFactory::local_surrogate(
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::multipoint_surrogate(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return std::make_shared<DataFitSurrModel>(
-    model_store, std::move(truth_model), nullptr, variables, response,
-    study.services());
+    model_store, std::move(truth_model), nullptr,
+    variables, response, study.services());
 }
 
 std::shared_ptr<DataFitSurrModel>
 Study::ModelFactory::multipoint_surrogate(
   const nlohmann::json& model_json, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return multipoint_surrogate(
     validate_and_materialize_selected_model(model_json, "multipoint_surrogate"),
@@ -832,16 +832,17 @@ Study::ModelFactory::multipoint_surrogate(
 std::shared_ptr<ActiveSubspaceModel>
 Study::ModelFactory::active_subspace(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return std::make_shared<ActiveSubspaceModel>(
-    study.services(), model_store, variables, response, std::move(truth_model));
+    study.services(), model_store, variables,
+    response, std::move(truth_model));
 }
 
 std::shared_ptr<ActiveSubspaceModel>
 Study::ModelFactory::active_subspace(
   const nlohmann::json& model_json, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return active_subspace(
     validate_and_materialize_selected_model(model_json, "active_subspace"),
@@ -851,16 +852,17 @@ Study::ModelFactory::active_subspace(
 std::shared_ptr<AdaptedBasisModel>
 Study::ModelFactory::adapted_basis(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return std::make_shared<AdaptedBasisModel>(
-    study.services(), model_store, variables, response, std::move(truth_model));
+    study.services(), model_store, variables,
+    response, std::move(truth_model));
 }
 
 std::shared_ptr<AdaptedBasisModel>
 Study::ModelFactory::adapted_basis(
   const nlohmann::json& model_json, std::shared_ptr<Model> truth_model,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return adapted_basis(
     validate_and_materialize_selected_model(model_json, "adapted_basis"),
@@ -870,21 +872,21 @@ Study::ModelFactory::adapted_basis(
 std::shared_ptr<RandomFieldModel>
 Study::ModelFactory::random_field(
   const IRStore& model_store, std::shared_ptr<Model> propagation_model,
-  const Variables& variables, const Response& response,
+  std::shared_ptr<Variables> variables, const Response& response,
   std::shared_ptr<Iterator> dace_iterator) const
 {
   if (!propagation_model)
     throw std::invalid_argument(
       "Study::model().random_field requires a non-null propagation model.");
   return std::make_shared<RandomFieldModel>(
-    study.services(), model_store, variables, response,
-    std::move(propagation_model), std::move(dace_iterator));
+    study.services(), model_store, variables,
+    response, std::move(propagation_model), std::move(dace_iterator));
 }
 
 std::shared_ptr<RandomFieldModel>
 Study::ModelFactory::random_field(
   const nlohmann::json& model_json, std::shared_ptr<Model> propagation_model,
-  const Variables& variables, const Response& response,
+  std::shared_ptr<Variables> variables, const Response& response,
   std::shared_ptr<Iterator> dace_iterator) const
 {
   return random_field(
@@ -897,17 +899,17 @@ std::shared_ptr<EnsembleSurrModel>
 Study::ModelFactory::ensemble_surrogate(
   const nlohmann::json& model_json, std::shared_ptr<Model> truth_model,
   std::vector<std::shared_ptr<Model>> approximation_models,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return ensemble_surrogate(
     validate_and_materialize_selected_model(model_json, "ensemble_surrogate"),
-    std::move(truth_model), std::move(approximation_models), variables, response);
+    std::move(truth_model), std::move(approximation_models), std::move(variables), response);
 }
 
 std::shared_ptr<EnsembleSurrModel>
 Study::ModelFactory::ensemble_surrogate(
   const IRStore& model_store, std::vector<std::shared_ptr<Model>> ordered_models,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   if (ordered_models.empty()) {
     throw std::runtime_error(
@@ -918,18 +920,18 @@ Study::ModelFactory::ensemble_surrogate(
   ordered_models.pop_back();
   return ensemble_surrogate(
     model_store, std::move(truth_model), std::move(ordered_models),
-    variables, response);
+    std::move(variables), response);
 }
 
 std::shared_ptr<EnsembleSurrModel>
 Study::ModelFactory::ensemble_surrogate(
   const nlohmann::json& model_json,
   std::vector<std::shared_ptr<Model>> ordered_models,
-  const Variables& variables, const Response& response) const
+  std::shared_ptr<Variables> variables, const Response& response) const
 {
   return ensemble_surrogate(
     validate_and_materialize_selected_model(model_json, "ensemble_surrogate"),
-    std::move(ordered_models), variables, response);
+    std::move(ordered_models), std::move(variables), response);
 }
 
 } // namespace Dakota

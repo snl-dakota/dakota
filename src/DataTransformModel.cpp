@@ -35,16 +35,16 @@ DataTransformModel* DataTransformModel::dtModelInstance(NULL);
 DataTransformModel::
 DataTransformModel(std::shared_ptr<Model> sub_model, ExperimentData& exp_data,
 		   const ShortShortPair& recast_vars_view,
-                   size_t num_hyper, unsigned short mult_mode, 
+                   size_t num_hyper, unsigned short mult_mode,
                    short recast_resp_deriv_order):
   // BMA TODO: should the BitArrays be empty or same as submodel?
-  // recast_secondary_offset is the index to the equality constraints within 
+  // recast_secondary_offset is the index to the equality constraints within
   // the secondary responses
   RecastModel(sub_model, variables_expand(*sub_model, num_hyper),
 	      BitArray(), BitArray(), recast_vars_view,
 	      exp_data.num_total_exppoints(), sub_model->num_secondary_fns(),
 	      ModelUtils::num_nonlinear_ineq_constraints(*sub_model),
-              response_order(*sub_model, recast_resp_deriv_order)), 
+              response_order(*sub_model, recast_resp_deriv_order)),
   expData(exp_data), numHyperparams(num_hyper),
   obsErrorMultiplierMode(mult_mode)
 {
@@ -55,7 +55,7 @@ DataTransformModel(std::shared_ptr<Model> sub_model, ExperimentData& exp_data,
   // BMA NOTE: This will change the inactive view of any Variables object
   // sharing the same SharedVariables data as the subModel's Variables
   size_t num_config_vars = expData.num_config_vars();
-  short  active_sm_view  = subModel->current_variables().view().first;
+  short  active_sm_view  = subModel->current_variables()->view().first;
   if ( num_config_vars &&
        ( active_sm_view != RELAXED_ALL && active_sm_view != MIXED_ALL ) ) {
     subModel->inactive_view(MIXED_STATE);
@@ -126,9 +126,9 @@ DataTransformModel(std::shared_ptr<Model> sub_model, ExperimentData& exp_data,
   }
 
   // callbacks for RecastModel transformations: default maps for all but primary
-  void (*variables_map) (const Variables&, Variables&) = 
+  void (*variables_map) (const Variables&, Variables&) =
     (numHyperparams > 0) ? vars_mapping : NULL;
-  void (*set_map)  (const Variables&, const ActiveSet&, ActiveSet&) = 
+  void (*set_map)  (const Variables&, const ActiveSet&, ActiveSet&) =
     (numHyperparams > 0) ? set_mapping : NULL;
   void (*primary_resp_map) (const Variables&, const Variables&, const Response&,
 			    Response&) = primary_resp_differencer;
@@ -136,7 +136,7 @@ DataTransformModel(std::shared_ptr<Model> sub_model, ExperimentData& exp_data,
 			      const Response&, Response&) = NULL;
   RecastModel::
     init_maps(vars_map_indices, nonlinear_vars_mapping, variables_map, set_map,
-	      primary_resp_map_indices, secondary_resp_map_indices, 
+	      primary_resp_map_indices, secondary_resp_map_indices,
 	      nonlinear_resp_mapping, primary_resp_map, secondary_resp_map);
 
   // transform configuration variables in expData from the original
@@ -187,15 +187,15 @@ DataTransformModel::~DataTransformModel()
 
 
 void DataTransformModel::
-data_transform_response(const Variables& sub_model_vars, 
+data_transform_response(const Variables& sub_model_vars,
                         const Response& sub_model_resp,
-                        Response& residual_resp) 
+                        Response& residual_resp)
 {
   // A DataTransform doesn't map variables, but we map them here to
   // avoid introducing a latent bug
-  Variables recast_vars(current_variables().copy());
-  inverse_transform_variables(sub_model_vars, recast_vars);
-  transform_response(recast_vars, sub_model_vars, sub_model_resp, residual_resp);
+  std::shared_ptr<Variables> recast_vars = current_variables()->copy();
+  inverse_transform_variables(sub_model_vars, *recast_vars);
+  transform_response(*recast_vars, sub_model_vars, sub_model_resp, residual_resp);
 }
 
 
@@ -278,12 +278,12 @@ void DataTransformModel::update_cv_skip_hyperparams(const Model& model)
 {
   // update active cv from submodel, leave hyper params as-is,
   // update active complement
-  const Variables& sm_vars = model.current_variables();
+  std::shared_ptr<const Variables> sm_vars = model.current_variables();
   size_t i,  // indexes the model's all continuous variables
-    cv_begin = sm_vars.cv_start(),
-    num_cv  = sm_vars.cv(), // omits any hyper-parameters
+    cv_begin = sm_vars->cv_start(),
+    num_cv  = sm_vars->cv(), // omits any hyper-parameters
     cv_end = cv_begin + num_cv,
-    num_acv = sm_vars.acv();
+    num_acv = sm_vars->acv();
   const RealVector& acv = ModelUtils::all_continuous_variables(model);
   const RealVector& acv_l_bnds = ModelUtils::all_continuous_lower_bounds(model);
   const RealVector& acv_u_bnds = ModelUtils::all_continuous_upper_bounds(model);
@@ -292,20 +292,20 @@ void DataTransformModel::update_cv_skip_hyperparams(const Model& model)
 
   // active complement [0, cv_begin), followed by active [cv_begin, cv_end)
   for (i=0; i<cv_end; ++i) {
-    currentVariables.all_continuous_variable(acv[i], i);
+    currentVariables->all_continuous_variable(acv[i], i);
     userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[i], i);
     userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[i], i);
-    currentVariables.all_continuous_variable_label(acv_labels[i], i);
+    currentVariables->all_continuous_variable_label(acv_labels[i], i);
   }
   // skip hyper-parameters on *this
   // active complement [cv_end, num_acv)
   for (i=cv_end; i<num_acv; ++i) {
-    currentVariables.all_continuous_variable(acv[i], numHyperparams + i);
+    currentVariables->all_continuous_variable(acv[i], numHyperparams + i);
     userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[i],
 						      numHyperparams + i);
     userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[i],
 						      numHyperparams + i);
-    currentVariables.all_continuous_variable_label(acv_labels[i],
+    currentVariables->all_continuous_variable_label(acv_labels[i],
 						   numHyperparams + i);
   }
 }
@@ -399,15 +399,15 @@ void DataTransformModel::update_expanded_response(const Model& model)
 }
 
 
-/** Incorporate the hyper parameters into Variables, assuming they are at the 
-    end of the active continuous variables.  For example, append them to 
-    continuous design or continuous aleatory uncertain. */ 
+/** Incorporate the hyper parameters into Variables, assuming they are at the
+    end of the active continuous variables.  For example, append them to
+    continuous design or continuous aleatory uncertain. */
 SizetArray DataTransformModel::
 variables_expand(const Model& sub_model, size_t num_hyper)
 {
   SizetArray vc_totals;  // default is no size change
   if (num_hyper > 0) {
-    const SharedVariablesData& svd = sub_model.current_variables().shared_data();
+    const SharedVariablesData& svd = sub_model.current_variables()->shared_data();
     vc_totals = svd.components_totals();
     vc_totals[get_hyperparam_vc_index(sub_model)] += num_hyper;
   }
@@ -419,11 +419,11 @@ int DataTransformModel::get_hyperparam_vc_index(const Model& sub_model)
 {
   int vc_index = TOTAL_CDV;
 
-  const SharedVariablesData& svd = sub_model.current_variables().shared_data();
+  const SharedVariablesData& svd = sub_model.current_variables()->shared_data();
   const SizetArray& vc_totals = svd.components_totals();
-  short active_view = sub_model.current_variables().view().first;
+  short active_view = sub_model.current_variables()->view().first;
   switch (active_view) {
-      
+
   case MIXED_DESIGN: case RELAXED_DESIGN:
     // append to end of continuous design
     vc_index = TOTAL_CDV;
@@ -433,9 +433,9 @@ int DataTransformModel::get_hyperparam_vc_index(const Model& sub_model)
     vc_index = TOTAL_CAUV;
     break;
 
-  case MIXED_UNCERTAIN: case RELAXED_UNCERTAIN: 
+  case MIXED_UNCERTAIN: case RELAXED_UNCERTAIN:
   case MIXED_EPISTEMIC_UNCERTAIN: case RELAXED_EPISTEMIC_UNCERTAIN:
-    // append to end of continuous epistemic (note there may not actually be 
+    // append to end of continuous epistemic (note there may not actually be
     // any epistemic variables in the *_UNCERTAIN cases)
     vc_index = TOTAL_CEUV;
     break;
@@ -446,13 +446,13 @@ int DataTransformModel::get_hyperparam_vc_index(const Model& sub_model)
     break;
 
   default:
-    Cerr << "\nError: invalid active variables view " << active_view 
+    Cerr << "\nError: invalid active variables view " << active_view
 	 << " in DataTransformModel.\n";
     abort_handler(MODEL_ERROR);
     break;
 
   }
-  
+
   return vc_index;
 }
 
@@ -467,7 +467,7 @@ response_order(const Model& sub_model, short recast_resp_order)
   if (!curr_resp.function_hessians().empty())  recast_resp_order |= 4;
 
   return recast_resp_order;
-} 
+}
 
 void DataTransformModel::
 gen_primary_resp_map(const SharedResponseData& srd,
@@ -477,13 +477,13 @@ gen_primary_resp_map(const SharedResponseData& srd,
   size_t num_scalar = srd.num_scalar_primary(),
     num_field_groups = srd.num_field_response_groups();
   const IntVector& sim_field_lens = srd.field_lengths();
-  size_t num_experiments = expData.num_experiments(), calib_term_ind = 0; 
+  size_t num_experiments = expData.num_experiments(), calib_term_ind = 0;
 
   for (size_t exp_ind = 0; exp_ind < num_experiments; ++exp_ind) {
     // field lengths can be different per experiment
     const IntVector& exp_field_lens = expData.field_lengths(exp_ind);
     for (size_t scalar_ind = 0; scalar_ind < num_scalar; ++scalar_ind) {
-      // simulation scalars inform calibration terms 1 to 1 
+      // simulation scalars inform calibration terms 1 to 1
       // (no correlation or interpolation allowed)
       primary_resp_map_indices[calib_term_ind].resize(1);
       primary_resp_map_indices[calib_term_ind][0] = scalar_ind; //=calib_term_ind
@@ -492,7 +492,7 @@ gen_primary_resp_map(const SharedResponseData& srd,
       ++calib_term_ind;
     }
     // base index for simulation in current field group
-    size_t sim_ind_offset = num_scalar; 
+    size_t sim_ind_offset = num_scalar;
     for (size_t fg_ind = 0; fg_ind < num_field_groups; ++fg_ind) {
       // each field calibration term depends on all simulation field
       // entries for this field, due to correlation or interpolation
@@ -502,7 +502,7 @@ gen_primary_resp_map(const SharedResponseData& srd,
 	nonlinear_resp_map[calib_term_ind].resize(sim_field_lens[fg_ind]);
 	// this residual depends on all other simulation data for this field
 	for (size_t sim_ind = 0; sim_ind<sim_field_lens[fg_ind]; ++sim_ind) {
-	  primary_resp_map_indices[calib_term_ind][sim_ind] = 
+	  primary_resp_map_indices[calib_term_ind][sim_ind] =
 	    sim_ind_offset + sim_ind;
 	  nonlinear_resp_map[calib_term_ind][sim_ind] = false;
 	}
@@ -524,7 +524,7 @@ transform_inactive_variables(const Variables& exp_config_vars,
 
   // experimental configurations are always stored as inactive vars (refer
   // to ExperimentData ctor).  Thus we alternate only on the subModel view.
-  short sm_active_view = sub_model_vars.view().first; 
+  short sm_active_view = sub_model_vars.view().first;
   if (sm_active_view == RELAXED_ALL || sm_active_view == MIXED_ALL)
     sub_model_vars.inactive_into_all_variables(exp_config_vars);
   else //if (sm_active_view >= RELAXED_DESIGN)
@@ -546,12 +546,12 @@ void DataTransformModel::derived_evaluate(const ActiveSet& set)
 
     // transform from recast (Iterator) to sub-model (user) variables;
     // NOTE: these are the same for all configurations
-    transform_variables(currentVariables, subModel->current_variables());
+    transform_variables(*currentVariables, *subModel->current_variables());
 
     // the incoming set is for the recast problem, which must be converted
     // back to the underlying response set for evaluation by the subModel->
     ActiveSet sub_model_set;
-    transform_set(currentVariables, set, sub_model_set);
+    transform_set(*currentVariables, set, sub_model_set);
     // update currentResponse early as it's used in form_residuals
     currentResponse.active_set(set);
 
@@ -563,10 +563,10 @@ void DataTransformModel::derived_evaluate(const ActiveSet& set)
 
     size_t num_exp = expData.num_experiments();
     const VariablesArray& config_vars = expData.configuration_variables();
-    Variables& sm_vars = subModel->current_variables();
+    Variables& sm_vars = *subModel->current_variables();
     for (size_t i=0; i<num_exp; ++i) {
       // update the subModel variables with the experiment configuration vars
-      transform_inactive_variables(config_vars[i], sm_vars);
+      transform_inactive_variables(*config_vars[i], sm_vars);
 
       if (subModel->asynch_flag()) {
         subModel->evaluate_nowait(sub_model_set);
@@ -594,11 +594,11 @@ void DataTransformModel::derived_evaluate(const ActiveSet& set)
       // In this case we don't need a mapping to a recast ID, just an
       // IntResponseMap with the subset of evals we own; filter in-place
       const IntResponseMap& submodel_resp = filter_submodel_responses();
-      transform_response_map(submodel_resp, currentVariables, currentResponse);
+      transform_response_map(submodel_resp, *currentVariables, currentResponse);
     }
     else {
       // BMA TODO: doesn't need submodel vars...
-      scale_response(subModel->current_variables(), currentVariables, 
+      scale_response(*subModel->current_variables(), *currentVariables,
                      currentResponse);
     }
 
@@ -628,12 +628,12 @@ void DataTransformModel::derived_evaluate_nowait(const ActiveSet& set)
 
     // transform from recast (Iterator) to sub-model (user) variables
     // NOTE: these are the same for all configurations
-    transform_variables(currentVariables, subModel->current_variables());
+    transform_variables(*currentVariables, *subModel->current_variables());
 
     // the incoming set is for the recast problem, which must be converted
     // back to the underlying response set for evaluation by the subModel->
     ActiveSet sub_model_set;
-    transform_set(currentVariables, set, sub_model_set);
+    transform_set(*currentVariables, set, sub_model_set);
 
     if (outputLevel >= VERBOSE_OUTPUT) {
       Cout << "\n------------------------------------";
@@ -643,10 +643,10 @@ void DataTransformModel::derived_evaluate_nowait(const ActiveSet& set)
 
     size_t num_exp = expData.num_experiments();
     const VariablesArray& config_vars = expData.configuration_variables();
-    Variables& sm_vars = subModel->current_variables();
+    Variables& sm_vars = *subModel->current_variables();
     for (size_t i=0; i<num_exp; ++i) {
       // update the subModel variables with the experiment configuration vars
-      transform_inactive_variables(config_vars[i], sm_vars);
+      transform_inactive_variables(*config_vars[i], sm_vars);
 
       subModel->evaluate_nowait(sub_model_set);
 
@@ -658,11 +658,11 @@ void DataTransformModel::derived_evaluate_nowait(const ActiveSet& set)
     // bookkeep variables for use in primaryRespMapping/secondaryRespMapping
     //if (primaryRespMapping || secondaryRespMapping) {
     recastSetMap[recastModelEvalCntr]  = set;
-    recastVarsMap[recastModelEvalCntr] = currentVariables.copy();
+    recastVarsMap[recastModelEvalCntr] = currentVariables->copy();
     // This RecastModel doens't map variables in a way that needs these
     // if (variablesMapping)
     // 	subModelVarsMap[recastModelEvalCntr] =
-    // 	  subModel->current_variables().copy();
+    // 	  subModel->current_variables()->copy();
     //}
   }
 }
@@ -714,13 +714,13 @@ const IntResponseMap& DataTransformModel::derived_synchronize_nowait()
 }
 
 
-void DataTransformModel::vars_mapping(const Variables& recast_vars, 
+void DataTransformModel::vars_mapping(const Variables& recast_vars,
 				      Variables& submodel_vars)
 {
-  // Forward the calibration parameters, omitting the hyper-parameters, which 
+  // Forward the calibration parameters, omitting the hyper-parameters, which
   // are assumed to trail the active continuous variables.
   RealVector sm_cv = submodel_vars.continuous_variables_view();
-  copy_data_partial(recast_vars.continuous_variables(), 0, 
+  copy_data_partial(recast_vars.continuous_variables(), 0,
 		    (int)submodel_vars.cv(), sm_cv);
 
   // this map only supports continuous variables, but rest need to come along
@@ -740,12 +740,12 @@ void DataTransformModel::set_mapping(const Variables& recast_vars,
   // This transformation should forward DVV requests for derivatives
   // w.r.t. calibration parameters and discard requests for
   // derivatives w.r.t. hyper-parameters.
-  
+
   // The sub-model should be working with variable IDs from 1 to
   // number of active continuous variables
   SizetArray sub_model_dvv;
   const SizetArray& recast_dvv = recast_set.derivative_vector();
-  size_t max_sm_id = dtModelInstance->subordinate_model()->current_variables().cv();
+  size_t max_sm_id = dtModelInstance->subordinate_model()->current_variables()->cv();
   for (size_t i=0; i<recast_dvv.size(); ++i)
     if (1 <= recast_dvv[i] && recast_dvv[i] <= max_sm_id)
       sub_model_dvv.push_back(recast_dvv[i]);
@@ -768,9 +768,9 @@ void DataTransformModel::set_mapping(const Variables& recast_vars,
 
 
 void DataTransformModel::
-primary_resp_differencer(const Variables& submodel_vars,     
+primary_resp_differencer(const Variables& submodel_vars,
 			 const Variables& recast_vars,
-			 const Response& submodel_response, 
+			 const Response& submodel_response,
 			 Response& recast_response)
 {
   // BMA REVIEW: data differencing doesn't affect gradients and
@@ -780,7 +780,7 @@ primary_resp_differencer(const Variables& submodel_vars,
   if (dtModelInstance->outputLevel >= VERBOSE_OUTPUT) {
     Cout << "\n-----------------------------------------------------------";
     Cout << "\nPost-processing Function Evaluation: Data Transformation";
-    Cout << "\n-----------------------------------------------------------" 
+    Cout << "\n-----------------------------------------------------------"
 	 << std::endl;
   }
 
@@ -797,14 +797,14 @@ primary_resp_differencer(const Variables& submodel_vars,
   if (dtModelInstance->expData.configuration_variables().size() > 1)
     recast_response.metadata(submodel_response.metadata());
 
-  if (dtModelInstance->outputLevel >= VERBOSE_OUTPUT && 
+  if (dtModelInstance->outputLevel >= VERBOSE_OUTPUT &&
       dtModelInstance->subordinate_model()->num_primary_fns() > 0) {
     Cout << "Calibration data transformation; residuals:\n";
     write_data(Cout, recast_response.function_values(),
 	       recast_response.function_labels());
     Cout << std::endl;
   }
-  if (dtModelInstance->outputLevel >= DEBUG_OUTPUT && 
+  if (dtModelInstance->outputLevel >= DEBUG_OUTPUT &&
       dtModelInstance->subordinate_model()->num_primary_fns() > 0) {
     Cout << "Calibration data transformation; full response:\n"
 	 << recast_response << std::endl;
@@ -818,7 +818,7 @@ primary_resp_differencer(const Variables& submodel_vars,
 const IntResponseMap& DataTransformModel::filter_submodel_responses()
 {
   const IntResponseMap& sm_resp_map = subModel->synchronize();
-  // Not using BOOST_FOREACH due to potential for iterator invalidation in 
+  // Not using BOOST_FOREACH due to potential for iterator invalidation in
   // erase in cache_unmatched_response (shouldn't be a concern with map?)
   IntRespMCIter sm_r_it = sm_resp_map.begin(), sm_r_end = sm_resp_map.end();
   while (sm_r_it != sm_r_end) {
@@ -841,7 +841,7 @@ const IntResponseMap& DataTransformModel::filter_submodel_responses()
 void DataTransformModel::
 cache_submodel_responses(const IntResponseMap& sm_resp_map, bool deep_copy)
 {
-  // Not using BOOST_FOREACH due to potential for iterator invalidation in 
+  // Not using BOOST_FOREACH due to potential for iterator invalidation in
   // erase in cache_unmatched_response (shouldn't be a concern with map?)
   IntRespMCIter sm_r_it = sm_resp_map.begin(), sm_r_end = sm_resp_map.end();
   while (sm_r_it != sm_r_end) {
@@ -875,7 +875,7 @@ void DataTransformModel::collect_residuals(bool collect_all)
 {
   recastResponseMap.clear();
 
-  //BOOST_FOREACH(IntIntResponseMapMap::value_type& cr_pair, cachedResp) 
+  //BOOST_FOREACH(IntIntResponseMapMap::value_type& cr_pair, cachedResp)
   IntIntResponseMapMap::iterator cr_pair = cachedResp.begin();
   while(cr_pair != cachedResp.end()) {
     int recast_id = cr_pair->first;  // (.second is a subModel IntResponseMap)
@@ -883,8 +883,8 @@ void DataTransformModel::collect_residuals(bool collect_all)
 
     // the blocking synch case requires all data present
     if (collect_all && cr_pair->second.size() != num_exp) {
-      Cerr << "\nError (DataTransformModel): Sub-model returned " 
-           << cr_pair->second.size() << "evaluations,\n  but have " << num_exp 
+      Cerr << "\nError (DataTransformModel): Sub-model returned "
+           << cr_pair->second.size() << "evaluations,\n  but have " << num_exp
            << " experiment configurations.\n";
       abort_handler(MODEL_ERROR);
     }
@@ -900,7 +900,7 @@ void DataTransformModel::collect_residuals(bool collect_all)
       recastResponseMap[recast_id] = currentResponse.copy();
       recastResponseMap[recast_id].active_set(s_it->second);
 
-      transform_response_map(cr_pair->second, v_it->second,
+      transform_response_map(cr_pair->second, *v_it->second,
                              recastResponseMap[recast_id]);
 
       // cleanup (could do clear() at end)
@@ -909,7 +909,7 @@ void DataTransformModel::collect_residuals(bool collect_all)
       // BMA TODO:
       //RecastModel::transform_secondary_response();
       // BMA TODO: consider iterator here instead of value?
-      cr_pair++;      
+      cr_pair++;
       cachedResp.erase(recast_id);
       print_residual_response(recastResponseMap[recast_id]);
     } else {
@@ -938,11 +938,11 @@ transform_response_map(const IntResponseMap& submodel_resp,
 
   // scale by covariance, including hyper-parameter multipliers
   // BMA TODO: doesn't need submodel vars...
-  scale_response(subModel->current_variables(), recast_vars, residual_resp);
+  scale_response(*subModel->current_variables(), recast_vars, residual_resp);
 }
 
 void DataTransformModel::
-scale_response(const Variables& submodel_vars, 
+scale_response(const Variables& submodel_vars,
 	       const Variables& recast_vars,
 	       Response& recast_response)
 {
@@ -951,25 +951,25 @@ scale_response(const Variables& submodel_vars,
     expData.scale_residuals(recast_response);
 
   // TODO: may need to scale by hyperparameters in Covariance as well
-  if (obsErrorMultiplierMode > CALIBRATE_NONE) {  
+  if (obsErrorMultiplierMode > CALIBRATE_NONE) {
     // r <- r ./ mult, where mult might be per-block
     // scale by mult, whether 1, per-experiment, per-response, or both
     // for now, the multiplier calibration mode is a method-related
     // parameter; could instead have a by-index interface here...
 
     // For now, assume only continuous variables, with hyper at end
-    
+
     // extract hyperparams; now both raw and sub vars have size total params
     // hyper are the last numHyperParams
     size_t num_calib_params = submodel_vars.cv();
     RealVector hyper_params;
     hyper_params.sizeUninitialized(numHyperparams);
-    copy_data_partial(recast_vars.continuous_variables(), num_calib_params, 
+    copy_data_partial(recast_vars.continuous_variables(), num_calib_params,
 		      numHyperparams, hyper_params);
-    
+
     // Apply hyperparameter multipliers to all fn, grad, Hess,
     // including derivative contributions from hyperparmeters
-    // BMA TODO: Model after the above scale_residuals, operating block-wise 
+    // BMA TODO: Model after the above scale_residuals, operating block-wise
     // and accounting for ASV
     expData.
       scale_residuals(hyper_params, obsErrorMultiplierMode, num_calib_params,
@@ -982,7 +982,7 @@ scale_response(const Variables& submodel_vars,
     RecastModel, inserting the hyper-parameter values/labels  */
 void DataTransformModel::init_continuous_vars()
 {
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   const SizetArray& sm_vc_totals = svd.components_totals();
   const RealVector& sm_acv = ModelUtils::all_continuous_variables(*subModel);
   StringMultiArrayConstView sm_acvl = ModelUtils::all_continuous_variable_labels(*subModel);
@@ -996,11 +996,11 @@ void DataTransformModel::init_continuous_vars()
   size_t dtm_offset = 0;
 
   for(const int& vci : continuous_vc_inds) {
-    
+
     size_t num_cvars = sm_vc_totals[vci];
     for (size_t i=0; i<num_cvars; ++i) {
-      current_variables().all_continuous_variable(sm_acv[sm_offset], dtm_offset);
-      current_variables().all_continuous_variable_label(sm_acvl[sm_offset], dtm_offset);
+      current_variables()->all_continuous_variable(sm_acv[sm_offset], dtm_offset);
+      current_variables()->all_continuous_variable_label(sm_acvl[sm_offset], dtm_offset);
       ModelUtils::all_continuous_lower_bound(*this, sm_aclb[sm_offset], dtm_offset);
       ModelUtils::all_continuous_upper_bound(*this, sm_acub[sm_offset], dtm_offset);
       ++sm_offset;
@@ -1008,11 +1008,11 @@ void DataTransformModel::init_continuous_vars()
     }
     if (vci == hyperparam_vc_ind) {
       // insert the hyper-parameter values/labels
-      const StringArray& hyper_labels = 
+      const StringArray& hyper_labels =
 	expData.hyperparam_labels(obsErrorMultiplierMode);
       for (size_t i=0; i<numHyperparams; ++i) {
-	current_variables().all_continuous_variable(1.0, dtm_offset);
-	current_variables().all_continuous_variable_label(hyper_labels[i], dtm_offset);
+	current_variables()->all_continuous_variable(1.0, dtm_offset);
+	current_variables()->all_continuous_variable_label(hyper_labels[i], dtm_offset);
 	ModelUtils::all_continuous_lower_bound(*this, 0.0, dtm_offset);
 	ModelUtils::all_continuous_upper_bound(*this, std::numeric_limits<double>::infinity(),
 				   dtm_offset);
@@ -1030,7 +1030,7 @@ void DataTransformModel::init_continuous_vars()
 template<typename T>
 void DataTransformModel::
 expand_primary_array(size_t submodel_size, const T& submodel_array,
-		     size_t recast_size, T& recast_array) const 
+		     size_t recast_size, T& recast_array) const
 {
   // Assume that coefficients have been expanded for fields (weights, scales, sense)
   // So each is either len1 or num_elements
@@ -1081,7 +1081,7 @@ void DataTransformModel::print_residual_response(const Response& resid_resp)
 
 
 void DataTransformModel::
-print_best_responses(std::ostream& s, 
+print_best_responses(std::ostream& s,
                      const Variables& best_submodel_vars,
                      const Response& best_submodel_resp,
                      size_t num_best, size_t best_ind)
@@ -1108,7 +1108,7 @@ print_best_responses(std::ostream& s,
     output_level(dt_verbosity);
   }
   else {
-    recover_submodel_responses(s, best_submodel_vars, 
+    recover_submodel_responses(s, best_submodel_vars,
                                num_best, best_ind, residual_resp);
   }
 
@@ -1130,7 +1130,7 @@ print_best_responses(std::ostream& s,
 
 // The core of this can be modular on the Model (and static)
 void DataTransformModel::
-recover_submodel_responses(std::ostream& s, 
+recover_submodel_responses(std::ostream& s,
                            const Variables& best_submodel_vars,
                            size_t num_best, size_t best_ind,
                            Response& residual_resp)
@@ -1148,8 +1148,8 @@ recover_submodel_responses(std::ostream& s,
   // inactive operations. Make a deep copy of the SharedVariablesData
   // to avoid corrupting any inbound Variables information... (const
   // doesn't protect the SVD)
-  Variables lookup_vars = best_submodel_vars.copy(true);
-  lookup_vars.inactive_view(MIXED_STATE);
+  std::shared_ptr<Variables> lookup_vars = best_submodel_vars.copy(true);
+  lookup_vars->inactive_view(MIXED_STATE);
 
   String interface_id = subModel->interface_id();
   Response lookup_resp = subModel->current_response().copy();
@@ -1164,11 +1164,11 @@ recover_submodel_responses(std::ostream& s,
   size_t num_exp = expData.num_experiments();
   for (size_t i=0; i<num_exp; ++i) {
 
-    lookup_vars.inactive_variables(expData.configuration_variables()[i]);
+    lookup_vars->inactive_variables(*expData.configuration_variables()[i]);
 
     // TODO: use user-provided experiment numbers if given
     s << "<<<<< Best configuration variables (experiment " << i+1 << ") =\n";
-    lookup_vars.write(s, INACTIVE_VARS);  // vars object writes labels
+    lookup_vars->write(s, INACTIVE_VARS);  // vars object writes labels
 
     bool lookup_failure = false;
     // BMA: why is this necessary?  Should have a reference to same object as PRP
@@ -1224,18 +1224,18 @@ recover_submodel_responses(std::ostream& s,
   // TODO: this won't scale properly if hyper-parameters are
   // calibrated; would need the error multipliers, which are in the
   // recast variables space
-  scale_response(subModel->current_variables(), currentVariables, residual_resp);
+  scale_response(*subModel->current_variables(), *currentVariables, residual_resp);
 }
 
 void DataTransformModel::
-archive_best_residuals(const ResultsManager &results_db, 
+archive_best_residuals(const ResultsManager &results_db,
                               const StrStrSizet &iterator_id,
                               const int num_terms,
-                              const RealVector &best_terms, 
+                              const RealVector &best_terms,
                               const Real wssr, const int num_points,
                               const int point_index) {
   if(!results_db.active()) return;
-  
+
   StringArray residuals_location;
   StringArray norm_location;
   if(num_points > 1) {
@@ -1245,23 +1245,23 @@ archive_best_residuals(const ResultsManager &results_db,
   }
   residuals_location.push_back("best_residuals");
   norm_location.push_back("best_norm");
-  Teuchos::SerialDenseVector<int, Real> residuals(Teuchos::View, 
-                              const_cast<Real*>(&best_terms[0]), 
+  Teuchos::SerialDenseVector<int, Real> residuals(Teuchos::View,
+                              const_cast<Real*>(&best_terms[0]),
                               num_terms);
   results_db.insert(iterator_id, residuals_location, residuals);
   results_db.insert(iterator_id, norm_location, wssr);
 }
 
-void DataTransformModel::archive_best_original(const ResultsManager &results_db, 
-                                               const StrStrSizet &iterator_id, 
-                                               const RealVector &function_values, 
+void DataTransformModel::archive_best_original(const ResultsManager &results_db,
+                                               const StrStrSizet &iterator_id,
+                                               const RealVector &function_values,
                                                const int &exp_index,
-                                               const int &num_best, 
+                                               const int &num_best,
                                                const int &best_index) {
   if(!results_db.active())  return;
-  
+
   DimScaleMap scales;
-  scales.emplace(0, StringScale("responses", ModelUtils::response_labels(*subModel), 
+  scales.emplace(0, StringScale("responses", ModelUtils::response_labels(*subModel),
                                 ScaleScope::SHARED)
                 );
 
@@ -1279,7 +1279,7 @@ void DataTransformModel::archive_best_original(const ResultsManager &results_db,
 
 
 void DataTransformModel::
-archive_submodel_responses(const ResultsManager &results_db, 
+archive_submodel_responses(const ResultsManager &results_db,
                            const StrStrSizet &iterator_id,
                            const Variables& best_submodel_vars,
                            size_t num_best, size_t best_ind,
@@ -1291,10 +1291,10 @@ archive_submodel_responses(const ResultsManager &results_db,
   // inactive operations. Make a deep copy of the SharedVariablesData
   // to avoid corrupting any inbound Variables information... (const
   // doesn't protect the SVD)
-  
 
-  Variables lookup_vars = best_submodel_vars.copy(true);
-  lookup_vars.inactive_view(MIXED_STATE);
+
+  std::shared_ptr<Variables> lookup_vars = best_submodel_vars.copy(true);
+  lookup_vars->inactive_view(MIXED_STATE);
 
   String interface_id = subModel->interface_id();
   Response lookup_resp = subModel->current_response().copy();
@@ -1308,7 +1308,7 @@ archive_submodel_responses(const ResultsManager &results_db,
   size_t num_exp = expData.num_experiments();
   for (size_t i=0; i<num_exp; ++i) {
 
-    lookup_vars.inactive_variables(expData.configuration_variables()[i]);
+    lookup_vars->inactive_variables(*expData.configuration_variables()[i]);
 
     bool lookup_failure = false;
     // BMA: why is this necessary?  Should have a reference to same object as PRP
@@ -1336,13 +1336,13 @@ archive_submodel_responses(const ResultsManager &results_db,
 
     if (!lookup_failure) {
       expData.form_residuals(model_resp, i, residual_resp);
-      archive_best_original(results_db, iterator_id, 
-                             model_resp.function_values(), 
+      archive_best_original(results_db, iterator_id,
+                             model_resp.function_values(),
                              i, num_best, best_ind);
       if(expData.num_config_vars() != 0)
-        archive_best_config_variables(results_db, iterator_id, 
-                                     lookup_vars, i, 
-                                     num_best, best_ind);
+        archive_best_config_variables(results_db, iterator_id,
+                                      *lookup_vars, i,
+                                      num_best, best_ind);
 
     }
   }
@@ -1350,10 +1350,10 @@ archive_submodel_responses(const ResultsManager &results_db,
   // TODO: this won't scale properly if hyper-parameters are
   // calibrated; would need the error multipliers, which are in the
   // recast variables space
-  scale_response(subModel->current_variables(), currentVariables, residual_resp);
+  scale_response(*subModel->current_variables(), *currentVariables, residual_resp);
 }
 
-/// archive best responses 
+/// archive best responses
 void DataTransformModel::
 archive_best_responses(const ResultsManager &results_db,
                        const StrStrSizet iterator_id,
@@ -1380,7 +1380,7 @@ archive_best_responses(const ResultsManager &results_db,
     output_level(dt_verbosity);
   }
   else {
-    archive_submodel_responses(results_db, iterator_id, best_submodel_vars, 
+    archive_submodel_responses(results_db, iterator_id, best_submodel_vars,
                                num_best, best_ind, residual_resp);
   }
 
@@ -1388,23 +1388,23 @@ archive_best_responses(const ResultsManager &results_db,
   // print_residuals will archive the residuals. for now, skip archiving the un-weighted
   // ones by passing in an uninitialized ResultsManager.
   const RealVector& lsq_weights = Model::primary_response_fn_weights();
-  Real wssr = std::sqrt(Minimizer::sum_squared_residuals(num_primary_fns(), 
+  Real wssr = std::sqrt(Minimizer::sum_squared_residuals(num_primary_fns(),
                                                          resid_fns, lsq_weights)
                        );
   // Currently only the weighted residuals are archived. This differs from what's printed
   // to the console (see print_best_responses() above).
-  archive_best_residuals(results_db, iterator_id, num_primary_fns(), 
+  archive_best_residuals(results_db, iterator_id, num_primary_fns(),
       resid_fns, wssr, num_best, best_ind);
 
 }
 
 /// Archive best configuration variables
 void DataTransformModel::
-archive_best_config_variables(const ResultsManager &results_db, 
+archive_best_config_variables(const ResultsManager &results_db,
                               const StrStrSizet &iterator_id,
                               const Variables &vars,
                               const int &exp_index,
-                              const int &num_best, 
+                              const int &num_best,
                               const int &best_index) {
 
   if(!results_db.active())  return;
@@ -1421,7 +1421,7 @@ archive_best_config_variables(const ResultsManager &results_db,
   if(num_best > 1) {
     location.push_back(String("set:") + std::to_string(best_index+1));
     d_index = 3;
-    
+
   }
   location.push_back("best_model_responses");
   location.push_back(String("experiment:") + std::to_string(exp_index+1));
@@ -1430,28 +1430,28 @@ archive_best_config_variables(const ResultsManager &results_db,
     location[d_index] = "continuous_config_variables";
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", cv_labels));
-    results_db.insert(iterator_id, location, 
+    results_db.insert(iterator_id, location,
         vars.inactive_continuous_variables(), scales);
   }
   if(div_labels.size()) {
     location[d_index] = "discrete_integer_config_variables";
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", div_labels));
-    results_db.insert(iterator_id, location, 
+    results_db.insert(iterator_id, location,
         vars.inactive_discrete_int_variables(), scales);
   }
   if(dsv_labels.size()) {
     location[d_index] = "discrete_string_config_variables";
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", dsv_labels));
-    results_db.insert(iterator_id, location, 
+    results_db.insert(iterator_id, location,
         vars.inactive_discrete_string_variables(), scales);
   }
   if(drv_labels.size()) {
     location[d_index] = "discrete_real_config_variables";
     DimScaleMap scales;
     scales.emplace(0, StringScale("variables", drv_labels));
-    results_db.insert(iterator_id, location, 
+    results_db.insert(iterator_id, location,
         vars.inactive_discrete_real_variables(), scales);
   }
 }

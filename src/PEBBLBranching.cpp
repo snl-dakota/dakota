@@ -92,13 +92,13 @@ void PebbldBranchSub::boundComputation(double* controlParam)
   // Run the solver.
   subNLPSolver->run();
 
-  Variables _variables = subNLPSolver->variables_results();
+  auto _variables = subNLPSolver->variables_results();
   Response _response = subNLPSolver->response_results();
-     
+
   // Considering that the problem is relaxed, all variables should be continuous.
-  RealVector _finalVars = _variables.continuous_variables();
-  RealVector _functions = _response.function_values();     
-   
+  RealVector _finalVars = _variables->continuous_variables();
+  RealVector _functions = _response.function_values();
+
   // Load variable results into new_x
   candidate_x.resize(_finalVars.length());
   for(int i=0;i<_finalVars.length();i++)
@@ -107,7 +107,7 @@ void PebbldBranchSub::boundComputation(double* controlParam)
   // _functions[0] is the ObjFn
   candidate_objFn = _functions[0];
   bound = candidate_objFn;
-   
+
   // When Bounding is over, call
   // If state is not set to bounded, boundComputation will be called again
   setState(bounded);
@@ -117,7 +117,7 @@ void PebbldBranchSub::boundComputation(double* controlParam)
 // variables are actually Discrete after Relaxation
 bool PebbldBranchSub::candidateSolution()
 {
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   const BitArray int_relaxed = svd.all_relaxed_discrete_int();
   int num_int_vars = int_relaxed.size();
   int num_cont_vars = ModelUtils::cv(*subModel) - num_int_vars;
@@ -139,14 +139,14 @@ pebbl::solution* PebbldBranchSub::extractSolution()
 // Simple binary splitting, that's why the method returns always 2.
 int PebbldBranchSub::splitComputation()
 {
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   const BitArray int_relaxed = svd.all_relaxed_discrete_int();
   int num_int_vars = int_relaxed.size();
   int num_cont_vars = ModelUtils::cv(*subModel) - num_int_vars;
 
   // Assuming that in the relaxed problem, the Binary/Integer
   // elements of the domain are first.
-  for(int i=num_cont_vars;i<num_cont_vars+num_int_vars;i++) 
+  for(int i=num_cont_vars;i<num_cont_vars+num_int_vars;i++)
   {
     if(fmod(candidate_x[i],1)!=0.0)
     {
@@ -168,7 +168,7 @@ int PebbldBranchSub::splitComputation()
 }
 
 // Given a child index, return the corresponding branch.
-pebbl::branchSub* PebbldBranchSub::makeChild(int whichChild) 
+pebbl::branchSub* PebbldBranchSub::makeChild(int whichChild)
 {
   // if whichChild is 0, it's lower bound; else, it's upper bound
   PebbldBranchSub *temp = new PebbldBranchSub();
@@ -178,7 +178,7 @@ pebbl::branchSub* PebbldBranchSub::makeChild(int whichChild)
   return temp;
 }
 
-// Set up all the data for the subproblem.     
+// Set up all the data for the subproblem.
 void PebbldBranchSub::pebbldSubAsChildOf(PebbldBranchSub* parent, int _splitVar, int whichChild, std::vector<double> _candidate_x, RealVector _lower_bounds, RealVector _upper_bounds)
 {
   // Use this model and solver. Note that the model is the same as
@@ -211,10 +211,10 @@ void PebbldBranchSub::pebbldSubAsChildOf(PebbldBranchSub* parent, int _splitVar,
   if(whichChild==0)
   {
     upper_bounds[_splitVar] = floor(cont_vars[_splitVar]);
-    if(cont_vars[_splitVar]>upper_bounds[_splitVar]) 
+    if(cont_vars[_splitVar]>upper_bounds[_splitVar])
       cont_vars[_splitVar] = upper_bounds[_splitVar];
   }
-  else 
+  else
   {
     lower_bounds[_splitVar] = ceil(cont_vars[_splitVar]);
     if(cont_vars[_splitVar]<lower_bounds[_splitVar])

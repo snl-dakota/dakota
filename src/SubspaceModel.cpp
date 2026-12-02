@@ -34,7 +34,7 @@ SubspaceModel::SubspaceModel(ProblemDescDB& problem_db, ParallelLibrary& paralle
 
 SubspaceModel::
 SubspaceModel(std::shared_ptr<StudyServices> services,
-	      const IRStore& model_store, const Variables& variables,
+	      const IRStore& model_store, std::shared_ptr<Variables> variables,
 	      const Response& response, std::shared_ptr<Model> sub_model):
   RecastModel(std::move(services), model_store, variables, response, sub_model),
   randomSeed(24620), numFullspaceVars(ModelUtils::cv(*subModel)),
@@ -198,7 +198,7 @@ initialize_base_recast(
   // -----------------------------------
 
   bool copy_values;
-  RecastModel::init_sizes(subModel->current_variables().view(), vars_comps_total,
+  RecastModel::init_sizes(subModel->current_variables()->view(), vars_comps_total,
 			  all_relax_di, all_relax_dr, num_primary,
 			  num_secondary, recast_secondary_offset,
 			  recast_resp_order, copy_values);
@@ -217,10 +217,10 @@ initialize_base_recast(
 /// size for continuous variables
 SizetArray SubspaceModel::resize_variable_totals()
 {
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   SizetArray vc_totals = svd.components_totals(); // copy to be updated
   if (reducedRank != ModelUtils::cv(*subModel)) {
-    short active_view = subModel->current_variables().view().first;
+    short active_view = subModel->current_variables()->view().first;
     switch (active_view) {
     case MIXED_DESIGN:               case RELAXED_DESIGN:
       // resize continuous design
@@ -292,7 +292,7 @@ void SubspaceModel::uncertain_vars_to_subspace()
   //       general.  Keep specifics in derived class for now.
   // assumption: replace contiguous set of active continuous variables
   // (see also resize_variable_totals())
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   size_t cv_diff    = numFullspaceVars - reducedRank, // active cv
     num_reduced_rv  = num_rv - cv_diff,               // all vars
     start_reduction = svd.cv_index_to_all_index(0),
@@ -332,7 +332,7 @@ void SubspaceModel::update_var_labels()
     subspace_var_labels[i] = "ssv_" + std::to_string(i+1);
   }
 
-  current_variables().continuous_variable_labels(
+  current_variables()->continuous_variable_labels(
     subspace_var_labels[boost::indices[idx_range(0, reducedRank)]]);
 }
 

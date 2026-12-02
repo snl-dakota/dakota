@@ -28,7 +28,7 @@ class Interface;
     For now, making the assumption that variables mappings are ordered
     by submodel active continous, discrete int, discrete string,
     discrete real variables, even though all current use cases are
-    continuous only. 
+    continuous only.
 
     When not using the standard (full) constructor, client code must
     make sure to complete initialization before using the
@@ -42,7 +42,7 @@ class Interface;
 class RecastModel: public Model
 {
 public:
-  
+
   //
   //- Heading: Constructor and destructor
   //
@@ -91,7 +91,7 @@ public:
   /// DI counterpart of the ProblemDescDB ctor: variables and response from
   /// this model's specification; mappings initialized later
   RecastModel(std::shared_ptr<StudyServices> services,
-	      const IRStore& model_store, const Variables& variables,
+	      const IRStore& model_store, std::shared_ptr<Variables> variables,
 	      const Response& response, std::shared_ptr<Model> sub_model);
 
   /// lightest constructor used when transform sizes aren't known at
@@ -134,7 +134,7 @@ public:
 					    const Variables& recast_vars,
 					    const Response& sub_model_response,
 					    Response& recast_response));
-  
+
   /// provide optional inverse mappings
   void inverse_mappings(
     void (*inv_vars_map)     (const Variables& sub_model_vars,
@@ -182,7 +182,7 @@ public:
 
   /// override the submodel's derivative estimation behavior
   void submodel_supports_derivative_estimation(bool sed_flag);
-  
+
   String root_model_id() override;
 
   ActiveSet default_active_set() override;
@@ -321,7 +321,7 @@ public:
   /// builds the subModel approximation
   void build_approximation() override;
   /// builds the subModel approximation
-  bool build_approximation(const Variables& vars,
+  bool build_approximation(std::shared_ptr<Variables> vars,
 			   const IntResponsePair& response_pr) override;
   /// updates a subModel approximation
   void rebuild_approximation() override;
@@ -329,7 +329,7 @@ public:
   /// replaces data in the subModel approximation
   void update_approximation(bool rebuild_flag) override;
   /// replaces data in the subModel approximation
-  void update_approximation(const Variables& vars,
+  void update_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr,
 			    bool rebuild_flag) override;
   /// replaces data in the subModel approximation
@@ -339,7 +339,7 @@ public:
   /// appends data to the subModel approximation
   void append_approximation(bool rebuild_flag) override;
   /// appends data to the subModel approximation
-  void append_approximation(const Variables& vars,
+  void append_approximation(std::shared_ptr<Variables> vars,
 			    const IntResponsePair& response_pr,
 			    bool rebuild_flag) override;
   /// appends data to the subModel approximation
@@ -451,7 +451,7 @@ public:
 
   /// RecastModel may need to map variables, asv before DB lookup, or
   /// responses after lookup
-  bool db_lookup(const Variables& search_vars, 
+  bool db_lookup(std::shared_ptr<Variables> search_vars,
 		 const ActiveSet& search_set, Response& found_resp) override;
 
   //
@@ -490,12 +490,12 @@ public:
   /// initialize mvDist from SharedVariablesData
   void init_distribution(bool consistent_vars);
   /// initialize currentResponse from the passed size info
-  void init_response(size_t num_recast_primary_fns, 
-		     size_t num_recast_secondary_fns, 
+  void init_response(size_t num_recast_primary_fns,
+		     size_t num_recast_secondary_fns,
 		     short recast_resp_order);
   /// Reshape the RecastModel Response, assuming no change in variables
   /// or derivative information
-  void reshape_response(size_t num_recast_primary_fns, 
+  void reshape_response(size_t num_recast_primary_fns,
 			size_t num_recast_secondary_fns);
 
   /// code shared among constructors to initialize base class data from submodel
@@ -837,7 +837,7 @@ inline void RecastModel::resize_from_subordinate_model(size_t depth)
   numFns = ModelUtils::response_size(*subModel);
   if (currentResponse.num_functions() != numFns) {
     resize_response_mapping(); // requires current sizes before reshape below
-    currentResponse.reshape(numFns, currentVariables.cv(),
+    currentResponse.reshape(numFns, currentVariables->cv(),
                             !currentResponse.function_gradients().empty(),
                             !currentResponse.function_hessians().empty());
   }
@@ -935,7 +935,7 @@ inline void RecastModel::build_approximation()
 
 
 inline bool RecastModel::
-build_approximation(const Variables& vars, const IntResponsePair& response_pr)
+build_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr)
 { return subModel->build_approximation(vars, response_pr); }
 
 
@@ -948,7 +948,7 @@ inline void RecastModel::update_approximation(bool rebuild_flag)
 
 
 inline void RecastModel::
-update_approximation(const Variables& vars, const IntResponsePair& response_pr,
+update_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 { subModel->update_approximation(vars, response_pr, rebuild_flag); }
 
@@ -964,7 +964,7 @@ inline void RecastModel::append_approximation(bool rebuild_flag)
 
 
 inline void RecastModel::
-append_approximation(const Variables& vars, const IntResponsePair& response_pr,
+append_approximation(std::shared_ptr<Variables> vars, const IntResponsePair& response_pr,
 		     bool rebuild_flag)
 { subModel->append_approximation(vars, response_pr, rebuild_flag); }
 

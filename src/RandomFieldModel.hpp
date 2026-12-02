@@ -44,7 +44,7 @@ public:
   /// DI constructor using model IR, own variables/response, the injected
   /// propagation model, and an optional field-generating DACE iterator
   RandomFieldModel(std::shared_ptr<StudyServices> services,
-		   const IRStore& model_store, const Variables& variables,
+		   const IRStore& model_store, std::shared_ptr<Variables> variables,
 		   const Response& response,
 		   std::shared_ptr<Model> propagation_model,
 		   std::shared_ptr<Iterator> dace_iterator);

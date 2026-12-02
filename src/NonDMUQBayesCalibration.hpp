@@ -210,7 +210,7 @@ protected:
   /// DILI stochastic eigensolver block size
   int diliSesBlockSize;
 
-  // MLMCMC initial number of samples 
+  // MLMCMC initial number of samples
   int mlmcmcInitialNumSamples;
 
   // MLMCMC target variance to achieve
@@ -236,13 +236,13 @@ private:
   // this is called for all methods *except* mlmcmc
   void init_bayesian_solver_single_chain();
 
-  // method for initializing the bayesian solver for mlmcmc 
+  // method for initializing the bayesian solver for mlmcmc
   void init_bayesian_solver_mlmcmc();
 
   // calibration implementation called for all methods *except* mlmcmc
   void calibrate_single_chain();
-  
-  // calibration implementation called for mlmcmc  
+
+  // calibration implementation called for mlmcmc
   void calibrate_mlmcmc();
 };
 
@@ -320,7 +320,7 @@ public:
   {
     Eigen::VectorXd const& c_vars = state.at(0);
     size_t num_cv = c_vars.size();
-    RealVector& all_params = m_nonDMUQInstance->residualModel->current_variables().continuous_variables_view();
+    RealVector& all_params = m_nonDMUQInstance->residualModel->current_variables()->continuous_variables_view();
     for (size_t i(0); i < num_cv; ++i) { all_params[i] = c_vars[i]; }
 
     /*

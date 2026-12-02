@@ -40,7 +40,7 @@ public:
 
   /// DI constructor using model IR, own variables/response, and sub-model
   SubspaceModel(std::shared_ptr<StudyServices> services,
-		const IRStore& model_store, const Variables& variables,
+		const IRStore& model_store, std::shared_ptr<Variables> variables,
 		const Response& response, std::shared_ptr<Model> sub_model);
 
   /// lightweight constructor

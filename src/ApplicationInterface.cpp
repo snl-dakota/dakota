@@ -107,7 +107,7 @@ ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_
   numEvalServers(1),
   numEvalServersSpec(problem_db.get<int>("interface.evaluation_servers")),
   procsPerEvalSpec(problem_db.get<int>("interface.processors_per_evaluation")),
-  eaMessagePass(false), 
+  eaMessagePass(false),
   numAnalysisServersSpec(problem_db.get<int>("interface.analysis_servers")),
   procsPerAnalysisSpec(
     problem_db.get<int>("interface.direct.processors_per_analysis")),
@@ -348,7 +348,7 @@ set_communicators(const IntArray& message_lengths, int max_eval_concurrency)
 void ApplicationInterface::
 set_evaluation_communicators(const IntArray& message_lengths)
 {
-  // Buffer sizes for function evaluation message transfers are estimated in 
+  // Buffer sizes for function evaluation message transfers are estimated in
   // Model::init_communicators() so that hard-coded MPIUnpackBuffer
   // lengths can be avoided.  This estimation is reperformed on every call to
   // IteratorExecutor::run_iterator().  A Bcast is not currently needed since
@@ -366,7 +366,7 @@ set_evaluation_communicators(const IntArray& message_lengths)
   iteratorCommSize = mi_pl.server_communicator_size();
   iteratorCommRank = mi_pl.server_communicator_rank();
 
-  // These attributes are set by init_evaluation_communicators and are not 
+  // These attributes are set by init_evaluation_communicators and are not
   // available for use in the constructor.
   const ParallelLevel& ie_pl = pc.ie_parallel_level();
   ieDedSchedFlag = ie_pl.dedicated_scheduler();
@@ -418,7 +418,7 @@ void ApplicationInterface::set_analysis_communicators()
 	   !eaDedSchedFlag && numAnalysisServers < 2) )
     suppressOutput = true; // suppress output of fn. eval. echoes
   /* Additional output granularity:
-  if (ieMessagePass)                // suppress fn eval output in 
+  if (ieMessagePass)                // suppress fn eval output in
     suppressLowLevelOutput = true;  //   SysCall/Fork/Direct
   if (methodOutput == "quiet")      // suppress scheduling & vars/response
     suppressHighLevelOutput = true; //   output in ApplicationInterface & Model
@@ -471,7 +471,7 @@ bool ApplicationInterface::check_multiprocessor_analysis(bool warn)
     if (iteratorCommRank == 0) {
       if (warn) Cerr << "Warning: ";
       else      Cerr << "Error:   ";
-      Cerr << "Multiprocessor analyses are not valid with " 
+      Cerr << "Multiprocessor analyses are not valid with "
 	   << interface_enum_to_string(interfaceType) << " interfaces.";
       if (warn) Cerr << "\n         This issue may be resolved at run time.";
       else
@@ -497,7 +497,7 @@ check_asynchronous(bool warn, int max_eval_concurrency)
     if (iteratorCommRank == 0) {
       if (warn) Cerr << "Warning: ";
       else      Cerr << "Error:   ";
-      Cerr << "asynchronous capability not supported in " 
+      Cerr << "asynchronous capability not supported in "
 	   << interface_enum_to_string(interfaceType) << " interfaces.";
       if (warn) Cerr << "\n         This issue may be resolved at run time.";
       Cerr << std::endl;
@@ -560,7 +560,7 @@ String ApplicationInterface::final_eval_id_tag(int iface_eval_id)
     beforeSynchCorePRPQueue queue for execution by one of the scheduler
     routines in synchronize() or synchronize_nowait().  Duplicate
     function evaluations are detected with duplication_detect(). */
-void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
+void ApplicationInterface::map(std::shared_ptr<Variables> vars, const ActiveSet& set,
 			       Response& response, bool asynch_flag)
 {
   ++evalIdCntr; // all calls to map for this interface instance
@@ -592,7 +592,7 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
     else Cout << "\n------------------------------\n";
   }
   if (outputLevel > QUIET_OUTPUT)
-    Cout << "Parameters for evaluation " << evalIdCntr << ":\n" << vars << '\n';
+    Cout << "Parameters for evaluation " << evalIdCntr << ":\n" << *vars << '\n';
 
   response.active_set(set); // responseActiveSet = set for duplicate search
 
@@ -602,11 +602,11 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
 
   if (algebraicMappings) {
     if (evalIdCntr == 1)
-      init_algebraic_mappings(vars, response);
+      init_algebraic_mappings(*vars, response);
 
-    // Always allocate a separate algebraic_resp, even if no coreMappings.  
-    // Cannot share a rep with the incoming response, because even if only 
-    // algebraic mappings are present, they may need reordering to form the 
+    // Always allocate a separate algebraic_resp, even if no coreMappings.
+    // Cannot share a rep with the incoming response, because even if only
+    // algebraic mappings are present, they may need reordering to form the
     // requested set and response.
     ActiveSet algebraic_set;
     asv_mapping(set, algebraic_set, core_set);
@@ -616,8 +616,8 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
       beforeSynchAlgPRPQueue.insert(prp);
     }
     else
-      algebraic_mappings(vars, algebraic_set, algebraic_resp);
- 
+      algebraic_mappings(*vars, algebraic_set, algebraic_resp);
+
     if (coreMappings) { // both core and algebraic mappings active
       // separate core_resp from response
       core_resp = response.copy();
@@ -642,8 +642,8 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
 
       //if ( partial_duplication_detect(vars, set, core_resp) ) {
         // sets augmentFlag (for use by Response::read), adds to core_resp,
-        // and decrements the asv to be used in derived_map, but saves the  
-        // original asv for resetting once everything's reintegrated.  The 
+        // and decrements the asv to be used in derived_map, but saves the
+        // original asv for resetting once everything's reintegrated.  The
         // original asv must be restored prior to any I/O of the core_resp.
       //}
 
@@ -674,12 +674,12 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
 	//common_input_filtering(vars);
 
 	currEvalId = evalIdCntr;
-	try { derived_map(vars, core_set, core_resp, currEvalId); }
+	try { derived_map(*vars, core_set, core_resp, currEvalId); }
 
 	catch(const FunctionEvalFailure& fneval_except) {
-	  //Cout << "Caught FunctionEvalFailure in map; message: " 
+	  //Cout << "Caught FunctionEvalFailure in map; message: "
 	  //<< fneval_except.what() << std::endl;
-	  manage_failure(vars, core_set, core_resp, currEvalId);
+	  manage_failure(*vars, core_set, core_resp, currEvalId);
 	}
 
 	//common_output_filtering(core_resp);
@@ -742,7 +742,7 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
 
 
 /** Called from map() to check incoming evaluation request for
-    duplication with content of data_pairs and beforeSynchCorePRPQueue.  
+    duplication with content of data_pairs and beforeSynchCorePRPQueue.
     If duplication is detected, return true, else return false.  Manage
     bookkeeping with historyDuplicateMap and beforeSynchDuplicateMap.
     Note that the list searches can get very expensive if a long list
@@ -754,7 +754,7 @@ void ApplicationInterface::map(const Variables& vars, const ActiveSet& set,
     Since the intent of this request is to streamline operations, both
     list searches are bypassed. */
 bool ApplicationInterface::
-duplication_detect(const Variables& vars, Response& response, bool asynch_flag)
+duplication_detect(std::shared_ptr<Variables> vars, Response& response, bool asynch_flag)
 {
   // Two flavors of cache lookup are supported: exact and tolerance-based.
   // Note 1: incoming response's responseActiveSet was updated in map(), but
@@ -776,7 +776,7 @@ duplication_detect(const Variables& vars, Response& response, bool asynch_flag)
   PRPCacheOIter ord_it; PRPCacheHIter hash_it;
   ParamResponsePair cache_pr; int cache_eval_id; bool cache_hit = false;
   if (nearbyDuplicateDetect) { // slow but allows tolerance on equality
-    ord_it = lookup_by_nearby_val(data_pairs, interfaceId, vars,
+    ord_it = lookup_by_nearby_val(data_pairs, interfaceId, *vars,
 				  response.active_set(), nearbyTolerance);
     cache_hit = (ord_it != data_pairs.end());
     if (cache_hit) { // ordered-specific updates (shared updates below)
@@ -842,8 +842,8 @@ const IntResponseMap& ApplicationInterface::synchronize()
   // Process cached responses
   if (cached_eval) std::swap(rawResponseMap, cachedResponseMap);
 
-  // Process history duplicates (see duplication_detect) since response data 
-  // has been extracted from the data_pairs list.  These duplicates are not 
+  // Process history duplicates (see duplication_detect) since response data
+  // has been extracted from the data_pairs list.  These duplicates are not
   // written to data_pairs or write_restart.
   if (hist_duplicates) {
     if (rawResponseMap.empty()) std::swap(rawResponseMap, historyDuplicateMap);
@@ -856,7 +856,7 @@ const IntResponseMap& ApplicationInterface::synchronize()
 
   if (coreMappings) {
     size_t core_prp_jobs = beforeSynchCorePRPQueue.size();
-    // Process nonduplicate evaluations for either the message passing or local 
+    // Process nonduplicate evaluations for either the message passing or local
     // asynchronous case.
     if (core_prp_jobs) {
       Cout << "\nBlocking synchronize of " << core_prp_jobs << " asynchronous ";
@@ -915,7 +915,7 @@ const IntResponseMap& ApplicationInterface::synchronize()
     for (PRPQueueIter alg_prp_it = beforeSynchAlgPRPQueue.begin();
 	 alg_prp_it != beforeSynchAlgPRPQueue.end(); alg_prp_it++) {
       Response alg_response = alg_prp_it->response();
-      algebraic_mappings(alg_prp_it->variables(), alg_prp_it->active_set(),
+      algebraic_mappings(*alg_prp_it->variables(), alg_prp_it->active_set(),
 			 alg_response);
       if (coreMappings) {
 	Response& response = rawResponseMap[alg_prp_it->eval_id()];
@@ -1008,11 +1008,11 @@ const IntResponseMap& ApplicationInterface::synchronize_nowait()
     Cout << " algebraic mappings" << std::endl;
   }
 
-  // Since beforeSynchCorePRPQueue processing will not in general be completed, 
-  // process duplicates listed in beforeSynchDuplicateMap only if the 
+  // Since beforeSynchCorePRPQueue processing will not in general be completed,
+  // process duplicates listed in beforeSynchDuplicateMap only if the
   // original/nonduplicate beforeSynchCorePRPQueue job is complete.
   if (queue_duplicates && !rawResponseMap.empty())
-    for (std::map<int, std::pair<PRPQueueHIter, Response> >::iterator 
+    for (std::map<int, std::pair<PRPQueueHIter, Response> >::iterator
 	 bsd_iter  = beforeSynchDuplicateMap.begin();
 	 bsd_iter != beforeSynchDuplicateMap.end(); bsd_iter++) {
       const ParamResponsePair& scheduled_pr = *(bsd_iter->second).first;
@@ -1049,7 +1049,7 @@ const IntResponseMap& ApplicationInterface::synchronize_nowait()
       PRPQueueIter alg_prp_it
 	= lookup_by_eval_id(beforeSynchAlgPRPQueue, rr_iter->first);
       Response alg_response = alg_prp_it->response(); // shared rep
-      algebraic_mappings(alg_prp_it->variables(), alg_prp_it->active_set(),
+      algebraic_mappings(*alg_prp_it->variables(), alg_prp_it->active_set(),
 			 alg_response);               // update rep
       response_mapping(alg_response, rr_iter->second, rr_iter->second);
       beforeSynchAlgPRPQueue.erase(alg_prp_it);
@@ -1060,7 +1060,7 @@ const IntResponseMap& ApplicationInterface::synchronize_nowait()
 	 alg_prp_it != beforeSynchAlgPRPQueue.end(); alg_prp_it++) {
 
       Response algebraic_resp = alg_prp_it->response(); // shared rep
-      algebraic_mappings(alg_prp_it->variables(), alg_prp_it->active_set(),
+      algebraic_mappings(*alg_prp_it->variables(), alg_prp_it->active_set(),
 			 algebraic_resp);               // update rep
       // call response_mapping even when no coreMapping, as even with
       // algebraic only, the functions may have to be reordered
@@ -1146,7 +1146,7 @@ void ApplicationInterface::dedicated_dynamic_scheduler_evaluations()
     while (recv_cntr < num_jobs) {
       if (outputLevel > SILENT_OUTPUT)
         Cout << "Dedicated scheduler: waiting on completed jobs"<<std::endl;
-      parallelLib.waitsome(num_sends, recvRequests, out_count, index_array, 
+      parallelLib.waitsome(num_sends, recvRequests, out_count, index_array,
 			   status_array);
       recv_cntr += out_count;
       for (i=0; i<out_count; ++i) {
@@ -1155,7 +1155,7 @@ void ApplicationInterface::dedicated_dynamic_scheduler_evaluations()
         fn_eval_id  = status_array.at(i).MPI_TAG;
 	return_iter = lookup_by_eval_id(beforeSynchCorePRPQueue, fn_eval_id);
 	receive_evaluation(return_iter, index, server_id, false);  //!peer
-        if (send_cntr < num_jobs) {                              
+        if (send_cntr < num_jobs) {
 	  send_evaluation(prp_iter, index, server_id, false); // !peer
           ++send_cntr; ++prp_iter;
         }
@@ -1201,10 +1201,10 @@ void ApplicationInterface::peer_static_schedule_evaluations()
 {
   // rounding down num_peer1_jobs offloads this processor (which has additional
   // work relative to other peers), but results in a few more passed messages.
-  int num_jobs       = beforeSynchCorePRPQueue.size(), 
+  int num_jobs       = beforeSynchCorePRPQueue.size(),
       num_peer1_jobs = (int)std::floor((Real)num_jobs/numEvalServers),
       num_sends      = num_jobs - num_peer1_jobs;
-  Cout << "Peer static schedule: assigning " << num_jobs << " jobs among " 
+  Cout << "Peer static schedule: assigning " << num_jobs << " jobs among "
        << numEvalServers << " peers\n";
   sendBuffers.resize(num_sends);
   recvBuffers.resize(num_sends);
@@ -1370,15 +1370,15 @@ void ApplicationInterface::peer_dynamic_schedule_evaluations()
     case (background system call, nonblocking fork, or threads).  It can
     be called from synchronize() for a complete local scheduling of all
     asynchronous jobs or from peer_{static,dynamic}_schedule_evaluations()
-    to perform a local portion of the total job set.  It uses 
-    derived_map_asynch() to initiate asynchronous evaluations and 
+    to perform a local portion of the total job set.  It uses
+    derived_map_asynch() to initiate asynchronous evaluations and
     wait_local_evaluations() to capture completed jobs, and mirrors the
     dedicated_dynamic_scheduler_evaluations() message passing scheduler as much
     as possible (wait_local_evaluations() is modeled after MPI_Waitsome()). */
 void ApplicationInterface::
 asynchronous_local_evaluations(PRPQueue& local_prp_queue)
 {
-  size_t i, static_servers, server_index, num_jobs = local_prp_queue.size(), 
+  size_t i, static_servers, server_index, num_jobs = local_prp_queue.size(),
     num_active, /*num_launch,*/ num_sends = (asynchLocalEvalConcurrency) ?
       std::min((size_t)asynchLocalEvalConcurrency, num_jobs) : num_jobs;
   bool static_limited
@@ -1469,7 +1469,7 @@ assign_asynch_local_queue(PRPQueue& local_prp_queue,
     abort_handler(-1);
   }
 
-  // special data for static-scheduling case: asynch local concurrency is 
+  // special data for static-scheduling case: asynch local concurrency is
   // limited and we need to stratify the job scheduling according to eval id.
   // This case has to handle non-contiguous eval IDs as it could happen with
   // restart; fill jobs until all servers busy or at end of queue -- this is
@@ -1512,7 +1512,7 @@ assign_asynch_local_queue(PRPQueue& local_prp_queue,
       if (!localServerAssigned[server_index]) // if local "server" not busy
 	{ launch = true; ++num_active; localServerAssigned.set(server_index); }
     }
-    else { 
+    else {
       if (i<num_sends) launch = true;
       else             break;
     }
@@ -1646,8 +1646,8 @@ test_local_backfill(PRPQueue& assign_queue, PRPQueueIter& assign_iter)
 }
 
 
-/** This code is called from synchronize_nowait() to provide the scheduler 
-    portion of a nonblocking scheduler-server algorithm for the dynamic 
+/** This code is called from synchronize_nowait() to provide the scheduler
+    portion of a nonblocking scheduler-server algorithm for the dynamic
     scheduling of evaluations among servers.  It performs no evaluations
     locally and matches either serve_evaluations_synch() or
     serve_evaluations_asynch() on the servers, depending on the value of
@@ -1719,7 +1719,7 @@ void ApplicationInterface::dedicated_dynamic_scheduler_evaluations_nowait()
 	for (server_index=1; server_index<numEvalServers; ++server_index) {
 	  if (min_load == 0) break;
 	  load = server_jobs[server_index].size();
-	  if (load < min_load) 
+	  if (load < min_load)
 	    { min_index = server_index; min_load = load; }
 	}
 	server_id = min_index + 1; // 1 to numEvalServers
@@ -1775,12 +1775,12 @@ void ApplicationInterface::dedicated_dynamic_scheduler_evaluations_nowait()
     and is called from synchronize_nowait() in order to manage a
     nonblocking static schedule.  It matches serve_evaluations_synch()
     for other evaluation partitions (asynchLocalEvalConcurrency == 1).
-    It performs blocking local function evaluations, one at a time, 
-    for its portion of the static schedule and checks for remote 
+    It performs blocking local function evaluations, one at a time,
+    for its portion of the static schedule and checks for remote
     completions in between each local completion.  Therefore, unlike
-    peer_dynamic_schedule_evaluations_nowait(), this scheduler will 
-    always return at least one job.  Single-level and multilevel 
-    parallel use intra- and inter-communicators, respectively, for 
+    peer_dynamic_schedule_evaluations_nowait(), this scheduler will
+    always return at least one job.  Single-level and multilevel
+    parallel use intra- and inter-communicators, respectively, for
     send/receive, with specific syntax as encapsulated within
     ParallelLibrary.  The iteratorCommRank 0 processor assigns the
     static schedule since it is the only processor with access to
@@ -1848,7 +1848,7 @@ void ApplicationInterface::peer_static_schedule_evaluations_nowait()
 	local_prp_queue.insert(*assign_iter);
     }
 
-    // Perform computation for first num_local_jobs jobs on peer 1.  Default 
+    // Perform computation for first num_local_jobs jobs on peer 1.  Default
     // behavior is synchronous evaluation of jobs on each peer.  Only if
     // asynchLocalEvalConcurrency > 1 do we get the hybrid parallelism of
     // asynch jobs on each peer.
@@ -1954,9 +1954,9 @@ void ApplicationInterface::peer_static_schedule_evaluations_nowait()
   }
 
   if (msgPassRunningMap.empty()) {
-    sendBuffers.clear(); 
-    recvBuffers.clear(); 
-    recvRequests.clear(); 
+    sendBuffers.clear();
+    recvBuffers.clear();
+    recvRequests.clear();
   }
 }
 
@@ -2025,7 +2025,7 @@ void ApplicationInterface::peer_dynamic_schedule_evaluations_nowait()
       msgPassRunningMap[fn_eval_id] = IntSizetPair(server_id, buff_index);
     }
 
-    // Perform computation for first num_local_jobs jobs on peer 1.  Default 
+    // Perform computation for first num_local_jobs jobs on peer 1.  Default
     // behavior is synchronous evaluation of jobs on each peer.  Only if
     // asynchLocalEvalConcurrency > 1 do we get the hybrid parallelism of
     // asynch jobs on each peer.
@@ -2106,7 +2106,7 @@ void ApplicationInterface::peer_dynamic_schedule_evaluations_nowait()
       else if (running_al) // include in local queue for asynch processing
 	local_prp_queue.insert(*assign_iter);
     }
-    
+
     if (backfill_local)
       assign_asynch_local_queue_nowait(local_prp_queue, local_prp_iter);
 
@@ -2152,8 +2152,8 @@ void ApplicationInterface::peer_dynamic_schedule_evaluations_nowait()
     scheduler as much as possible (test_local_evaluations() modeled
     after MPI_Testsome()).  The result of this function is
     rawResponseMap, which uses eval_id as a key.  It is assumed that
-    the incoming local_prp_queue contains only active and new jobs - 
-    i.e., all completed jobs are cleared by synchronize_nowait(). 
+    the incoming local_prp_queue contains only active and new jobs -
+    i.e., all completed jobs are cleared by synchronize_nowait().
 
     Also supports asynchronous local evaluations with static
     scheduling.  This scheduling policy specifically ensures that a
@@ -2208,7 +2208,7 @@ assign_asynch_local_queue_nowait(PRPQueue& local_prp_queue,
   // As compared to assign_asynch_local_queue(), this fn may be used to augment
   // an existing set of active jobs (as is appropriate within a nowait context).
 
-  // special data for static scheduling case: asynch local concurrency is 
+  // special data for static scheduling case: asynch local concurrency is
   // limited and we need to stratify the job scheduling according to eval id.
   bool static_limited
     = (asynchLocalEvalStatic && asynchLocalEvalConcurrency > 1);
@@ -2261,7 +2261,7 @@ synchronous_local_evaluations(PRPQueue& local_prp_queue)
   for (PRPQueueIter local_prp_iter = local_prp_queue.begin();
        local_prp_iter != local_prp_queue.end(); ++local_prp_iter) {
     currEvalId              = local_prp_iter->eval_id();
-    const Variables& vars   = local_prp_iter->variables();
+    const Variables& vars   = *local_prp_iter->variables();
     const ActiveSet& set    = local_prp_iter->active_set();
     Response local_response = local_prp_iter->response(); // shared rep
 
@@ -2377,10 +2377,10 @@ launch_asynch_local(MPIUnpackBuffer& recv_buffer, int fn_eval_id)
     configuration. */
 void ApplicationInterface::serve_evaluations()
 {
-  // This function is only called when message passing, therefore the simple 
+  // This function is only called when message passing, therefore the simple
   // test below is sufficient.  Would like to use serve_evaluation_synch() in
   // the case where a request for asynch local concurrency is made but it is
-  // not utilized (num_jobs <= numEvalServers in *_schedule_evaluations), but 
+  // not utilized (num_jobs <= numEvalServers in *_schedule_evaluations), but
   // this is not currently detectable by the server since num_jobs is not known
   // a priori.  serve_evaluation_asynch() still works in this case, but it
   // exposes the run to race conditions from the asynch processing procedure.
@@ -2443,7 +2443,7 @@ void ApplicationInterface::serve_evaluations_synch()
       Cout << '}' << std::endl;
 #endif // MPI_DEBUG
 
-      const Variables& vars = prp.variables();
+      const Variables& vars = *prp.variables();
       const ActiveSet& set = prp.active_set();
       Response local_response = prp.response();
 
@@ -2484,7 +2484,7 @@ void ApplicationInterface::serve_evaluations_synch()
     bcast() in synchronous_local_evaluations(), which is invoked by
     peer_static_schedule_evaluations(), or the bcast() in map(). */
 void ApplicationInterface::serve_evaluations_synch_peer()
-{ 
+{
   // update class member eval id for usage on iteratorCommRank!=0 processors
   // (Use case: special logic within derived direct interface plug-ins)
   currEvalId = 1;
@@ -2509,7 +2509,7 @@ void ApplicationInterface::serve_evaluations_synch_peer()
       Cout << '}' << std::endl;
 #endif // MPI_DEBUG
 
-      const Variables& vars = prp.variables();
+      const Variables& vars = *prp.variables();
       const ActiveSet& set = prp.active_set();
       Response local_response = prp.response();
 
@@ -2563,7 +2563,7 @@ void ApplicationInterface::serve_evaluations_asynch()
   do { // main loop
 
     // -------------------------------------------------------------------
-    // Step 2: check for additional incoming messages & unpack/execute all 
+    // Step 2: check for additional incoming messages & unpack/execute all
     //         jobs received
     // -------------------------------------------------------------------
     int mpi_test_flag = 1;
@@ -2651,7 +2651,7 @@ void ApplicationInterface::serve_evaluations_asynch_peer()
   //   the multiProcEvalFlag peer asynch context...) since the job queue can
   //   dynamically expand/contract across multiple invocations and we want the
   //   server to remain up --> may need a different implementation for
-  //   serve_evaluations_asynch_peer_nowait()? 
+  //   serve_evaluations_asynch_peer_nowait()?
   parallelLib.bcast_e(num_jobs);
 
   do { // main loop
@@ -2710,7 +2710,7 @@ void ApplicationInterface::serve_evaluations_asynch_peer()
     mode.  Therefore, use iteratorCommSize to provide appropriate fall
     through behavior. */
 void ApplicationInterface::stop_evaluation_servers()
-{ 
+{
   if (iteratorCommSize > 1) {
     if (!ieDedSchedFlag) {
       if (outputLevel > NORMAL_OUTPUT)
@@ -2744,7 +2744,7 @@ void ApplicationInterface::stop_evaluation_servers()
       parallelLib.isend_ie(send_buffer, server_id, term_tag, send_request);
       parallelLib.free(send_request); // no test/wait on send_request
     }
-    // if the communicator partitioning resulted in a trailing partition of 
+    // if the communicator partitioning resulted in a trailing partition of
     // idle processors due to a partitioning remainder (caused by strictly
     // honoring a processors_per_server override), then these are not
     // included in numEvalServers and we quietly free them separately.
@@ -2779,16 +2779,16 @@ void ApplicationInterface::stop_evaluation_servers()
 void ApplicationInterface::dedicated_dynamic_scheduler_analyses()
 {
   int capacity  = (asynchLocalAnalysisConcurrency > 1) ?
-                   asynchLocalAnalysisConcurrency*numAnalysisServers : 
+                   asynchLocalAnalysisConcurrency*numAnalysisServers :
                    numAnalysisServers;
-  int num_sends = (capacity < numAnalysisDrivers) ? 
+  int num_sends = (capacity < numAnalysisDrivers) ?
                    capacity : numAnalysisDrivers;
 #ifdef MPI_DEBUG
-  Cout << "First pass: assigning " << num_sends << " analyses among " 
+  Cout << "First pass: assigning " << num_sends << " analyses among "
        << numAnalysisServers << " servers\n";
 #endif // MPI_DEBUG
   MPI_Request  send_request; // only 1 needed since no test/wait on sends
-                             
+
   auto rtn_codes{std::vector<int>(num_sends)};
   auto recv_requests{std::vector<MPI_Request>(num_sends)};
 
@@ -2797,10 +2797,10 @@ void ApplicationInterface::dedicated_dynamic_scheduler_analyses()
     server_id = i%numAnalysisServers + 1; // from 1 to numAnalysisServers
     analysis_id = i+1;
 #ifdef MPI_DEBUG
-    Cout << "scheduler assigning analysis " << analysis_id << " to server " 
+    Cout << "scheduler assigning analysis " << analysis_id << " to server "
          << server_id << '\n';
 #endif // MPI_DEBUG
-    // pre-post receives.  
+    // pre-post receives.
     parallelLib.irecv_ea(rtn_codes.at(i), server_id, analysis_id,
                          recv_requests.at(i));
     parallelLib.isend_ea(analysis_id, server_id, analysis_id, send_request);
@@ -2808,7 +2808,7 @@ void ApplicationInterface::dedicated_dynamic_scheduler_analyses()
   }
   if (num_sends < numAnalysisDrivers) { // schedule remaining analyses
 #ifdef MPI_DEBUG
-    Cout << "Second pass: scheduling " << numAnalysisDrivers-num_sends 
+    Cout << "Second pass: scheduling " << numAnalysisDrivers-num_sends
          << " remaining analyses\n";
 #endif // MPI_DEBUG
     int send_cntr = num_sends, recv_cntr = 0, out_count;
@@ -2819,7 +2819,7 @@ void ApplicationInterface::dedicated_dynamic_scheduler_analyses()
 #ifdef MPI_DEBUG
       Cout << "Waiting on completed analyses" << std::endl;
 #endif // MPI_DEBUG
-      parallelLib.waitsome(num_sends, recv_requests, out_count, index_array, 
+      parallelLib.waitsome(num_sends, recv_requests, out_count, index_array,
 			   status_array);
       recv_cntr += out_count;
       for (i=0; i<out_count; ++i) {
@@ -2836,9 +2836,9 @@ void ApplicationInterface::dedicated_dynamic_scheduler_analyses()
 	       << " to server " << server_id << '\n';
 #endif // MPI_DEBUG
 	  // pre-post receives
-          parallelLib.irecv_ea(rtn_codes.at(index), server_id, analysis_id, 
+          parallelLib.irecv_ea(rtn_codes.at(index), server_id, analysis_id,
                                recv_requests.at(index));
-          parallelLib.isend_ea(analysis_id, server_id, analysis_id, 
+          parallelLib.isend_ea(analysis_id, server_id, analysis_id,
                                send_request);
           parallelLib.free(send_request); // no test/wait on send_request
           ++send_cntr;
@@ -2880,9 +2880,9 @@ void ApplicationInterface::serve_analyses_synch()
     if (analysisCommRank == 0) // 1-level or comm. leader in 2-level (DirectFn)
       parallelLib.recv_ea(analysis_id, 0, MPI_ANY_TAG, status);
     // NOTE: could get analysis_id from status.MPI_TAG & receive something
-    //       else useful in 1st integer slot.  One possibility: tag with 
-    //       (fn_eval_id-1)*numAnalysisDrivers+analysis_id to prevent any 
-    //       possible tag overlap with message traffic at other parallelism 
+    //       else useful in 1st integer slot.  One possibility: tag with
+    //       (fn_eval_id-1)*numAnalysisDrivers+analysis_id to prevent any
+    //       possible tag overlap with message traffic at other parallelism
     //       levels.  However, I think the use of communicators prevent these
     //       types of errors.
     if (multiProcAnalysisFlag) // must Bcast over analysisComm
@@ -2896,8 +2896,8 @@ void ApplicationInterface::serve_analyses_synch()
         parallelLib.wait(request, status); // block until prev isend completes
 
       // Return the simulation failure code and tag with analysis_id
-      // NOTE: the rtn_code is not currently used for anything on the scheduler 
-      //       since failure capturing exceptions are captured in 
+      // NOTE: the rtn_code is not currently used for anything on the scheduler
+      //       since failure capturing exceptions are captured in
       //       read_results_files (sys call, fork) or derived_map_ac (direct).
       //       As for recv_ea above, it could be replaced with something else.
       if (analysisCommRank == 0)// 1-level or comm. leader in 2-level (DirectFn)
@@ -2911,7 +2911,7 @@ void ApplicationInterface::serve_analyses_synch()
 // Routines for managing simulation failures
 // -----------------------------------------
 void ApplicationInterface::
-manage_failure(const Variables& vars, const ActiveSet& set, Response& response, 
+manage_failure(const Variables& vars, const ActiveSet& set, Response& response,
 	       int failed_eval_id)
 {
   // SysCall/Fork application interface exception handling:
@@ -2927,7 +2927,7 @@ manage_failure(const Variables& vars, const ActiveSet& set, Response& response,
   // from the try blocks below.
 
   // DirectFn application interface exception handling:
-  // The DirectFn case is simpler than SysCall since (1) synch case: the 
+  // The DirectFn case is simpler than SysCall since (1) synch case: the
   // exception can be thrown directly from derived_map to map or serve which
   // then invokes manage_failure (which then catches additional exceptions
   // thrown directly from derived_map), or (2) asynch case:
@@ -2941,15 +2941,15 @@ manage_failure(const Variables& vars, const ActiveSet& set, Response& response,
     while (fail_flag) {
       fail_flag = 0; // reset each time prior to derived_map
       ++retries;
-      Cout << failureMessage << ": retry attempt " << retries << "/" << 
+      Cout << failureMessage << ": retry attempt " << retries << "/" <<
         failRetryLimit << " for evaluation " << failed_eval_id << ".\n";
       try { derived_map(vars, set, response, failed_eval_id); }
-      catch(const FunctionEvalFailure& fneval_except) { 
+      catch(const FunctionEvalFailure& fneval_except) {
         //Cout << "Caught FunctionEvalFailure in manage_failure; message: "
 	// fneval_except.what() << std::endl;
         fail_flag = 1;
 	if (retries >= failRetryLimit) {
-	  Cerr << "Retry limit exceeded for evaluation " << failed_eval_id << 
+	  Cerr << "Retry limit exceeded for evaluation " << failed_eval_id <<
             ".  Aborting..." << std::endl;
           abort_handler(INTERFACE_ERROR);
 	}
@@ -2979,7 +2979,7 @@ manage_failure(const Variables& vars, const ActiveSet& set, Response& response,
       // and returns result.
       MPIPackBuffer send_buffer(lenVarsMessage);
       send_buffer << vars;
-      // ded scheduler must receive failure message w/i *_schedule_evaluations 
+      // ded scheduler must receive failure message w/i *_schedule_evaluations
       // after MPI_Waitany or MPI_Waitall.  Use tag < 0 ?
       parallelLib.send_ie(send_buffer, 0, failed_eval_id);
       MPIUnpackBuffer recv_buffer(lenPRPairMessage);
@@ -2993,21 +2993,21 @@ manage_failure(const Variables& vars, const ActiveSet& set, Response& response,
     Cout << '\n' << failureMessage << ": halving interval and retrying " <<
      "evaluation " << failed_eval_id << "." << std::endl;
 
-    // Now that source pt. is available, call the continuation algorithm.  
+    // Now that source pt. is available, call the continuation algorithm.
     // Mimic retry case in use of failed_eval_id to manage file names.
 
     continuation(vars, set, response, source_pair, failed_eval_id);
 
   }
   else { // default is abort
-    Cerr << failureMessage << ": aborting due to failure in evaluation " << 
+    Cerr << failureMessage << ": aborting due to failure in evaluation " <<
       failed_eval_id << "..." << std::endl;
     abort_handler(INTERFACE_ERROR);
   }
 }
 
 
-const ParamResponsePair& 
+const ParamResponsePair&
 ApplicationInterface::get_source_pair(const Variables& target_vars)
 {
   if (data_pairs.size() == 0) {
@@ -3021,13 +3021,13 @@ ApplicationInterface::get_source_pair(const Variables& target_vars)
   size_t i, num_vars = xc_target.length();
   Real best_sos = DBL_MAX;
 
-  // TO DO: Need to check for same interfaceId as well.  Currently, this is 
+  // TO DO: Need to check for same interfaceId as well.  Currently, this is
   // part of Response -> need to add to Interface.
   PRPCacheCIter prp_iter, prp_end_iter = data_pairs.end(), best_iter;
   for (prp_iter = data_pairs.begin(); prp_iter != prp_end_iter; ++prp_iter) {
     //if (interfaceId == prp_iter->interface_id()) {
-      const RealVector& xc_source 
-	= prp_iter->variables().continuous_variables();
+      const RealVector& xc_source
+	= prp_iter->variables()->continuous_variables();
       Real sum_of_squares = 0.;
       for (i=0; i<num_vars; ++i)
         sum_of_squares += std::pow( xc_source[i] - xc_target[i], 2);
@@ -3044,26 +3044,26 @@ ApplicationInterface::get_source_pair(const Variables& target_vars)
   // For now, this asks the least of the simulation management:
   --prp_iter; // last PRPair is one back from end()
   return *prp_iter;
-  // Both the variables and the response (in a PRPair) must be returned since 
-  // the variables alone are not enough to enact the continuation.  The 
+  // Both the variables and the response (in a PRPair) must be returned since
+  // the variables alone are not enough to enact the continuation.  The
   // corresponding response must be used as the simulator initial guess.
 }
 
 
 void ApplicationInterface::
-continuation(const Variables& target_vars, const ActiveSet& set, 
-	     Response& response, const ParamResponsePair& source_pair, 
+continuation(const Variables& target_vars, const ActiveSet& set,
+	     Response& response, const ParamResponsePair& source_pair,
 	     int failed_eval_id)
 {
   // TO DO: should use both continuous_variables and discrete_variables
-  const Variables& source_vars = source_pair.variables();
+  const Variables& source_vars = *source_pair.variables();
   const RealVector& source_pt = source_vars.continuous_variables();
   const RealVector& target_pt = target_vars.continuous_variables();
 
   // copy() required to avoid modifying variables in data_pairs entry (standard
   // operator= behavior would have source_vars sharing a variablesRep with the
   // identified data_pairs entry).
-  Variables current_vars = source_vars.copy();
+  std::shared_ptr<Variables> current_vars = source_vars.copy();
 
   size_t i, num_cv = source_pt.length();
   short  failures = 1, MAX_FAILURES = 10;
@@ -3080,16 +3080,16 @@ continuation(const Variables& target_vars, const ActiveSet& set,
   while (!target_reached) {
 
     // Perform the intermediate function evaluation
-    current_vars.continuous_variables(current_pt);
+    current_vars->continuous_variables(current_pt);
 
     // TO DO: the simulation must be seeded with the response corresponding to
-    // the (current) source information.  Thus, the current implementation 
+    // the (current) source information.  Thus, the current implementation
     // only works for best_iter from get_source_point = last evaluation.
     //write_continuation_seed_file(source_response);
 
     bool fail_flag = 0;
-    try { derived_map(current_vars, set, response, failed_eval_id); }
-    catch(const FunctionEvalFailure& fneval_except) { 
+    try { derived_map(*current_vars, set, response, failed_eval_id); }
+    catch(const FunctionEvalFailure& fneval_except) {
       fail_flag = 1;
     }
 

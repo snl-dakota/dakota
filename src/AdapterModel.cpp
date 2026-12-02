@@ -27,7 +27,7 @@ AdapterModel(void (*resp_map) (const Variables& vars, const ActiveSet& set,
   Model(), adapterModelEvalCntr(0),
   respMapping(resp_map)
 {
-  modelType = "adapter"; 
+  modelType = "adapter";
 
   //currentVariables = vars.copy(); // shared svd
   //numDerivVars     = vars.cv();
@@ -52,7 +52,7 @@ AdapterModel(const Variables& initial_vars, const Constraints& cons,
   modelId     = "ADAPTER";
   outputLevel = SILENT_OUTPUT;
 
-  currentVariables.active_variables(initial_vars); // {c,di,dr}_vars
+  currentVariables->active_variables(initial_vars); // {c,di,dr}_vars
   userDefinedConstraints.update(cons); // update the Model ctor instantiation
 }
 
@@ -71,12 +71,12 @@ init_variables(const ShortShortPair& recast_vars_view,
   // case mapping not yet provided.
 
   // if any change in variable types, will need a new SharedVariablesData
-  bool vars_char_same = 
-    ( vars_comps_totals.empty() || 
+  bool vars_char_same =
+    ( vars_comps_totals.empty() ||
       svd.components_totals()         == vars_comps_totals ) &&
     ( all_relax_di.empty() ||
       svd.all_relaxed_discrete_int()  == all_relax_di )      &&
-    ( all_relax_dr.empty() || 
+    ( all_relax_dr.empty() ||
       svd.all_relaxed_discrete_real() == all_relax_dr );
 
   bool new_vars_view = (recast_vars_view != sm_vars.view());
@@ -158,7 +158,7 @@ init_constraints(size_t num_recast_secondary_fns,
 void AdapterModel::derived_evaluate(const ActiveSet& set)
 {
   ++adapterModelEvalCntr;
-  respMapping(currentVariables, set, currentResponse);
+  respMapping(*currentVariables, set, currentResponse);
 }
 
 
@@ -173,7 +173,7 @@ void AdapterModel::derived_evaluate_nowait(const ActiveSet& set)
   // A reduced overhead alternative would be to just short-circuit with a
   // blocking execution of respMapping() that writes directly to adapterRespMap
 
-  adapterVarsMap[adapterModelEvalCntr] = currentVariables.copy();
+  adapterVarsMap[adapterModelEvalCntr] = currentVariables->copy();
   adapterSetMap[adapterModelEvalCntr]  = set;
 }
 
@@ -190,7 +190,7 @@ const IntResponseMap& AdapterModel::derived_synchronize()
     ActiveSet& set = s_it->second;
     r_it_pr = adapterRespMap.insert(
       std::pair<int,Response>(v_it->first, Response(srd, set)));
-    respMapping(v_it->second, set, r_it_pr.first->second);
+    respMapping(*v_it->second, set, r_it_pr.first->second);
   }
 
   adapterVarsMap.clear();  adapterSetMap.clear();
@@ -207,7 +207,7 @@ void AdapterModel::
 transform_response(const Variables& vars, Response& resp)
 {
   if (respMapping) {
-    assign_instance();    
+    assign_instance();
     respMapping(vars, resp);
   }
 }

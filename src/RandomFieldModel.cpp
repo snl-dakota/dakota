@@ -24,7 +24,7 @@ RandomFieldModel* RandomFieldModel::rfmInstance(NULL);
 RandomFieldModel::RandomFieldModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib):
   RecastModel(problem_db, parallel_lib, get_sub_model(problem_db, parallel_lib)),
   // LPS TODO: initialize other class data members off problemDB
-  numObservations(0), 
+  numObservations(0),
   expansionForm(problem_db.get<unsigned short>("model.rf.expansion_form")),
   covarianceForm(problem_db.get<unsigned short>("model.rf.analytic_covariance")),
   requestedReducedRank(problem_db.get<int>("model.rf.expansion_bases")),
@@ -44,7 +44,7 @@ RandomFieldModel::RandomFieldModel(ProblemDescDB& problem_db, ParallelLibrary& p
     by pointer. */
 RandomFieldModel::
 RandomFieldModel(std::shared_ptr<StudyServices> services,
-		 const IRStore& model_store, const Variables& variables,
+		 const IRStore& model_store, std::shared_ptr<Variables> variables,
 		 const Response& response,
 		 std::shared_ptr<Model> propagation_model,
 		 std::shared_ptr<Iterator> dace_iterator):
@@ -127,7 +127,7 @@ void RandomFieldModel::validate_inputs()
   //if (buildField) {
   if (rfDataFilename.empty() && !daceIterator && (covarianceForm == NOCOVAR)) {
     Cerr << "\nError: Random field model requires data_file or "
-	 << "dace_method_pointer or specification of an analytic covariance" 
+	 << "dace_method_pointer or specification of an analytic covariance"
          << std::endl;
     abort_handler(MODEL_ERROR);
   }
@@ -147,11 +147,11 @@ bool RandomFieldModel::initialize_mapping(ParLevLIter pl_iter)
   fieldRealizationId=0;
 
   // runtime operation to identify the random field approximation
-  if (covarianceForm != NOCOVAR) { 
+  if (covarianceForm != NOCOVAR) {
     rf_suite_identify_field_model();
     expansionForm = RF_KARHUNEN_LOEVE;
   }
-  else { 
+  else {
     get_field_data();
     identify_field_model();
   }
@@ -202,9 +202,9 @@ void RandomFieldModel::get_field_data()
     }
     rfBuildData.reshape(num_samples, numFns);
     const IntResponseMap& all_resp = daceIterator->all_responses();
-    IntRespMCIter r_it = all_resp.begin(); 
+    IntRespMCIter r_it = all_resp.begin();
     for (size_t samp=0; samp<num_samples; ++samp, ++r_it)
-      for (size_t fn=0; fn<numFns; ++fn) 
+      for (size_t fn=0; fn<numFns; ++fn)
         rfBuildData(samp,fn) = r_it->second.function_value(fn);
   }
 }
@@ -230,7 +230,7 @@ void RandomFieldModel::identify_field_model()
   //percentVariance = 0.9; // hardcoded: need to remove
   ReducedBasis::VarianceExplained truncation(percentVariance);
   actualReducedRank = truncation.get_num_components(rfBasis);
-  Cout << "RandomFieldModel: retaining " << actualReducedRank 
+  Cout << "RandomFieldModel: retaining " << actualReducedRank
        << " basis functions." << std::endl;
 
   switch(expansionForm) {
@@ -239,7 +239,7 @@ void RandomFieldModel::identify_field_model()
     break;
   }
   case RF_PCA_GP: {
-    
+
     Cout << "PCA Expansion Form " << '\n';
 
     int num_samples = rfBuildData.numRows();
@@ -252,7 +252,7 @@ void RandomFieldModel::identify_field_model()
 
     // Compute the factor scores
     RealMatrix factor_scores(num_samples, numFns);
-    int myerr = factor_scores.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1., 
+    int myerr = factor_scores.multiply(Teuchos::NO_TRANS, Teuchos::TRANS, 1.,
                                        centered_matrix, principal_comp, 0.);
 
     // BMA TODO: verify why this size differs; seems that factor
@@ -313,12 +313,12 @@ void RandomFieldModel::initialize_recast()
   //
   // Consider two derived classes or deriving PCA/GP model from
   // DataFitSurrModel, especially since no Recast is needed for the
-  // PCA/GP case.  
+  // PCA/GP case.
   // ---
 
   // We assume the mapping is for all active variables, but only
   // normal uncertain get modified
-  size_t submodel_vars = 
+  size_t submodel_vars =
     ModelUtils::cv(*subModel)+ ModelUtils::div(*subModel) + ModelUtils::dsv(*subModel) + ModelUtils::drv(*subModel);
   size_t recast_vars = submodel_vars + actualReducedRank;
 
@@ -377,7 +377,7 @@ void RandomFieldModel::initialize_recast()
   if (!curr_resp.function_hessians().empty())  recast_resp_order |= 4;
 
   bool copy_values;
-  RecastModel::init_sizes(subModel->current_variables().view(), vars_comps_total,
+  RecastModel::init_sizes(subModel->current_variables()->view(), vars_comps_total,
 			  all_relax_di, all_relax_dr, num_primary,
 			  num_secondary, recast_secondary_offset,
 			  recast_resp_order, copy_values);
@@ -385,7 +385,7 @@ void RandomFieldModel::initialize_recast()
   RecastModel::init_distribution(copy_values);
 
   RecastModel::
-    init_maps(vars_map_indices, nonlinear_vars_mapping, vars_mapping, 
+    init_maps(vars_map_indices, nonlinear_vars_mapping, vars_mapping,
 	      set_mapping, primary_resp_map_indices, secondary_resp_map_indices,
 	      nonlinear_resp_mapping, NULL, NULL);
 }
@@ -396,7 +396,7 @@ void RandomFieldModel::initialize_recast()
 /// TODO: augment normal uncVars for KL case
 SizetArray RandomFieldModel::variables_resize()
 {
-  const SharedVariablesData& svd = subModel->current_variables().shared_data();
+  const SharedVariablesData& svd = subModel->current_variables()->shared_data();
   SizetArray vc_totals = svd.components_totals();
 
   // the map size only changes for KL to augment the coeffs by
@@ -437,21 +437,21 @@ void RandomFieldModel::initialize_rf_coeffs()
     normal_lb.resize(num_sm_normal + actualReducedRank);
     normal_ub.resize(num_sm_normal + actualReducedRank);
     // BMA TODO: update label management to not assume normal are leading vars
-    StringMultiArrayConstView sm_cv_labels = 
+    StringMultiArrayConstView sm_cv_labels =
       ModelUtils::continuous_variable_labels(*subModel);
     for (int i=0 ; i<num_sm_normal; ++i)
-      currentVariables.continuous_variable_label(sm_cv_labels[i], i);
+      currentVariables->continuous_variable_label(sm_cv_labels[i], i);
     for (int i=0; i<actualReducedRank; ++i) {
       normal_means[num_sm_normal + i] = 0.0;
       normal_stdev[num_sm_normal + i] = 1.0;
       normal_lb[num_sm_normal + i] = -std::numeric_limits<Real>::infinity();
       normal_ub[num_sm_normal + i] =  std::numeric_limits<Real>::infinity();
       String xi_label = "xi_" + std::to_string(i+1);
-      currentVariables.
+      currentVariables->
         continuous_variable_label(xi_label, num_sm_normal + i);
     }
     for (int i=num_sm_normal; i<sm_cv_labels.size(); ++i)
-      currentVariables.
+      currentVariables->
         continuous_variable_label(sm_cv_labels[i], actualReducedRank + i);
 
     // update mvDist for the RandomFieldModel
@@ -466,8 +466,8 @@ void RandomFieldModel::initialize_rf_coeffs()
 }
 
 /// map the active continuous recast variables to the active
-/// submodel variables 
-void RandomFieldModel::vars_mapping(const Variables& recast_augmented_vars, 
+/// submodel variables
+void RandomFieldModel::vars_mapping(const Variables& recast_augmented_vars,
                                     Variables& sub_model_vars)
 {
   if (rfmInstance->expansionForm == RF_KARHUNEN_LOEVE) {
@@ -481,7 +481,7 @@ void RandomFieldModel::vars_mapping(const Variables& recast_augmented_vars,
     size_t num_sm_normal
       = std::count(sm_cv_types.begin(), sm_cv_types.end(), NORMAL_UNCERTAIN);
 
-    const RealVector& augmented_cvars = 
+    const RealVector& augmented_cvars =
       recast_augmented_vars.continuous_variables();
 
     size_t i = 0;
@@ -551,7 +551,7 @@ void RandomFieldModel::generate_kl_realization()
   UShortMultiArrayConstView sm_cv_types = ModelUtils::continuous_variable_types(*subModel);
   size_t num_sm_normal
     = std::count(sm_cv_types.begin(), sm_cv_types.end(), NORMAL_UNCERTAIN);
-  const RealVector& augmented_cvars = currentVariables.continuous_variables();
+  const RealVector& augmented_cvars = currentVariables->continuous_variables();
   RealVector kl_coeffs(Teuchos::View, augmented_cvars.values() + num_sm_normal,
                        actualReducedRank);
 
@@ -601,7 +601,7 @@ void RandomFieldModel::generate_pca_gp_realization()
     = rfBasis.get_right_singular_vector_transpose();
 
   for (int i=0; i<actualReducedRank; ++i) {
-    const RealVector& new_sample = currentVariables.continuous_variables();
+    const RealVector& new_sample = currentVariables->continuous_variables();
     Real pca_coeff = gpApproximations[i].value(new_sample);
     if (outputLevel == DEBUG_OUTPUT)
       Cout << "DEBUG: pca_coeff = " << pca_coeff << '\n';
@@ -623,7 +623,7 @@ void RandomFieldModel::write_field(const RealVector& field_prediction)
     myfile.open(("field_prediction." + pred_count + ".txt").c_str());
     Cout << "Field prediction " << pred_count << "\n";
     Cout << field_prediction << std::endl;
-    for (int i=0; i<field_prediction.length(); ++i) 
+    for (int i=0; i<field_prediction.length(); ++i)
       myfile << field_prediction[i] << " ";
     myfile << std::endl;
   }
@@ -635,5 +635,5 @@ void RandomFieldModel::set_mapping(const Variables& recast_vars,
 				   const ActiveSet& recast_set,
 				   ActiveSet& sub_model_set)
 { }
- 
+
 }

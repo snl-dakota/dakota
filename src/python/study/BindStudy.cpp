@@ -56,7 +56,7 @@ void bind_study_factories(py::module_& m)
     .def("single",
          [](const Study::ModelFactory& factory,
             const py::object& model_json,
-            const Variables& variables,
+            std::shared_ptr<Variables> variables,
             std::shared_ptr<Interface> interface,
             const Response& response) {
            return factory.single(materialize_model(nlohmann::json{{"single",
@@ -68,7 +68,7 @@ void bind_study_factories(py::module_& m)
          "Construct a simulation model using the legacy config-first calling convention.")
     .def("simulation",
          [](const Study::ModelFactory& factory,
-            const Variables& variables, std::shared_ptr<Interface> interface,
+            std::shared_ptr<Variables> variables, std::shared_ptr<Interface> interface,
             const Response& response, const py::object& config,
             py::kwargs kwargs) {
            return factory.single(
@@ -95,7 +95,7 @@ void bind_study_factories(py::module_& m)
 See :ref:`single-model options <model-single>`.)doc")
     .def("nested",
          [](const Study::ModelFactory& factory,
-            std::shared_ptr<Iterator> sub_iterator, const Variables& variables,
+            std::shared_ptr<Iterator> sub_iterator, std::shared_ptr<Variables> variables,
             const Response& response,
             std::shared_ptr<Interface> optional_interface,
             const py::object& config,
@@ -135,7 +135,7 @@ See :ref:`single-model options <model-single>`.)doc")
 See :ref:`nested-model options <model-nested>`.)doc")
     .def("global_surrogate",
          [](const Study::ModelFactory& factory,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             std::shared_ptr<Model> truth_model,
             std::shared_ptr<Iterator> dace_iterator,
             const py::object& config, py::kwargs kwargs) {
@@ -170,7 +170,7 @@ See :ref:`global surrogate options <model-global_surrogate>`.)doc")
     .def("active_subspace",
          [](const Study::ModelFactory& factory,
             std::shared_ptr<Model> truth_model,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             const py::object& config, py::kwargs kwargs) {
            const auto fragment = normalize_factory_config(
              config, kwargs, "ModelFactory.active_subspace");
@@ -198,7 +198,7 @@ See :ref:`active subspace options <model-active_subspace>`.)doc")
     .def("adapted_basis",
          [](const Study::ModelFactory& factory,
             std::shared_ptr<Model> truth_model,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             const py::object& config, py::kwargs kwargs) {
            const auto fragment = normalize_factory_config(
              config, kwargs, "ModelFactory.adapted_basis");
@@ -226,7 +226,7 @@ See :ref:`adapted basis options <model-adapted_basis>`.)doc")
     .def("random_field",
          [](const Study::ModelFactory& factory,
             std::shared_ptr<Model> propagation_model,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             std::shared_ptr<Iterator> dace_iterator,
             const py::object& config, py::kwargs kwargs) {
            const auto fragment = normalize_factory_config(
@@ -259,7 +259,7 @@ See :ref:`random field options <model-random_field>`.)doc")
     .def("local_surrogate",
          [](const Study::ModelFactory& factory,
             std::shared_ptr<Model> truth_model,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             const py::object& config, py::kwargs kwargs) {
            const auto fragment = normalize_factory_config(
              config, kwargs, "ModelFactory.local_surrogate");
@@ -288,7 +288,7 @@ See :ref:`local surrogate options <model-local_surrogate>`.)doc")
     .def("multipoint_surrogate",
          [](const Study::ModelFactory& factory,
             std::shared_ptr<Model> truth_model,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             const py::object& config, py::kwargs kwargs) {
            const auto fragment = normalize_factory_config(
              config, kwargs, "ModelFactory.multipoint_surrogate");
@@ -316,7 +316,7 @@ See :ref:`local surrogate options <model-local_surrogate>`.)doc")
 See :ref:`multipoint surrogate options <model-multipoint_surrogate>`.)doc")
     .def("ensemble_surrogate",
          [](const Study::ModelFactory& factory,
-            const Variables& variables, const Response& response,
+            std::shared_ptr<Variables> variables, const Response& response,
             std::optional<std::vector<std::shared_ptr<Model>>> ordered_models,
             std::shared_ptr<Model> truth_model,
             std::optional<std::vector<std::shared_ptr<Model>>> approximation_models,

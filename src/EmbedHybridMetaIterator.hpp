@@ -28,7 +28,7 @@ namespace Dakota {
 class EmbedHybridMetaIterator: public MetaIterator
 {
 public:
-  
+
   //
   //- Heading: Constructors and destructor
   //
@@ -49,9 +49,9 @@ public:
                           std::shared_ptr<StudyServices> services);
   /// destructor
   ~EmbedHybridMetaIterator() override;
-    
+
 protected:
-  
+
   //
   //- Heading: Member functions
   //
@@ -67,7 +67,8 @@ protected:
   IntIntPair estimate_partition_bounds() override;
 
   /// return the final solution from the embedded hybrid (variables)
-  const Variables& variables_results() const override;
+  std::shared_ptr<Variables> variables_results() override;
+  std::shared_ptr<const Variables> variables_results() const override;
   /// return the final solution from the embedded hybrid (response)
   const Response&  response_results() const override;
 
@@ -96,7 +97,10 @@ private:
 };
 
 
-inline const Variables& EmbedHybridMetaIterator::variables_results() const
+inline std::shared_ptr<Variables> EmbedHybridMetaIterator::variables_results()
+{ return globalIterator->variables_results(); }
+
+inline std::shared_ptr<const Variables> EmbedHybridMetaIterator::variables_results() const
 { return globalIterator->variables_results(); }
 
 

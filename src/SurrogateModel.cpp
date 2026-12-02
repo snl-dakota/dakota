@@ -51,10 +51,10 @@ SurrogateModel::SurrogateModel(ProblemDescDB& problem_db, ParallelLibrary& paral
 
 
 SurrogateModel::SurrogateModel(const IRStore& model_store,
-                               const Variables& variables,
+                               std::shared_ptr<Variables> variables,
                                const Response& response,
                                std::shared_ptr<StudyServices> services):
-  Model(std::move(services), model_store, variables, response),
+  Model(std::move(services), model_store, std::move(variables), response),
   surrogateFnIndices(model_store.get<SizetSet>("surrogate.function_indices")),
   responseMode(DEFAULT_SURROGATE_RESP_MODE),
   corrType(model_store.get<short>("surrogate.correction_type")),
@@ -100,16 +100,16 @@ bool SurrogateModel::check_active_variables(const Model& sub_model)
   //   usage and the currentVariables view may vary depending on the type
   //   of iterator interfaced with this SurrogateModel.  Enforcing an "all"
   //   view in the data returned from currentVariables ensures consistency.
-  short active_view = currentVariables.view().first,
-     sm_active_view = sub_model.current_variables().view().first;
+  short active_view = currentVariables->view().first,
+     sm_active_view = sub_model.current_variables()->view().first;
   bool error_flag = false;
   if ( active_view == sm_active_view ) {
     // common cases: Distinct on Distinct (e.g., opt/UQ on local/multipt/hier)
     //               All on All           (e.g., DACE/PStudy on global)
     size_t sm_cv = ModelUtils::cv(sub_model),  sm_div = ModelUtils::div(sub_model),
       sm_dsv = ModelUtils::dsv(sub_model),     sm_drv = ModelUtils::drv(sub_model),
-      cv  = currentVariables.cv(),  div = currentVariables.div(),
-      dsv = currentVariables.dsv(), drv = currentVariables.drv();
+      cv  = currentVariables->cv(),  div = currentVariables->div(),
+      dsv = currentVariables->dsv(), drv = currentVariables->drv();
     if (sm_cv != cv || sm_div != div || sm_dsv != dsv || sm_drv != drv) {
       Cerr << "Error: incompatibility between approximate and actual model "
 	   << "variable sets within SurrogateModel:\n       Active approximate "
@@ -127,8 +127,8 @@ bool SurrogateModel::check_active_variables(const Model& sub_model)
     // common case: Distinct on All (e.g., opt/UQ on global surrogate)
     size_t sm_cv  = ModelUtils::cv(sub_model),   sm_div = ModelUtils::div(sub_model),
       sm_dsv  = ModelUtils::dsv(sub_model),      sm_drv = ModelUtils::drv(sub_model),
-      acv  = currentVariables.acv(),  adiv = currentVariables.adiv(),
-      adsv = currentVariables.adsv(), adrv = currentVariables.adrv();
+      acv  = currentVariables->acv(),  adiv = currentVariables->adiv(),
+      adsv = currentVariables->adsv(), adrv = currentVariables->adrv();
     if (sm_cv != acv || sm_div != adiv || sm_dsv != adsv || sm_drv != adrv) {
       Cerr << "Error: incompatibility between approximate and actual model "
 	   << "variable sets within SurrogateModel:\n       Active "
@@ -148,8 +148,8 @@ bool SurrogateModel::check_active_variables(const Model& sub_model)
     // of a surrogate for inconsistent values for vars not included in build)
     size_t sm_acv = ModelUtils::acv(sub_model), sm_adiv = ModelUtils::adiv(sub_model),
       sm_adsv = ModelUtils::adsv(sub_model),    sm_adrv = ModelUtils::adrv(sub_model),
-      cv  = currentVariables.cv(),   div = currentVariables.div(),
-      dsv = currentVariables.dsv(),  drv = currentVariables.drv();
+      cv  = currentVariables->cv(),   div = currentVariables->div(),
+      dsv = currentVariables->dsv(),  drv = currentVariables->drv();
     if (sm_acv != cv || sm_adiv != div || sm_adsv != dsv || sm_adrv != drv) {
       Cerr << "Error: incompatibility between approximate and actual model "
 	   << "variable sets within SurrogateModel:\n       Active "
@@ -180,8 +180,8 @@ bool SurrogateModel::check_inactive_variables(const Model& sub_model)
   //   for HF, as the active calibration variables only exist for LF.
   size_t sm_icv = ModelUtils::icv(sub_model),  sm_idiv = ModelUtils::idiv(sub_model),
     sm_idsv = ModelUtils::idsv(sub_model),     sm_idrv = ModelUtils::idrv(sub_model),
-    icv  = currentVariables.icv(),  idiv = currentVariables.idiv(),
-    idsv = currentVariables.idsv(), idrv = currentVariables.idrv();
+    icv  = currentVariables->icv(),  idiv = currentVariables->idiv(),
+    idsv = currentVariables->idsv(), idrv = currentVariables->idrv();
   if (sm_icv != icv || sm_idiv != idiv || sm_idsv != idsv || sm_idrv != idrv) {
     Cerr << "Error: incompatibility between subordinate and aggregate model "
 	 << "variable sets within\n       SurrogateModel: inactive "
@@ -235,8 +235,8 @@ void SurrogateModel::init_model(Model& model)
     constraints from userDefinedConstraints. */
 void SurrogateModel::init_model_constraints(Model& sub_model)
 {
-  size_t num_cv  = currentVariables.cv(),  num_div = currentVariables.div(),
-         num_drv = currentVariables.drv(), num_dsv = currentVariables.dsv(),
+  size_t num_cv  = currentVariables->cv(),  num_div = currentVariables->div(),
+         num_drv = currentVariables->drv(), num_dsv = currentVariables->dsv(),
       num_sm_cv  = ModelUtils::cv(sub_model),         num_sm_div = ModelUtils::div(sub_model),
       num_sm_dsv = ModelUtils::dsv(sub_model),        num_sm_drv = ModelUtils::drv(sub_model);
 
@@ -244,9 +244,9 @@ void SurrogateModel::init_model_constraints(Model& sub_model)
 
   bool lin_ineq = (userDefinedConstraints.num_linear_ineq_constraints() > 0),
        lin_eq   = (userDefinedConstraints.num_linear_eq_constraints()   > 0);
-  if ( (lin_ineq || lin_eq) && (ModelUtils::cv(sub_model)  != currentVariables.cv()  ||
-				ModelUtils::div(sub_model) != currentVariables.div() ||
-				ModelUtils::drv(sub_model) != currentVariables.drv()) ) {
+  if ( (lin_ineq || lin_eq) && (ModelUtils::cv(sub_model)  != currentVariables->cv()  ||
+				ModelUtils::div(sub_model) != currentVariables->div() ||
+				ModelUtils::drv(sub_model) != currentVariables->drv()) ) {
     // the views don't necessarily have to be the same, but number of active
     // continuous and active discrete int,real variables have to be consistent
     Cerr << "Error: cannot update linear constraints in SurrogateModel::"
@@ -254,30 +254,30 @@ void SurrogateModel::init_model_constraints(Model& sub_model)
     abort_handler(MODEL_ERROR);
   }
   if (lin_ineq) {
-    ModelUtils::linear_ineq_constraint_coeffs(sub_model, 
+    ModelUtils::linear_ineq_constraint_coeffs(sub_model,
       userDefinedConstraints.linear_ineq_constraint_coeffs());
-    ModelUtils::linear_ineq_constraint_lower_bounds(sub_model, 
+    ModelUtils::linear_ineq_constraint_lower_bounds(sub_model,
       userDefinedConstraints.linear_ineq_constraint_lower_bounds());
-    ModelUtils::linear_ineq_constraint_upper_bounds(sub_model, 
+    ModelUtils::linear_ineq_constraint_upper_bounds(sub_model,
       userDefinedConstraints.linear_ineq_constraint_upper_bounds());
   }
   if (lin_eq) {
-    ModelUtils::linear_eq_constraint_coeffs(sub_model, 
+    ModelUtils::linear_eq_constraint_coeffs(sub_model,
       userDefinedConstraints.linear_eq_constraint_coeffs());
-    ModelUtils::linear_eq_constraint_targets(sub_model, 
+    ModelUtils::linear_eq_constraint_targets(sub_model,
       userDefinedConstraints.linear_eq_constraint_targets());
   }
 
   // nonlinear constraints
 
   if (userDefinedConstraints.num_nonlinear_ineq_constraints()) {
-    ModelUtils::nonlinear_ineq_constraint_lower_bounds(sub_model, 
+    ModelUtils::nonlinear_ineq_constraint_lower_bounds(sub_model,
       userDefinedConstraints.nonlinear_ineq_constraint_lower_bounds());
-    ModelUtils::nonlinear_ineq_constraint_upper_bounds(sub_model, 
+    ModelUtils::nonlinear_ineq_constraint_upper_bounds(sub_model,
       userDefinedConstraints.nonlinear_ineq_constraint_upper_bounds());
   }
   if (userDefinedConstraints.num_nonlinear_eq_constraints())
-    ModelUtils::nonlinear_eq_constraint_targets(sub_model, 
+    ModelUtils::nonlinear_eq_constraint_targets(sub_model,
       userDefinedConstraints.nonlinear_eq_constraint_targets());
 }
 
@@ -324,12 +324,12 @@ void SurrogateModel::init_model_labels(Model& sub_model)
   // constructions) must finish before calling any set functions on it.  That
   // is, after-the-fact updating in constructors only propagates one level,
   // whereas before-the-fact updating in compute/build functions propagates
-  Variables& sm_vars = sub_model.current_variables();
-  short active_view = currentVariables.view().first,
+  Variables& sm_vars = *sub_model.current_variables();
+  short active_view = currentVariables->view().first,
      sm_active_view = sm_vars.view().first;
   if (active_view == sm_active_view) {
     // update active model vars with active currentVariables data
-    sm_vars.active_labels(currentVariables);
+    sm_vars.active_labels(*currentVariables);
     // Now supported by init_model_inactive_labels()
     //if (!active_all) // models not in ALL view
     //  sm_vars.inactive_labels(currentVariables);
@@ -339,24 +339,24 @@ void SurrogateModel::init_model_labels(Model& sub_model)
       sm_active_all = (sm_active_view == RELAXED_ALL ||
 		       sm_active_view == MIXED_ALL);
     if (!active_all && sm_active_all) // update active from "All" view
-      sm_vars.all_to_active_labels(currentVariables);
+      sm_vars.all_to_active_labels(*currentVariables);
     else if (!sm_active_all && active_all) // update "All" view from active
       // TO DO: only update the active labels in model (not all labels)
-      sm_vars.active_to_all_labels(currentVariables);
+      sm_vars.active_to_all_labels(*currentVariables);
   }
 }
 
 
 void SurrogateModel::init_model_inactive_variables(Model& sub_model)
 {
-  Variables&  sm_vars = sub_model.current_variables();
-  short inactive_view = currentVariables.view().second;
+  Variables&  sm_vars = *sub_model.current_variables();
+  short inactive_view = currentVariables->view().second;
   // matching non-empty:
   if (inactive_view && inactive_view == sm_vars.view().second) {
     // update model with inactive currentVariables/userDefinedConstraints
     // data. For efficiency, we avoid doing this on every evaluation, instead
     // calling it from a pre-execution initialization context.
-    sm_vars.inactive_variables(currentVariables);
+    sm_vars.inactive_variables(*currentVariables);
     sub_model.user_defined_constraints().
       inactive_bounds(userDefinedConstraints);
   }
@@ -381,9 +381,9 @@ void SurrogateModel::init_model_inactive_labels(Model& sub_model)
   // init_model_mapped_variables(), which depends on these updated target labels
   // ***************************************************************************
 
-  Variables& sm_vars = sub_model.current_variables();
+  Variables& sm_vars = *sub_model.current_variables();
   const ShortShortPair&   sm_view =          sm_vars.view();
-  const ShortShortPair& curr_view = currentVariables.view();
+  const ShortShortPair& curr_view = currentVariables->view();
   short active_view = curr_view.first,    inactive_view = curr_view.second,
      sm_active_view =   sm_view.first, sm_inactive_view =   sm_view.second;
   bool active_all = (active_view == RELAXED_ALL || active_view == MIXED_ALL),
@@ -392,7 +392,7 @@ void SurrogateModel::init_model_inactive_labels(Model& sub_model)
   if (inactive_view && inactive_view == sm_inactive_view) // matching non-empty
     // Can't use inactive label matching since that is what we are updating,
     // so rely only on counts for now.
-    sm_vars.inactive_labels(currentVariables);
+    sm_vars.inactive_labels(*currentVariables);
   else if (!active_all && sm_active_all) {
     // nothing to do currenty for this case prior to more fine-grained
     // handling of active labels (all model labels are currently updated)
@@ -460,9 +460,9 @@ void SurrogateModel::update_model_distributions(Model& sub_model)
   //   parameterized std distribs (e.g. {JACOBI,GEN_LAGUERE,NUM_GEN}_ORTHOG).
   // > it is sufficient to pull parameters at initialize_mapping() time, as
   //   this data varies per iterator execution rather than per-evaluation
-  const SharedVariablesData&    svd = currentVariables.shared_data();
+  const SharedVariablesData&    svd = currentVariables->shared_data();
   const SharedVariablesData& sm_svd
-    = sub_model.current_variables().shared_data();
+    = sub_model.current_variables()->shared_data();
   if (svd.id() == sm_svd.id()) // same set of variables
     sub_model.multivariate_distribution().pull_distribution_parameters(mvDist);
   else { // map between related sets of variables based on labels
@@ -490,8 +490,8 @@ void SurrogateModel::update_variables_from_model(const Model& sub_model)
 {
   // vars/bounds/labels
 
-  if (currentVariables.variables_id() ==
-      sub_model.current_variables().variables_id())
+  if (currentVariables->variables_id() ==
+      sub_model.current_variables()->variables_id())
     update_all_variables_from_model(sub_model);
   else // fine-grained update based on label lookups
     update_complement_variables_from_model(sub_model);
@@ -504,9 +504,9 @@ void SurrogateModel::update_distributions_from_model(const Model& sub_model)
 
   // See notes in init_model() above, with the difference that these
   // updates are performed once at lightweight construct time.
-  const SharedVariablesData&    svd = currentVariables.shared_data();
+  const SharedVariablesData&    svd = currentVariables->shared_data();
   const SharedVariablesData& sm_svd
-    = sub_model.current_variables().shared_data();
+    = sub_model.current_variables()->shared_data();
   if (svd.id() == sm_svd.id()) // same variables specification
     mvDist.pull_distribution_parameters(sub_model.multivariate_distribution());
   else { // map between related sets of variables based on labels
@@ -546,9 +546,9 @@ void SurrogateModel::update_response_from_model(const Model& sub_model)
 
   bool lin_ineq = (ModelUtils::num_linear_ineq_constraints(sub_model) > 0),
        lin_eq   = (ModelUtils::num_linear_eq_constraints(sub_model)   > 0);
-  if ( (lin_ineq || lin_eq) && (ModelUtils::cv(sub_model)  != currentVariables.cv()  ||
-				ModelUtils::div(sub_model) != currentVariables.div() ||
-				ModelUtils::drv(sub_model) != currentVariables.drv()) ) {
+  if ( (lin_ineq || lin_eq) && (ModelUtils::cv(sub_model)  != currentVariables->cv()  ||
+				ModelUtils::div(sub_model) != currentVariables->div() ||
+				ModelUtils::drv(sub_model) != currentVariables->drv()) ) {
     // the views don't necessarily have to be the same, but the number of
     // active continuous and active discrete variables have to be consistent
     Cerr << "Error: cannot update linear constraints in SurrogateModel::update"
@@ -588,11 +588,11 @@ void SurrogateModel::update_all_variables_from_model(const Model& sub_model)
 {
   // update vars/bounds/labels with model data using All view for both
   // (since approx arrays are sized but otherwise uninitialized)
-  currentVariables.all_variables(sub_model.current_variables());
+  currentVariables->all_variables(*sub_model.current_variables());
   userDefinedConstraints.all_bounds(sub_model.user_defined_constraints());
 
   if (!approxBuilds)
-    currentVariables.all_labels(sub_model.current_variables());
+    currentVariables->all_labels(*sub_model.current_variables());
 }
 
 
@@ -610,7 +610,7 @@ update_complement_variables_from_model(const Model& sub_model)
   // Note: label assignments do not make sense in this case since we are
   //       relying on them for lookups
 
-  const Variables&   vars = sub_model.current_variables();
+  const Variables&   vars = *sub_model.current_variables();
   const Constraints& cons = sub_model.user_defined_constraints();
 
   const RealVector& acv = vars.all_continuous_variables();
@@ -618,13 +618,13 @@ update_complement_variables_from_model(const Model& sub_model)
   const RealVector& acv_l_bnds = cons.all_continuous_lower_bounds();
   const RealVector& acv_u_bnds = cons.all_continuous_upper_bounds();
   StringMultiArrayConstView cv_acv_labels
-    = currentVariables.all_continuous_variable_labels();
+    = currentVariables->all_continuous_variable_labels();
   size_t i, index, cv_begin = vars.cv_start(), num_cv = vars.cv(),
     cv_end = cv_begin + num_cv, num_acv = vars.acv();
   for (i=0; i<cv_begin; ++i) {
     index = find_index(cv_acv_labels, acv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_continuous_variable(acv[i], index);
+      currentVariables->all_continuous_variable(acv[i], index);
       userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[i], index);
       userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[i], index);
     }
@@ -632,7 +632,7 @@ update_complement_variables_from_model(const Model& sub_model)
   for (i=cv_end; i<num_acv; ++i) {
     index = find_index(cv_acv_labels, acv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_continuous_variable(acv[i], index);
+      currentVariables->all_continuous_variable(acv[i], index);
       userDefinedConstraints.all_continuous_lower_bound(acv_l_bnds[i], index);
       userDefinedConstraints.all_continuous_upper_bound(acv_u_bnds[i], index);
     }
@@ -644,13 +644,13 @@ update_complement_variables_from_model(const Model& sub_model)
   const IntVector& adiv_l_bnds = cons.all_discrete_int_lower_bounds();
   const IntVector& adiv_u_bnds = cons.all_discrete_int_upper_bounds();
   StringMultiArrayConstView cv_adiv_labels
-    = currentVariables.all_discrete_int_variable_labels();
+    = currentVariables->all_discrete_int_variable_labels();
   size_t div_begin = vars.div_start(), num_div = vars.div(),
     div_end = div_begin + num_div, num_adiv = vars.adiv();
   for (i=0; i<div_begin; ++i) {
     index = find_index(cv_adiv_labels, adiv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_discrete_int_variable(adiv[i], index);
+      currentVariables->all_discrete_int_variable(adiv[i], index);
       userDefinedConstraints.all_discrete_int_lower_bound(adiv_l_bnds[i],index);
       userDefinedConstraints.all_discrete_int_upper_bound(adiv_u_bnds[i],index);
     }
@@ -658,7 +658,7 @@ update_complement_variables_from_model(const Model& sub_model)
   for (i=div_end; i<num_adiv; ++i) {
     index = find_index(cv_adiv_labels, adiv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_discrete_int_variable(adiv[i], index);
+      currentVariables->all_discrete_int_variable(adiv[i], index);
       userDefinedConstraints.all_discrete_int_lower_bound(adiv_l_bnds[i],index);
       userDefinedConstraints.all_discrete_int_upper_bound(adiv_u_bnds[i],index);
     }
@@ -670,16 +670,16 @@ update_complement_variables_from_model(const Model& sub_model)
   StringMultiArrayConstView adsv_labels
     = vars.all_discrete_string_variable_labels();
   StringMultiArrayConstView cv_adsv_labels
-    = currentVariables.all_discrete_string_variable_labels();
+    = currentVariables->all_discrete_string_variable_labels();
   for (i=0; i<dsv_begin; ++i) {
     index = find_index(cv_adsv_labels, adsv_labels[i]);
     if (index != _NPOS)
-      currentVariables.all_discrete_string_variable(adsv[i], index);
+      currentVariables->all_discrete_string_variable(adsv[i], index);
   }
   for (i=dsv_end; i<num_adsv; ++i) {
     index = find_index(cv_adsv_labels, adsv_labels[i]);
     if (index != _NPOS)
-      currentVariables.all_discrete_string_variable(adsv[i], index);
+      currentVariables->all_discrete_string_variable(adsv[i], index);
   }
 
   const RealVector& adrv = vars.all_discrete_real_variables();
@@ -688,13 +688,13 @@ update_complement_variables_from_model(const Model& sub_model)
   const RealVector& adrv_l_bnds = cons.all_discrete_real_lower_bounds();
   const RealVector& adrv_u_bnds = cons.all_discrete_real_upper_bounds();
   StringMultiArrayConstView cv_adrv_labels
-    = currentVariables.all_discrete_real_variable_labels();
+    = currentVariables->all_discrete_real_variable_labels();
   size_t drv_begin = vars.drv_start(), num_drv = vars.drv(),
     drv_end = drv_begin + num_drv, num_adrv = vars.adrv();
   for (i=0; i<drv_begin; ++i) {
     index = find_index(cv_adrv_labels, adrv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_discrete_real_variable(adrv[i], index);
+      currentVariables->all_discrete_real_variable(adrv[i], index);
       userDefinedConstraints.all_discrete_real_lower_bound(adrv_l_bnds[i],
 							   index);
       userDefinedConstraints.all_discrete_real_upper_bound(adrv_u_bnds[i],
@@ -704,7 +704,7 @@ update_complement_variables_from_model(const Model& sub_model)
   for (i=drv_end; i<num_adrv; ++i) {
     index = find_index(cv_adrv_labels, adrv_labels[i]);
     if (index != _NPOS) {
-      currentVariables.all_discrete_real_variable(adrv[i], index);
+      currentVariables->all_discrete_real_variable(adrv[i], index);
       userDefinedConstraints.all_discrete_real_lower_bound(adrv_l_bnds[i],
 							   index);
       userDefinedConstraints.all_discrete_real_upper_bound(adrv_u_bnds[i],
@@ -732,7 +732,7 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
 
   // for global surrogates, force rebuild for change in active bounds
 
-  Model* actual_model = (active_truth_model().get()) ? 
+  Model* actual_model = (active_truth_model().get()) ?
     active_truth_model().get() : this;
 
   // Don't force rebuild for active subspace model:
@@ -740,16 +740,16 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
   if (actual_model->model_type() == "active_subspace")
     return false;
 
-  short approx_active_view = currentVariables.view().first;
+  short approx_active_view = currentVariables->view().first;
   if (!actual_model) {
     // compare reference vars against current inactive top-level data
-    if ( ref_icv  != currentVariables.inactive_continuous_variables() ||
+    if ( ref_icv  != currentVariables->inactive_continuous_variables() ||
 	 ref_idiv !=
-	 currentVariables.inactive_discrete_int_variables()                   ||
+	 currentVariables->inactive_discrete_int_variables()                   ||
 	 ref_idsv !=
-	 currentVariables.inactive_discrete_string_variables()                ||
+	 currentVariables->inactive_discrete_string_variables()                ||
 	 ref_idrv !=
-	 currentVariables.inactive_discrete_real_variables() )
+	 currentVariables->inactive_discrete_real_variables() )
       return true;
 
     if ( strbegins(surrogateType, "global_") &&
@@ -768,30 +768,30 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
 	return true;
   }
   else { // actual_model is defined
-    const Variables& actual_vars = actual_model->current_variables();
+    const Variables& actual_vars = *actual_model->current_variables();
     short sub_model_active_view  = actual_vars.view().first;
 
     // compare reference vars against current inactive top-level data
     if ( approx_active_view == sub_model_active_view  &&
 	 approx_active_view >= RELAXED_DESIGN &&
 	 // compare inactive top-level data against inactive sub-model data
-	 ( ref_icv  != currentVariables.inactive_continuous_variables()      ||
-	   ref_idiv != currentVariables.inactive_discrete_int_variables()    ||
-	   ref_idsv != currentVariables.inactive_discrete_string_variables() ||
-	   ref_idrv != currentVariables.inactive_discrete_real_variables() ) )
+	 ( ref_icv  != currentVariables->inactive_continuous_variables()      ||
+	   ref_idiv != currentVariables->inactive_discrete_int_variables()    ||
+	   ref_idsv != currentVariables->inactive_discrete_string_variables() ||
+	   ref_idrv != currentVariables->inactive_discrete_real_variables() ) )
       return true;
     else if ( ( approx_active_view == RELAXED_ALL ||
 		approx_active_view == MIXED_ALL ) &&
 	      sub_model_active_view >= RELAXED_DESIGN ) {
       const SharedVariablesData& sm_svd = actual_vars.shared_data();
-      if (!is_equal_partial(ref_icv, currentVariables.continuous_variables(),
+      if (!is_equal_partial(ref_icv, currentVariables->continuous_variables(),
 			    sm_svd.icv_start())  ||
-	  !is_equal_partial(ref_idiv, currentVariables.discrete_int_variables(),
+	  !is_equal_partial(ref_idiv, currentVariables->discrete_int_variables(),
 			    sm_svd.idiv_start()) ||
 	  !is_equal_partial(ref_idsv,
-			    currentVariables.discrete_string_variables(),
+			    currentVariables->discrete_string_variables(),
 			    sm_svd.idsv_start()) ||
-	  !is_equal_partial(ref_idrv,currentVariables.discrete_real_variables(),
+	  !is_equal_partial(ref_idrv,currentVariables->discrete_real_variables(),
 			    sm_svd.idrv_start()))
 	return true;
     }
@@ -840,7 +840,7 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
 	    ref_dr_u_bnds != ModelUtils::discrete_real_upper_bounds(*sub_model))
 	  return true;
       }
-      else if ( approx_active_view == sub_model_active_view && 
+      else if ( approx_active_view == sub_model_active_view &&
 		// compare active top-level data against active sub-model data
 		( ref_c_l_bnds !=
 		  userDefinedConstraints.continuous_lower_bounds()    ||
@@ -858,11 +858,11 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
 	return true;
       else if ( approx_active_view >= RELAXED_DESIGN &&
 		( sub_model_active_view == RELAXED_ALL ||
-		  sub_model_active_view == MIXED_ALL ) && 
+		  sub_model_active_view == MIXED_ALL ) &&
 		// compare top-level data in All view w/ active sub-model data
 		( ref_c_l_bnds !=
 		  userDefinedConstraints.all_continuous_lower_bounds()     ||
-		  ref_c_u_bnds != 
+		  ref_c_u_bnds !=
 		  userDefinedConstraints.all_continuous_upper_bounds()     ||
 		  ref_di_l_bnds !=
 		  userDefinedConstraints.all_discrete_int_lower_bounds()   ||
@@ -909,14 +909,14 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
       // -----------------------EXPANDED-----------------------------------
       if (approx_active_view == sub_model_active_view &&
 	  approx_active_view >= RELAXED_DESIGN) { // Distinct to Distinct
-        // SBO: rebuild over {d} for each new TR of {d} 
+        // SBO: rebuild over {d} for each new TR of {d}
         // OUU: force rebuild over {u} for each new instance of {d}
         // inactive bounds are irrelevant
         if (active_bounds_differ || inactive_values_differ)
 	  return true;
       }
       else if ( approx_active_view   == sub_model_active_view &&
-                ( approx_active_view == RELAXED_ALL || 
+                ( approx_active_view == RELAXED_ALL ||
 	          approx_active_view == MIXED_ALL ) ) { // All to All
         // unusual case: Surrogate-based DACE,PStudy
         // there are no inactive vars/bounds
@@ -958,14 +958,14 @@ check_rebuild(const RealVector& ref_icv,        const IntVector&  ref_idiv,
       // -------------------------EXPANDED-------------------------------
       if (approx_active_view == sub_model_active_view &&
 	  approx_active_view >= RELAXED_DESIGN) { // Distinct to Distinct
-        // SBO: rebuild over {d} for each new TR of {d} 
+        // SBO: rebuild over {d} for each new TR of {d}
         // OUU: force rebuild over {u} for each new instance of {d}
         // inactive bounds are irrelevant
         if (inactive_values_differ)
 	  return true;
       }
       else if ( approx_active_view   == sub_model_active_view &&
-                ( approx_active_view == RELAXED_ALL || 
+                ( approx_active_view == RELAXED_ALL ||
 	          approx_active_view == MIXED_ALL ) ) { // All to All
         // unusual case: Surrogate-based DACE,PStudy
         // there are no inactive vars
@@ -1050,7 +1050,7 @@ response_combine(const Response& actual_response,
 	  combined_response.function_value(actual_fns[i], i);
 	if (combined_asv[i] & 2)
 	  combined_response.function_gradient(
-	   actual_response.function_gradient_view(i), i); 
+	   actual_response.function_gradient_view(i), i);
 	if (combined_asv[i] & 4)
 	  combined_response.function_hessian(actual_hessians[i], i);
       }

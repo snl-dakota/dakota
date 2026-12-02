@@ -46,7 +46,7 @@ SurrBasedLocalMinimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib
   meritFnType(probDescDB.get<short>("method.sbl.merit_function")),
   acceptLogic(probDescDB.get<short>("method.sbl.acceptance_logic")),
   trConstraintRelax(probDescDB.get<short>("method.sbl.constraint_relax")),
-  minimizeCycles(0), penaltyIterOffset(-200), 
+  minimizeCycles(0), penaltyIterOffset(-200),
   origTrustRegionFactor(
     probDescDB.get<const RealVector>("method.trust_region.initial_size")),
   minTrustRegionFactor(
@@ -97,7 +97,7 @@ SurrBasedLocalMinimizer(std::shared_ptr<Model> model, short merit_fn, short acce
   SurrBasedMinimizer(model, max_iter, max_eval, conv_tol, traits),
   approxSubProbObj(ORIGINAL_PRIMARY), approxSubProbCon(ORIGINAL_CONSTRAINTS),
   meritFnType(merit_fn), acceptLogic(accept_logic),
-  trConstraintRelax(constr_relax), minimizeCycles(0), penaltyIterOffset(-200), 
+  trConstraintRelax(constr_relax), minimizeCycles(0), penaltyIterOffset(-200),
   origTrustRegionFactor(tr_factors), minTrustRegionFactor(1.e-6),
   trRatioContractValue(0.25), trRatioExpandValue(0.75), gammaContract(0.25),
   gammaExpand(2.), softConvLimit(soft_conv_limit)
@@ -150,7 +150,7 @@ void SurrBasedLocalMinimizer::initialize()
   if (convergenceTol < 0.) convergenceTol = 1.e-4;
 
   // Note: There are checks in ProblemDescDB.cpp to verify that the trust region
-  // user-defined values (e.g., gammaExpand, trRationExpandValue, etc.) are 
+  // user-defined values (e.g., gammaExpand, trRationExpandValue, etc.) are
   // set correctly (i.e., trust region size is not zero, etc.)
 
   // Set method-specific default for softConvLimit
@@ -158,7 +158,7 @@ void SurrBasedLocalMinimizer::initialize()
     softConvLimit = 5;
 
   bestVariablesArray.push_back(
-    iteratedModel->truth_model()->current_variables().copy());
+    iteratedModel->truth_model()->current_variables()->copy());
 }
 
 
@@ -239,7 +239,7 @@ void SurrBasedLocalMinimizer::initialize_sub_model()
 
     approxSubProbModel = std::make_shared<RecastModel>(iteratedModel,
       recast_vars_map, recast_vars_comps_total, all_relax_di, all_relax_dr,
-      false, iteratedModel->current_variables().view(), nullptr, set_recast,
+      false, iteratedModel->current_variables()->view(), nullptr, set_recast,
       recast_primary_resp_map, recast_secondary_resp_map, recast_offset,
       recast_resp_order, nonlinear_resp_map, approx_subprob_objective_eval,
       approx_subprob_constraint_eval);
@@ -270,7 +270,7 @@ void SurrBasedLocalMinimizer::initialize_sub_minimizer()
     // NOTE: set_db_list_nodes is not used for instantiating a Model for the
     // approxSubProbMinimizer->  Rather, the iteratedModel passed into the SBLM
     // iterator, or a recasting of it, is used.  Thus, the SBLM model_pointer
-    // is relevant and any sub-method model_pointer spec is ignored.  
+    // is relevant and any sub-method model_pointer spec is ignored.
     size_t method_index = probDescDB.get_db_method_node(); // for restoration
     probDescDB.set_db_method_node(approx_method_ptr); // set method only
     approxSubProbMinimizer = Iterator::get_iterator(probDescDB, parallelLib, approxSubProbModel);
@@ -457,10 +457,10 @@ void SurrBasedLocalMinimizer::pre_run()
 
 
 /** Trust region-based strategy to perform surrogate-based optimization
-    in subregions (trust regions) of the parameter space.  The minimizer 
-    operates on approximations in lieu of the more expensive 
-    simulation-based response functions.  The size of the trust region 
-    is adapted according to the agreement between the approximations and 
+    in subregions (trust regions) of the parameter space.  The minimizer
+    operates on approximations in lieu of the more expensive
+    simulation-based response functions.  The size of the trust region
+    is adapted according to the agreement between the approximations and
     the true response functions. */
 void SurrBasedLocalMinimizer::core_run()
 {
@@ -543,7 +543,7 @@ update_trust_region_data(SurrBasedLevelData& tr_data,
     }
     // compute 1-sided trust region offset: scale is always relative to the
     // global bounds, not the parent bounds
-    Real tr_offset = tr_data.trust_region_factor() / 2. * 
+    Real tr_offset = tr_data.trust_region_factor() / 2. *
       ( globalUpperBnds[i] - globalLowerBnds[i] );
     Real up_bound = cv_center + tr_offset, lo_bound = cv_center - tr_offset;
     if ( up_bound <= parent_u_bnds[i] )
@@ -605,7 +605,7 @@ update_trust_region_data(SurrBasedLevelData& tr_data,
 void SurrBasedLocalMinimizer::
 update_approx_sub_problem(SurrBasedLevelData& tr_data)
 {
-  ModelUtils::active_variables(*approxSubProbModel, tr_data.vars_center());
+  ModelUtils::active_variables(*approxSubProbModel, *tr_data.vars_center());
   ModelUtils::continuous_lower_bounds(*approxSubProbModel, tr_data.tr_lower_bounds());
   ModelUtils::continuous_upper_bounds(*approxSubProbModel, tr_data.tr_upper_bounds());
 
@@ -616,9 +616,9 @@ update_approx_sub_problem(SurrBasedLevelData& tr_data)
     // function in RecastModel) won't auto-propagate nonlinear constraint
     // bounds for a general mapping --> recast client must propagate based
     // on the specific nature of the mapping
-    ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel, 
+    ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel,
       origNonlinIneqLowerBnds);
-    ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel, 
+    ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel,
       origNonlinIneqUpperBnds);
   }
 }
@@ -840,7 +840,7 @@ compute_trust_region_ratio(SurrBasedLevelData& tr_data, bool check_interior)
       // for trRatioExpandValue = 0.75, expand if 0.75 <= tr_ratio <= 1.25
       // This new logic avoids increasing the TR size when a good step is found
       // but the surrogates are inaccurate (e.g., tr_ratio = 2).
- 
+
       // For global approximations (especially those lacking local consistency),
       // make a distinction between successful candidate points that lie on the
       // boundary versus those that lie inside the trust region. The reasoning
@@ -873,7 +873,7 @@ compute_trust_region_ratio(SurrBasedLevelData& tr_data, bool check_interior)
       Cout <<"Satisfactory Accuracy, ACCEPT Step, RETAIN Trust Region Size\n\n";
 
     // update center vars, set NEW_CENTER, unset CANDIDATE_STATE
-    tr_data.vars_center(tr_data.vars_star());
+    tr_data.vars_center(*tr_data.vars_star());
     // update response center from star, allowing for inconsistent data sets.
     // Note: we always do this even though build() may supplant with full center
     // data set on the next iteration, in order to simplify conditional logic,
@@ -959,13 +959,13 @@ compute_trust_region_ratio(SurrBasedLevelData& tr_data, bool check_interior)
 	 }
     else // SLOWED CONVERGENCE -- based on two consecutive accepted points
 	 {
-      if ( rel_obj < convergenceTol && !constraint_viol      
+      if ( rel_obj < convergenceTol && !constraint_viol
            && max_dx < variable_tolerance ) {
 		  Cout << "Slowed convergence for accepted step: softConvLimit=" << softConvLimit << "\n";
 		  Cout << "       rel_obj = " << rel_obj   << ",  convergenceTol=" << convergenceTol << "\n";
 		  Cout << "       obj_delta=" << obj_delta << ",  center_truth=" << obj_fn_center_truth << "\n";
 		  Cout << "       max_dx =  " << max_dx    << ",  variable_tolerance=" << variable_tolerance << "\n";
-        tr_data.increment_soft_convergence_count(); // ++ slowed conv counter	
+        tr_data.increment_soft_convergence_count(); // ++ slowed conv counter
 		}
     }
   }
@@ -1217,7 +1217,7 @@ approx_subprob_objective_eval(const Variables& surrogate_vars,
     const RealVector& wts
       = sblmInstance->iteratedModel->primary_response_fn_weights();
     bool no_sub_prob_con = (sblmInstance->approxSubProbCon == NO_CONSTRAINTS);
-    const RealVector& nln_ineq_l_bnds = (no_sub_prob_con) ? 
+    const RealVector& nln_ineq_l_bnds = (no_sub_prob_con) ?
       sblmInstance->origNonlinIneqLowerBnds :
       ModelUtils::nonlinear_ineq_constraint_lower_bounds(*sblmInstance->approxSubProbModel);
     const RealVector& nln_ineq_u_bnds = (no_sub_prob_con) ?
@@ -1387,7 +1387,7 @@ approx_subprob_constraint_eval(const Variables& surrogate_vars,
 
 
 bool SurrBasedLocalMinimizer::
-find_response(const Variables& search_vars, Response& search_resp,
+find_response(std::shared_ptr<Variables> search_vars, Response& search_resp,
 	      const String& search_id, short set_request)
 {
   bool found = false;
@@ -1492,32 +1492,32 @@ void SurrBasedLocalMinimizer::relax_constraints(SurrBasedLevelData& tr_data)
   if (constr_viol > constraintTol) {
     Cout << "\n<<<<< Constraint violation = " << constr_viol
 	 << "\n<<<<< Adjusting constraints ...\n";
-    
+
     // Use NPSOL/OPT++ in "user_functions" mode to optimize tau
     std::unique_ptr<Iterator> tau_minimizer;
-    
+
     // derivative level for NPSOL (1 = supplied grads of objective fn,
     // 2 = supplied grads of constraints, 3 = supplied grads of both)
     int deriv_level = 3;
     Real conv_tol = -1.; // use NPSOL default
-    // linear constraints not currently used in constraint relaxation 
+    // linear constraints not currently used in constraint relaxation
     RealMatrix lin_ineq_coeffs, lin_eq_coeffs;
     RealVector lin_ineq_lower_bnds, lin_ineq_upper_bnds, lin_eq_targets;
     // initial (tau,x) point and bounds
     RealVector tau_and_x_initial(numContinuousVars+1),
                tau_and_x_lower_bnds(numContinuousVars+1),
                tau_and_x_upper_bnds(numContinuousVars+1);
-    
+
     // tau
     tau_and_x_initial[0]    = tau;
     tau_and_x_lower_bnds[0] = 0.;
     tau_and_x_upper_bnds[0] = 1.;
-    
+
     // x
     copy_data_partial(tr_data.c_vars_center(),   tau_and_x_initial, 1);
     copy_data_partial(tr_data.tr_lower_bounds(), tau_and_x_lower_bnds, 1);
     copy_data_partial(tr_data.tr_upper_bounds(), tau_and_x_upper_bnds, 1);
-    
+
     // setup optimization problem for updating tau
 #ifdef HAVE_NPSOL
     tau_minimizer = std::make_unique<NPSOLOptimizer>(tau_and_x_initial,
@@ -1535,7 +1535,7 @@ void SurrBasedLocalMinimizer::relax_constraints(SurrBasedLevelData& tr_data)
 
     // retrieve tau from current response
     const RealVector& tau_and_x_star
-      = tau_minimizer->variables_results().continuous_variables();
+      = tau_minimizer->variables_results()->continuous_variables();
 #ifdef DEBUG
     Cout << "tau_and_x_star:\n" << tau_and_x_star << std::endl;
 #endif // debug
@@ -1546,11 +1546,11 @@ void SurrBasedLocalMinimizer::relax_constraints(SurrBasedLevelData& tr_data)
 
     // relax constraints for SBLM if needed
     if (tau < 1.) {
-      
+
       // nonlinear inequality constraints (based on tau parameter)
       if (numNonlinearIneqConstraints) {
 	// create copies of true constraints
-	RealVector nln_ineq_l_bnds(origNonlinIneqLowerBnds), 
+	RealVector nln_ineq_l_bnds(origNonlinIneqLowerBnds),
 	           nln_ineq_u_bnds(origNonlinIneqUpperBnds);
 
 	// update constraint bounds to be used with SBLM iteration
@@ -1558,17 +1558,17 @@ void SurrBasedLocalMinimizer::relax_constraints(SurrBasedLevelData& tr_data)
 	  nln_ineq_l_bnds[i] += (1.-tau)*nonlinIneqLowerBndsSlack[i];
 	  nln_ineq_u_bnds[i] += (1.-tau)*nonlinIneqUpperBndsSlack[i];
 	}
-	ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel, 
+	ModelUtils::nonlinear_ineq_constraint_lower_bounds(*approxSubProbModel,
 	  nln_ineq_l_bnds);
-	ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel, 
+	ModelUtils::nonlinear_ineq_constraint_upper_bounds(*approxSubProbModel,
           nln_ineq_u_bnds);
       }
-      
+
       // nonlinear equality target (based on tau parameter)
       if (numNonlinearEqConstraints) {
 	// create copy of true constraints
 	RealVector nln_eq_targets(origNonlinEqTargets);
-      
+
 	// update constraint bounds to be used with SBLM iteration
 	for(size_t i=0; i<numNonlinearEqConstraints; ++i)
 	  nln_eq_targets[i] += (1.-tau)*nonlinEqTargetsSlack[i];
@@ -1588,9 +1588,9 @@ void SurrBasedLocalMinimizer::relax_constraints(SurrBasedLevelData& tr_data)
 }
 
 
-/** NPSOL objective functions evaluator for solution of homotopy constraint 
+/** NPSOL objective functions evaluator for solution of homotopy constraint
     relaxation parameter optimization. This constrained optimization problem
-    performs the update of the tau parameter in the homotopy heuristic 
+    performs the update of the tau parameter in the homotopy heuristic
     approach used to relax the constraints in the original problem . */
 void SurrBasedLocalMinimizer::
 hom_objective_eval(int& mode, int& n, double* tau_and_x, double& f,
@@ -1618,9 +1618,9 @@ hom_objective_eval(int& mode, int& n, double* tau_and_x, double& f,
 }
 
 
-/** NPSOL constraint functions evaluator for solution of homotopy constraint 
+/** NPSOL constraint functions evaluator for solution of homotopy constraint
     relaxation parameter optimization. This constrained optimization problem
-    performs the update of the tau parameter in the homotopy heuristic 
+    performs the update of the tau parameter in the homotopy heuristic
     approach used to relax the constraints in the original problem. */
 void SurrBasedLocalMinimizer::
 hom_constraint_eval(int& mode, int& ncnln, int& n, int& nrowj, int* needc,
@@ -1629,7 +1629,7 @@ hom_constraint_eval(int& mode, int& ncnln, int& n, int& nrowj, int* needc,
   // NPSOL mode: 0 = get active constraint values using needc
   //             1 = get active constraint gradients using needc
   //             2 = get active constraint values and gradients using needc
-  // Currently, needc is ignored which is OK since SOLBase::constraint_eval() 
+  // Currently, needc is ignored which is OK since SOLBase::constraint_eval()
   // sets *all* of cjac and inactive entries are successfully ignored.
 
   short asv_request = mode + 1;
@@ -1683,7 +1683,7 @@ hom_constraint_eval(int& mode, int& ncnln, int& n, int& nrowj, int* needc,
     for (i=0; i<num_nli_constr; ++i)
       c[i] = resp_fn[nli_offset+i]
 	- (1.-tau)*(nli_lower_slack[i] + nli_upper_slack[i]);
-  
+
     // equality targets (based on tau parameter)
     for (i=0; i<num_nle_constr; ++i)
       c[num_nli_constr+i] = resp_fn[nle_offset+i]
@@ -1696,7 +1696,7 @@ hom_constraint_eval(int& mode, int& ncnln, int& n, int& nrowj, int* needc,
 
   if (asv_request & 2) {
     const RealMatrix& resp_grad = resp.function_gradients();
-  
+
     // gradients of constraints
     size_t cntr = 0;
     for (j=0; j<n; ++j) {

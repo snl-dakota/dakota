@@ -14,7 +14,7 @@
 #include "MarginalsCorrDistribution.hpp"
 #include "InvGammaRandomVariable.hpp"
 #include "GaussianKDE.hpp"
-#include "ANN/ANN.h" 
+#include "ANN/ANN.h"
 
 //#define DEBUG
 
@@ -77,7 +77,7 @@ public:
 
   // compute information metrics
   static Real knn_kl_div(RealMatrix& distX_samples, RealMatrix& distY_samples,
-      		size_t dim); 
+      		size_t dim);
   static Real knn_mutual_info(RealMatrix& Xmatrix, int dimX, int dimY,
 			      unsigned short alg);
 
@@ -94,7 +94,7 @@ protected:
   void derived_set_communicators(ParLevLIter pl_iter) override;
   void derived_free_communicators(ParLevLIter pl_iter) override;
 
-  void print_results(std::ostream& s, 
+  void print_results(std::ostream& s,
       short results_state = FINAL_RESULTS) override;
   /// convenience function to print calibration parameters, e.g., for
   /// MAP / best parameters
@@ -143,12 +143,12 @@ protected:
   void initialize_model();
 
   /// Run calibration, looping to refine emulator around posterior mode.
-  void calibrate_with_adaptive_emulator(); 
+  void calibrate_with_adaptive_emulator();
   /// Filter mcmc chain for PCE adaptive emulator.
   /// extract batchSize points from the MCMC chain and store final
   /// aggregated set within allSamples; unique points with best
   /// conditioning are selected, as determined by pivoted LU
-  virtual void filter_chain_by_conditioning(){ 
+  virtual void filter_chain_by_conditioning(){
     Cerr << "Error: filter_chain_by_conditioning() has not been"
       << "implemented in the child class." << std::endl;
       abort_handler(METHOD_ERROR);
@@ -166,48 +166,48 @@ protected:
   /// design)
   void calibrate_to_hifi();
   /// evaluate stopping criteria for calibrate_to_hifi
-  void eval_hi2lo_stop(bool& stop_metric, double& prev_MI, 
-                 const RealVector& MI_vec, 
-                 int num_hifi, int max_hifi, 
+  void eval_hi2lo_stop(bool& stop_metric, double& prev_MI,
+                 const RealVector& MI_vec,
+                 int num_hifi, int max_hifi,
 		             int num_candidates);
   /// print calibrate_to_hifi progress to file
-  void print_hi2lo_file(std::ostream& out_file, int num_it, 
-                        const VariablesArray& optimal_config_matrix, 
+  void print_hi2lo_file(std::ostream& out_file, int num_it,
+                        const VariablesArray& optimal_config_matrix,
                         const RealVector& MI_vec, RealMatrix& resp_matrix );
       //double max_MI);
   /// print calibrate_to_hifi progress
   void print_hi2lo_begin(int num_it);
   void print_hi2lo_status(int num_it, int i, const Variables& xi_i, double MI);
-  void print_hi2lo_batch_status(int num_it, int batch_n, int batchEvals, 
+  void print_hi2lo_batch_status(int num_it, int batch_n, int batchEvals,
       			const Variables& optimal_config, double max_MI);
-  void print_hi2lo_selected(int num_it, // int batchEvals, 
-                const VariablesArray& optimal_config_matrix, 
+  void print_hi2lo_selected(int num_it, // int batchEvals,
+                const VariablesArray& optimal_config_matrix,
                 const RealVector& MI_vec);
   void print_hi2lo_chain_moments();
   /// supplement high-fidelity data with LHS samples
   void add_lhs_hifi_data();
   /// calculate the optimal points to add for a given batch
   void choose_batch_from_mutual_info( int random_seed,
-                          int num_it, 
-                          int max_hifi, int num_hifi, 
+                          int num_it,
+                          int max_hifi, int num_hifi,
                           RealMatrix& mi_chain,
-                          VariablesArray& design_matrix, 
+                          VariablesArray& design_matrix,
                           VariablesArray& optimal_config_matrix, RealVector& MI_vec);
   /// apply simulation error vector
   void apply_hifi_sim_error(int& random_seed, int num_exp, int exp_offset=0 );
   void apply_error_vec(const RealVector& error_vec, int &seed, int experiment);
-  /// build matrix of errors 
-  void build_error_matrix(const RealVector& sim_error_vec, 
+  /// build matrix of errors
+  void build_error_matrix(const RealVector& sim_error_vec,
       			  RealMatrix& sim_error_matrix, int &seed);
   /// build matrix of candidate points
   void build_designs(VariablesArray& design_matrix);
   /// build matrix to calculate mutual information for calibrate_to_hifi
-  void build_hi2lo_xmatrix(RealMatrix& Xmatrix, int i, const RealMatrix& 
+  void build_hi2lo_xmatrix(RealMatrix& Xmatrix, int i, const RealMatrix&
                            mi_chain, RealMatrix& sim_error_matrix);
-  /// run high-fidelity model at several configs and add to experiment data 
+  /// run high-fidelity model at several configs and add to experiment data
   void run_hifi(const VariablesArray& optimal_config_matrix,
 		RealMatrix& resp_matrix);
-  
+
   /// calculate model discrepancy with respect to experimental data
   void build_model_discrepancy();
   void build_scalar_discrepancy();
@@ -223,7 +223,7 @@ protected:
   void calculate_evidence();
 
   void extract_selected_posterior_samples(const std::vector<int> &points_to_keep,
-					  const RealMatrix &samples_for_posterior_eval, 
+					  const RealMatrix &samples_for_posterior_eval,
 					  const RealVector &posterior_density, RealMatrix &posterior_data ) const;
 
   void export_posterior_samples_to_file(const std::string filename,
@@ -232,13 +232,13 @@ protected:
   /// compute the (approximate) gradient of the negative log posterior by
   /// augmenting the (approximate) gradient of the negative log likelihood
   /// with the gradient of the negative log prior
-  template <typename VectorType1, typename VectorType2> 
+  template <typename VectorType1, typename VectorType2>
   void augment_gradient_with_log_prior(VectorType1& log_grad,
 				       const VectorType2& vec);
   /// compute the (approximate) Hessian of the negative log posterior by
   /// augmenting the (approximate) Hessian of the negative log likelihood
   /// with the Hessian of the negative log prior
-  template <typename MatrixType, typename VectorType> 
+  template <typename MatrixType, typename VectorType>
   void augment_hessian_with_log_prior(MatrixType& log_hess,
 				      const VectorType& vec);
 
@@ -270,7 +270,7 @@ protected:
   //
   //- Heading: Data
   //
-  
+
   String scalarDataFilename;
 
   // technically doesn't apply to GPMSA, but leaving here for now
@@ -333,7 +333,7 @@ protected:
   bool adaptExpDesign;
   /// number of candidate designs for adaptive Bayesian experimental design
   size_t numCandidates;
-  /// whether to import candidate design points for adaptive Bayesian 
+  /// whether to import candidate design points for adaptive Bayesian
   /// experimental design
   String importCandPtsFile;
   /// tabular format for the candidate design points import file
@@ -354,12 +354,12 @@ protected:
   /// flag whether to calculate model discrepancy
   bool calModelDiscrepancy;
   /// set discrepancy type
-  String discrepancyType; 
+  String discrepancyType;
   /// filename for corrected model (model+discrepancy) calculations output
   String exportCorrModelFile;
   /// filename for discrepancy calculations output
   String exportDiscrepFile;
-  /// filename for corrected model variance calculations 
+  /// filename for corrected model variance calculations
   String exportCorrVarFile;
   /// format options for corrected model output
   unsigned short exportCorrModelFormat;
@@ -369,7 +369,7 @@ protected:
   unsigned short exportCorrVarFormat;
   /// specify polynomial or trend order for discrepancy correction
   short discrepPolyOrder;
-  /// number of prediction configurations at which to calculate model 
+  /// number of prediction configurations at which to calculate model
   /// discrepancy
   size_t numPredConfigs;
   /// lower bounds on configuration domain
@@ -390,7 +390,7 @@ protected:
   /// tabular format for prediction configurations import file
   unsigned short importPredConfigFormat;
   /// print tabular files containing model+discrepancy responses and variances
-  void export_discrepancy(RealMatrix& pred_config_mat); 
+  void export_discrepancy(RealMatrix& pred_config_mat);
   /// print tabular files containing model+discrepancy responses and variances
   /// for field responses
   void export_field_discrepancy(RealMatrix& pred_vars_mat);
@@ -497,7 +497,7 @@ protected:
   void export_chain(RealMatrix& filtered_chain, RealMatrix& filtered_fn_vals);
 
   /// Perform chain filtering based on target chain length
-  void filter_chain(const RealMatrix& acceptance_chain, RealMatrix& filtered_chain, 
+  void filter_chain(const RealMatrix& acceptance_chain, RealMatrix& filtered_chain,
       		    int target_length);
   /// Perform chain filtering with burn-in and sub-sampling
   void filter_chain(const RealMatrix& acceptance_chain, RealMatrix& filtered_chain);
@@ -518,7 +518,7 @@ protected:
       			       RealMatrix& PredVals, int num_filtered,
 			       size_t num_exp, size_t num_concatenated);
   void print_intervals_file(std::ostream& stream, RealMatrix& functionvalsT,
-  			      RealMatrix& predvalsT, int length, 
+  			      RealMatrix& predvalsT, int length,
 			      size_t aug_length);
   void print_intervals_screen(std::ostream& stream, RealMatrix& functionvalsT,
   			      RealMatrix& predvalsT, int length);
@@ -535,16 +535,16 @@ protected:
   void prior_sample_matrix(RealMatrix& prior_dist_samples);
   void mutual_info_buildX();
   static void ann_dist(const ANNpointArray matrix1, const ANNpointArray matrix2,
-     		RealVector& distances, int NX, int NY, int dim2, IntVector& k, 
+     		RealVector& distances, int NX, int NY, int dim2, IntVector& k,
 		double eps);
-  static void ann_dist(const ANNpointArray matrix1, 
-                const ANNpointArray matrix2, RealVector& distances, 
-		Int2DArray& indices, int NX, int NY, int dim2, 
+  static void ann_dist(const ANNpointArray matrix1,
+                const ANNpointArray matrix2, RealVector& distances,
+		Int2DArray& indices, int NX, int NY, int dim2,
 		IntVector& k, double eps);
-  Real kl_est;	
-  void print_kl(std::ostream& stream);		
+  Real kl_est;
+  void print_kl(std::ostream& stream);
   void print_chain_diagnostics(std::ostream& s);
-  void print_batch_means_intervals(std::ostream& s); 
+  void print_batch_means_intervals(std::ostream& s);
 
   /// whether response scaling is active
   bool scaleFlag;
@@ -568,7 +568,7 @@ inline std::shared_ptr<Model> NonDBayesCalibration::algorithm_space_model()
 { return residualModel; }
 
 
-template <typename VectorType> 
+template <typename VectorType>
 Real NonDBayesCalibration::prior_density(const VectorType& vec)
 {
   // template supports QUESO::GslVector which has to use long form
@@ -588,7 +588,7 @@ Real NonDBayesCalibration::prior_density(const VectorType& vec)
 
   // Don't need to map indices so long as activeVars corresponds to vec
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   const BitArray& active_vars = mv_dist.active_variables();
   bool no_mask = active_vars.empty();
@@ -629,7 +629,7 @@ Real NonDBayesCalibration::prior_density(const VectorType& vec)
 }
 
 
-template <> 
+template <>
 inline Real NonDBayesCalibration::prior_density(const RealVector& vec)
 {
   // template specialization supports RealVector (e.g., for MAP pre-solve)
@@ -649,12 +649,12 @@ inline Real NonDBayesCalibration::prior_density(const RealVector& vec)
   }
   else
     pdf = mv_dist.pdf(vec);
-    
+
   return pdf;
 }
 
 
-template <typename VectorType> 
+template <typename VectorType>
 Real NonDBayesCalibration::log_prior_density(const VectorType& vec)
 {
   const Pecos::MultivariateDistribution& mv_dist
@@ -669,7 +669,7 @@ Real NonDBayesCalibration::log_prior_density(const VectorType& vec)
 
   // Don't need to map indices so long as activeVars corresponds to vec
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   const BitArray& active_vars = mv_dist.active_variables();
   bool no_mask = active_vars.empty();
@@ -697,7 +697,7 @@ Real NonDBayesCalibration::log_prior_density(const VectorType& vec)
       if (active_vars[v]) {
 #ifdef DEBUG
 	Cout << "Variable " << v+1 << " = " << vec[av_cntr]
-	     << " prior density = "     << mv_dist.pdf(vec[av_cntr], v) 
+	     << " prior density = "     << mv_dist.pdf(vec[av_cntr], v)
 	     << " log prior density = " << mv_dist.log_pdf(vec[av_cntr], v)
 	     << std::endl;
 #endif // DEBUG
@@ -713,7 +713,7 @@ Real NonDBayesCalibration::log_prior_density(const VectorType& vec)
 }
 
 
-template <> 
+template <>
 inline Real NonDBayesCalibration::log_prior_density(const RealVector& vec)
 {
   const Pecos::MultivariateDistribution& mv_dist
@@ -736,7 +736,7 @@ inline Real NonDBayesCalibration::log_prior_density(const RealVector& vec)
 }
 
 
-template <typename Engine> 
+template <typename Engine>
 void NonDBayesCalibration::prior_sample(Engine& rng, RealVector& prior_samples)
 {
   if (prior_samples.empty())
@@ -749,7 +749,7 @@ void NonDBayesCalibration::prior_sample(Engine& rng, RealVector& prior_samples)
     std::static_pointer_cast<Pecos::MarginalsCorrDistribution>
     (mv_dist.multivar_dist_rep());
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   if (mv_dist_rep->correlation()) {
     Cerr << "Error: prior_sample() does not support correlated prior samples."
 	 << std::endl;
@@ -771,7 +771,7 @@ void NonDBayesCalibration::prior_mean(VectorType& mean_vec) const
 {
   // SVD index conversion is more general, but not required for current uses
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   // returns set of means that correspond to activeVars
   RealVector mvd_means
@@ -792,7 +792,7 @@ void NonDBayesCalibration::prior_variance(MatrixType& var_mat) const
 {
   // SVD index conversion is more general, but not required for current uses
   //const SharedVariablesData& svd
-  //  = iteratedModel.current_variables().shared_data();
+  //  = iteratedModel.current_variables()->shared_data();
 
   if (standardizedSpace) {
     // returns set of RV variances that correspond to activeVars
@@ -828,12 +828,12 @@ void NonDBayesCalibration::prior_variance(MatrixType& var_mat) const
   }
 
   for (size_t i=0; i<numHyperparams; ++i)
-    var_mat(numContinuousVars + i, numContinuousVars + i) = 
+    var_mat(numContinuousVars + i, numContinuousVars + i) =
       invGammaDists[i].variance();
 }
 
 
-template <typename VectorType1, typename VectorType2> 
+template <typename VectorType1, typename VectorType2>
 void NonDBayesCalibration::
 augment_gradient_with_log_prior(VectorType1& log_grad, const VectorType2& vec)
 {
@@ -843,7 +843,7 @@ augment_gradient_with_log_prior(VectorType1& log_grad, const VectorType2& vec)
     = (standardizedSpace) ? residualModel->multivariate_distribution()
     : iteratedModel->multivariate_distribution();
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
 
   for (size_t i=0; i<numContinuousVars; ++i)
     log_grad[i] -=
@@ -851,7 +851,7 @@ augment_gradient_with_log_prior(VectorType1& log_grad, const VectorType2& vec)
 }
 
 
-template <typename MatrixType, typename VectorType> 
+template <typename MatrixType, typename VectorType>
 void NonDBayesCalibration::
 augment_hessian_with_log_prior(MatrixType& log_hess, const VectorType& vec)
 {
@@ -861,7 +861,7 @@ augment_hessian_with_log_prior(MatrixType& log_hess, const VectorType& vec)
     = (standardizedSpace) ? residualModel->multivariate_distribution()
     : iteratedModel->multivariate_distribution();
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
 
   for (size_t i=0; i<numContinuousVars; ++i)
     log_hess(i, i) -=
@@ -870,7 +870,7 @@ augment_hessian_with_log_prior(MatrixType& log_hess, const VectorType& vec)
 
 
 /*
-template <> 
+template <>
 inline void NonDBayesCalibration::
 augment_gradient_with_log_prior(RealVector& log_grad, const RealVector& vec)
 {
@@ -884,7 +884,7 @@ augment_gradient_with_log_prior(RealVector& log_grad, const RealVector& vec)
 }
 
 
-template <> 
+template <>
 inline void NonDBayesCalibration::
 augment_hessian_with_log_prior(RealSymMatrix& log_hess, const RealVector& vec)
 {

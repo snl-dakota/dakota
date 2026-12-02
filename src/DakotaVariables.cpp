@@ -27,16 +27,16 @@ using json = nlohmann::json;
 
 static const char rcsId[]="@(#) $Id: DakotaVariables.cpp 7037 2010-10-23 01:18:08Z mseldre $";
 
-BOOST_CLASS_EXPORT(Dakota::Variables)
+//BOOST_CLASS_EXPORT(Dakota::Variables)
 
 namespace Dakota {
 
 
-  const Variables& Dakota::Variables::get_variables(ProblemDescDB& problem_db) {
+  std::shared_ptr<Variables> Dakota::Variables::get_variables(ProblemDescDB& problem_db) {
 
     ProblemDescDB* const study_ptr = problem_db.get_rep().get();
     auto& study_cache = Variables::variablesCache[study_ptr];
-  
+
     // Have to worry about loss of encapsulation and use of context _above_ this
     // specification, i.e., any dependence on iterator/model/interface/responses
     // specifications (dependence on the environment specification is OK since
@@ -57,11 +57,11 @@ namespace Dakota {
     // In general, variables object reuse should be fine for objects with peer
     // relationships, but are questionable for use among nested/layered levels.
     // Need a way to detect peer vs. nested/layered relationships.
-    study_cache.emplace_back(problem_db);
+    study_cache.emplace_back(Variables::temp_create(problem_db));
     return study_cache.back();
   }
-  
-  std::list<Variables>& Variables::variables_cache(ProblemDescDB& problem_db) {
+
+  std::list<std::shared_ptr<Variables>>& Variables::variables_cache(ProblemDescDB& problem_db) {
     const ProblemDescDB* const study_ptr = problem_db.get_rep().get();
     try {
       return Variables::variablesCache.at(study_ptr);
@@ -70,19 +70,19 @@ namespace Dakota {
       throw;
     }
   }
-  
+
   void Variables::remove_cached_variables(const ProblemDescDB& problem_db) {
     const ProblemDescDB* const study_ptr = problem_db.get_rep().get();
     Variables::variablesCache.erase(study_ptr);
   }
-  
-  std::map<const ProblemDescDB*, std::list<Variables>> Variables::variablesCache{};
+
+  std::map<const ProblemDescDB*, std::list<std::shared_ptr<Variables>>> Variables::variablesCache{};
 
 /** This constructor is the one which must build the base class data for all
     derived classes.  get_variables() instantiates a derived class letter
-    and the derived constructor selects this base class constructor in its 
+    and the derived constructor selects this base class constructor in its
     initialization list (to avoid the recursion of the base class constructor
-    calling get_variables() again).  Since the letter IS the representation, 
+    calling get_variables() again).  Since the letter IS the representation,
     its representation pointer is set to NULL. */
 Variables::
 Variables(BaseConstructor, const ProblemDescDB& problem_db,
@@ -96,9 +96,9 @@ Variables(BaseConstructor, const ProblemDescDB& problem_db,
 
 /** This constructor is the one which must build the base class data for all
     derived classes.  get_variables() instantiates a derived class letter
-    and the derived constructor selects this base class constructor in its 
+    and the derived constructor selects this base class constructor in its
     initialization list (to avoid the recursion of the base class constructor
-    calling get_variables() again).  Since the letter IS the representation, 
+    calling get_variables() again).  Since the letter IS the representation,
     its representation pointer is set to NULL. */
 Variables::
 Variables(BaseConstructor, const SharedVariablesData& svd):
@@ -108,10 +108,16 @@ Variables(BaseConstructor, const SharedVariablesData& svd):
   build_views(); // construct active/inactive views of all arrays
 }
 
-
+#if 0
 /** The default constructor: variablesRep is NULL in this case (a populated
     problem_db is needed to build a meaningful Variables object). */
 Variables::Variables()
+{ /* empty ctor */ }
+#endif
+
+/** The default constructor: variablesRep is NULL in this case (a populated
+    problem_db is needed to build a meaningful Variables object). */
+Variables::Variables(temp_private)
 { /* empty ctor */ }
 
 
@@ -120,7 +126,7 @@ Variables::Variables()
     extract enough data to properly execute get_variables(problem_db),
     since the constructor overloaded with BaseConstructor builds the
     actual base class data inherited by the derived classes. */
-Variables::Variables(const ProblemDescDB& problem_db):
+Variables::Variables(temp_private, const ProblemDescDB& problem_db):
   // Set the rep pointer to the appropriate derived variables class
   variablesRep(get_variables(problem_db))
 {
@@ -129,7 +135,7 @@ Variables::Variables(const ProblemDescDB& problem_db):
 }
 
 
-Variables::Variables(const IRStore& variables_store):
+Variables::Variables(temp_private, const IRStore& variables_store):
   variablesRep(get_variables(variables_store))
 {
   if (variablesRep)
@@ -186,7 +192,7 @@ Variables::get_variables(const ProblemDescDB& problem_db)
     the fly.  This constructor executes get_variables(view), which
     invokes the default derived/base constructors, followed by a
     resize() based on vars_comps. */
-Variables::Variables(const SharedVariablesData& svd):
+Variables::Variables(temp_private, const SharedVariablesData& svd):
   // for variablesRep, instantiate the appropriate derived variables class
   variablesRep(get_variables(svd))
 {
@@ -267,7 +273,7 @@ ShortShortPair Variables::get_view(const ProblemDescDB& problem_db) const
 }
 
 
-ShortShortPair Variables::get_view(const IRStore& variables_store) const
+ShortShortPair Variables::get_view(const IRStore& variables_store)
 {
   ShortShortPair view;
 
@@ -292,7 +298,7 @@ ShortShortPair Variables::get_view(const IRStore& variables_store) const
   return view;
 }
 
-
+#if 0
 /** Copy constructor manages sharing of variablesRep. */
 Variables::Variables(const Variables& vars):
   variablesRep(vars.variablesRep)
@@ -304,7 +310,7 @@ Variables Variables::operator=(const Variables& vars)
   variablesRep = vars.variablesRep;
   return *this; // calls copy constructor since returned by value
 }
-
+#endif
 
 Variables::~Variables()
 { /* empty dtor */ }
@@ -436,7 +442,7 @@ short Variables::response_view(const ProblemDescDB& problem_db) const
   // avoided for now.  Another alternative would be to make RANDOM_SAMPLING
   // the special case (potentally only for submethods LHS and RANDOM).
   return ( problem_db.get<size_t>("responses.num_objective_functions") ||
-	   ( problem_db.get<size_t>("responses.num_calibration_terms") && 
+	   ( problem_db.get<size_t>("responses.num_calibration_terms") &&
 	// ( problem_db.get<unsigned short>("method.algorithm") & NOND_BIT ) == 0) ) ?
 	     problem_db.get<unsigned short>("method.algorithm") != BAYES_CALIBRATION ) )
     ? DESIGN_VIEW : DEFAULT_VIEW;
@@ -584,7 +590,7 @@ void Variables::build_inactive_views()
 }
 
 
-template<class Archive> 
+template<class Archive>
 void Variables::load(Archive& ar, const unsigned int version)
 {
   // Binary version.
@@ -634,7 +640,7 @@ void Variables::load(Archive& ar, const unsigned int version)
 }
 
 
-template<class Archive> 
+template<class Archive>
 void Variables::save(Archive& ar, const unsigned int version) const
 {
   // Binary version.
@@ -654,12 +660,12 @@ void Variables::save(Archive& ar, const unsigned int version) const
 
 // These shouldn't be necessary, but using to avoid static linking
 // issues until can find the right Boost macro ordering
-template void Variables:: 
-load<boost::archive::binary_iarchive>(boost::archive::binary_iarchive& ar, 
-				      const unsigned int version); 
-template void Variables:: 
-save<boost::archive::binary_oarchive>(boost::archive::binary_oarchive& ar, 
-				      const unsigned int version) const; 
+template void Variables::
+load<boost::archive::binary_iarchive>(boost::archive::binary_iarchive& ar,
+				      const unsigned int version);
+template void Variables::
+save<boost::archive::binary_oarchive>(boost::archive::binary_oarchive& ar,
+				      const unsigned int version) const;
 
 
 void Variables::read(std::istream& s)
@@ -713,7 +719,7 @@ void Variables::read_annotated(std::istream& s)
   // ASCII version for neutral file I/O.
   ShortShortPair view;
   s >> view.first;
-  // exception handling since EOF may not be captured properly; shouldn't get 
+  // exception handling since EOF may not be captured properly; shouldn't get
   // hit if loops wrapping this read whitespace before reading Variables...
   if (s.eof())
     throw FileReadException("Empty record in Variables::read_annotated()");
@@ -969,19 +975,19 @@ StringArray Variables::ordered_labels(unsigned short vars_part) const
 /** Deep copies are used for history mechanisms such as bestVariablesArray
     and data_pairs since these must catalogue copies (and should not
     change as the representation within currentVariables changes). */
-Variables Variables::copy(bool deep_svd) const
+std::shared_ptr< Variables > Variables::copy(bool deep_svd) const
 {
   // the envelope class instantiates a new envelope and a new letter and copies
   // current attributes into the new objects.
-  Variables vars; // new envelope, variablesRep=NULL
+  auto vars = std::make_shared< Variables >(temp_private{}); // new envelope, variablesRep=NULL
 
   if (variablesRep) {
     // deep copy of Variables
-    vars.variablesRep =  deep_svd ?
+    vars->variablesRep =  deep_svd ?
       get_variables(variablesRep->sharedVarsData.copy()) : //    deep SVD copy
       get_variables(variablesRep->sharedVarsData);         // shallow SVD copy
 
-    vars.variablesRep->copy_rep(variablesRep);
+    vars->variablesRep->copy_rep(variablesRep);
   }
 
   return vars;
@@ -989,17 +995,17 @@ Variables Variables::copy(bool deep_svd) const
 
 
 /** This alternate copy() allows preservation of all*Vars array values while
-    adopting different views.  It avoids copying, building views, and then 
+    adopting different views.  It avoids copying, building views, and then
     subsequently re-building the views after a view type update. */
-Variables Variables::copy(const SharedVariablesData& svd) const
+std::shared_ptr< Variables > Variables::copy(const SharedVariablesData& svd) const
 {
   // the envelope class instantiates a new envelope and a new letter and copies
   // current attributes into the new objects.
-  Variables vars; // new envelope, variablesRep=NULL
+  auto vars = std::make_shared< Variables >(temp_private{}); // new envelope, variablesRep=NULL
 
   if (variablesRep) {
-    vars.variablesRep = get_variables(svd); // deep copy of Vars, shared svd
-    vars.variablesRep->copy_rep(variablesRep);
+    vars->variablesRep = get_variables(svd); // deep copy of Vars, shared svd
+    vars->variablesRep->copy_rep(variablesRep);
   }
 
   return vars;
@@ -1152,6 +1158,7 @@ std::size_t hash_value(const Variables& vars)
   std::size_t seed = 0;
   // require identical views and variables data
   std::shared_ptr<Variables> v_rep = vars.variablesRep;
+  if (!v_rep) return seed;
   boost::hash_combine(seed, v_rep->sharedVarsData.view());
   // hash_value() for SerialDenseVectors and StringMultiArrays defined
   // in dakota_data_util.hpp
@@ -1176,7 +1183,7 @@ as_vector(const StringSetArray& dss_vals, RealVector& var_values) const
       size_t ind = set_value_to_index(discrete_string_variable(i), dss_vals[i]);
       var_values[num_cv + num_div + i] = (Real) ind;
     }
-    copy_data_partial(discrete_real_variables(), var_values, 
+    copy_data_partial(discrete_real_variables(), var_values,
 		      num_cv + num_div + num_dsv);
   }
 }

@@ -239,7 +239,7 @@ ConcurrentMetaIterator(const IRStore& method_store,
 
 
 void ConcurrentMetaIterator::declare_sources() {
-  evaluationsDB.declare_source(method_id(), 
+  evaluationsDB.declare_source(method_id(),
                                "iterator",
                                selectedIterator->method_id(),
                                "iterator");
@@ -442,7 +442,7 @@ void ConcurrentMetaIterator::pre_run()
 	  iterSched.multiple_iterator_servers()) {
 	const ParallelLevel& mi_pl
 	  = methodPCIter->mi_parallel_level(iterSched.miPLIndex());
-	// For static scheduling, bcast all random jobs over mi_intra_comm (not 
+	// For static scheduling, bcast all random jobs over mi_intra_comm (not
 	// necessary for dedicated-scheduler as jobs are assigned from the
 	// scheduler).
 	if (iterSched.lead_rank()) {
@@ -522,16 +522,16 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
 
   // Table header:
   StringMultiArrayConstView cv_labels
-    = prpResults[0].variables().continuous_variable_labels();
+    = prpResults[0].variables()->continuous_variable_labels();
   StringMultiArrayConstView div_labels
-    = prpResults[0].variables().discrete_int_variable_labels();
+    = prpResults[0].variables()->discrete_int_variable_labels();
   StringMultiArrayConstView dsv_labels
-    = prpResults[0].variables().discrete_string_variable_labels();  
+    = prpResults[0].variables()->discrete_string_variable_labels();
   StringMultiArrayConstView drv_labels
-    = prpResults[0].variables().discrete_real_variable_labels();
-  const StringArray& fn_labels = prpResults[0].response().function_labels();  
+    = prpResults[0].variables()->discrete_real_variable_labels();
+  const StringArray& fn_labels = prpResults[0].response().function_labels();
   size_t i, num_cv  = cv_labels.size(),  num_div = div_labels.size(),
-    num_dsv = dsv_labels.size(), num_drv = drv_labels.size(), 
+    num_dsv = dsv_labels.size(), num_drv = drv_labels.size(),
     num_fns = fn_labels.size();
   s << "   set_id "; // matlab comment syntax
   StringArray weight_strings; // used to store pareto_set results
@@ -577,7 +577,7 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
          << setw(9) << prp_result.eval_id() << ' ';
     for (size_t j=0; j<paramSetLen; ++j)
       s << setw(14) << parameterSets[i][j] << ' ';
-    const Variables& prp_vars = prp_result.variables();
+    const Variables& prp_vars = *prp_result.variables();
     //prp_vars.write_tabular(s) not used since active vars, not all vars
     write_data_tabular(s, prp_vars.continuous_variables());
     write_data_tabular(s, prp_vars.discrete_int_variables());
@@ -604,21 +604,21 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
       pset_scales.emplace(1, StringScale("weights", weight_strings));
       pset_location.push_back("weights");
     }
-    resultsDB.allocate_matrix(iterator_id, pset_location, 
+    resultsDB.allocate_matrix(iterator_id, pset_location,
         Dakota::ResultsOutputType::REAL, num_results, paramSetLen, pset_scales);
     for(int i = 0; i < num_results; ++i)
       resultsDB.insert_into(iterator_id, pset_location, parameterSets[i],i);
-    // Store best continuous variables 
+    // Store best continuous variables
     if(num_cv) {  // should always be true
       DimScaleMap best_parameters_scales;
       best_parameters_scales.emplace(0, IntegerScale("set_id", set_ids));
       best_parameters_scales.emplace(1, StringScale("variables", cv_labels));
       StringArray location = {String("best_parameters"), String("continuous")};
-      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL, 
+      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL,
           num_results, num_cv, best_parameters_scales);
       for(int i = 0; i < num_results; ++i)
         resultsDB.insert_into(iterator_id, location,
-            prpResults[i].variables().continuous_variables(), i);
+            prpResults[i].variables()->continuous_variables(), i);
     }
     // Store best discrete ints
     if(num_div) {
@@ -626,11 +626,11 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
       best_parameters_scales.emplace(0, IntegerScale("set_ids", set_ids));
       best_parameters_scales.emplace(1, StringScale("variables", div_labels));
       StringArray location = {String("best_parameters"), String("discrete_integer")};
-      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::INTEGER, 
+      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::INTEGER,
           num_results, num_div, best_parameters_scales);
       for(int i = 0; i < num_results; ++i)
         resultsDB.insert_into(iterator_id, location,
-            prpResults[i].variables().discrete_int_variables(), i);
+            prpResults[i].variables()->discrete_int_variables(), i);
     }
     // Store best discrete strings
     if(num_dsv) {
@@ -638,11 +638,11 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
       best_parameters_scales.emplace(0, IntegerScale("set_ids", set_ids));
       best_parameters_scales.emplace(1, StringScale("variables", dsv_labels));
       StringArray location = {String("best_parameters"), String("discrete_string")};
-      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::STRING, 
+      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::STRING,
           num_results, num_dsv, best_parameters_scales);
       for(int i = 0; i < num_results; ++i)
         resultsDB.insert_into(iterator_id, location,
-            prpResults[i].variables().discrete_string_variables(), i);
+            prpResults[i].variables()->discrete_string_variables(), i);
     }
     // Store best discrete reals
     if(num_drv) {
@@ -650,11 +650,11 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
       best_parameters_scales.emplace(0, IntegerScale("set_ids", set_ids));
       best_parameters_scales.emplace(1, StringScale("variables", drv_labels));
       StringArray location = {String("best_parameters"), String("discrete_real")};
-      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL, 
+      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL,
           num_results, num_drv, best_parameters_scales);
       for(int i = 0; i < num_results; ++i)
         resultsDB.insert_into(iterator_id, location,
-            prpResults[i].variables().discrete_real_variables(), i);
+            prpResults[i].variables()->discrete_real_variables(), i);
     }
     // Store best responses
     if(num_fns) {
@@ -662,7 +662,7 @@ void ConcurrentMetaIterator::print_results(std::ostream& s, short results_state)
       best_responses_scales.emplace(0, IntegerScale("set_ids", set_ids));
       best_responses_scales.emplace(1, StringScale("responses", fn_labels));
       StringArray location = {String("best_responses")};
-      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL, 
+      resultsDB.allocate_matrix(iterator_id, location, Dakota::ResultsOutputType::REAL,
           num_results, num_fns, best_responses_scales);
       for(int i = 0; i < num_results; ++i)
         resultsDB.insert_into(iterator_id, location,

@@ -42,7 +42,7 @@ SNLLBase::SNLLBase(ProblemDescDB& problem_db):
   stepLenToBndry(problem_db.get<const Real>("method.optpp.steplength_to_boundary")),
   centeringParam(problem_db.get<const Real>("method.optpp.centering_parameter"))
 {
-  // Use constructor only to populate problem_db attributes inherited by 
+  // Use constructor only to populate problem_db attributes inherited by
   // SNLLOptimizer/SNLLLeastSq from SNLLBase.  For attributes inherited by
   // SNLLOptimizer/SNLLLeastSq from the Iterator hierarchy that are
   // needed in SNLLBase, it's a bit cleaner/more flexible to have them passed
@@ -104,13 +104,13 @@ void SNLLBase::snll_pre_instantiate(bool bound_constr_flag, int num_constr)
   // TrustRegion the default for unconstrained optimizers.  Note that
   // setSearchStrategy is not supported/called for CG, PDS, or NIPS methods, so
   // the setting is not important for these methods.
-  if (searchMethod == "value_based_line_search" || 
+  if (searchMethod == "value_based_line_search" ||
       searchMethod == "gradient_based_line_search")
     searchStrat = OPTPP::LineSearch; // value-/grad-based set by setIsExpensive
   else if (searchMethod == "tr_pds") {
     if (bound_constr_flag || num_constr) {
       Cerr << "Warning: tr_pds is only available for unconstrained problems.\n"
-           << "         search_method will be set to trust_region." 
+           << "         search_method will be set to trust_region."
 	   << std::endl;
       searchStrat = OPTPP::TrustRegion;
     }
@@ -134,7 +134,7 @@ snll_post_instantiate(int num_cv, bool vendor_num_grad_flag,
 		      size_t max_iter, size_t max_eval, Real conv_tol,
 		      Real grad_tol, Real max_step, bool bound_constr_flag,
 		      int num_constr, short output_lev,
-		      OPTPP::OptimizeClass* the_optimizer, 
+		      OPTPP::OptimizeClass* the_optimizer,
 		      OPTPP::NLP0* nlf_objective,
 		      OPTPP::FDNLF1* fd_nlf1, OPTPP::FDNLF1* fd_nlf1_con)
 {
@@ -176,8 +176,8 @@ snll_post_instantiate(int num_cv, bool vendor_num_grad_flag,
     nlf_objective->setIsExpensive(1);
 
   // conv. tolerances for change in fn. value and magnitude of grad. norm
-  the_optimizer->setFcnTol(conv_tol);  
-  the_optimizer->setGradTol(grad_tol); 
+  the_optimizer->setFcnTol(conv_tol);
+  the_optimizer->setGradTol(grad_tol);
 
   the_optimizer->setMaxStep(max_step);
   the_optimizer->setMaxFeval(max_eval);
@@ -214,13 +214,13 @@ snll_initialize_run(OPTPP::NLP0* nlf_objective, OPTPP::NLP* nlp_constraint,
 		    const RealVector& lin_ineq_l_bnds,
 		    const RealVector& lin_ineq_u_bnds,
 		    const RealMatrix& lin_eq_coeffs,
-		    const RealVector& lin_eq_targets, 
+		    const RealVector& lin_eq_targets,
 		    const RealVector& nln_ineq_l_bnds,
 		    const RealVector& nln_ineq_u_bnds,
 		    const RealVector& nln_eq_targets)
 {
   // While it is not necessary to pass all of this data through the parameter
-  // list (it could be accessed with optLSqInstance), it allows different 
+  // list (it could be accessed with optLSqInstance), it allows different
   // behavior between the find optimum on model (with late updating from the
   // model) and find optimum on user-functions (no late updating) modes.
 
@@ -241,7 +241,7 @@ snll_initialize_run(OPTPP::NLP0* nlf_objective, OPTPP::NLP* nlp_constraint,
   // Initialize bound constraints.
   // get current model bounds, copy them to ColumnVectors, and then set them
   // for bound constrained opt++ methods.  This was moved from the constructor
-  // so that any bounds modifications at the strategy layer (e.g., 
+  // so that any bounds modifications at the strategy layer (e.g.,
   // BranchBndStrategy, SurrBasedOptStrategy) are properly captured.
   if (bound_constr_flag) {
     RealVector optpp_lbounds(Teuchos::Copy, lower_bounds.values(),
@@ -260,7 +260,7 @@ snll_initialize_run(OPTPP::NLP0* nlf_objective, OPTPP::NLP* nlp_constraint,
          num_nln_eq_con   = nln_eq_targets.length(),
          num_nln_con      = num_nln_ineq_con + num_nln_eq_con;
 
-  // Initialize linear inequalities 
+  // Initialize linear inequalities
   // Assumes that numLinearConstraints = linear_ineqs + linear_eqs
   if (num_lin_con) {
 
@@ -322,9 +322,9 @@ snll_initialize_run(OPTPP::NLP0* nlf_objective, OPTPP::NLP* nlp_constraint,
     = new OPTPP::CompoundConstraint(constraint_array);
   nlf_objective->setConstraints(cc);
 
-  // R. Lee/C. Moen: This initial Eval is required in order for bound 
+  // R. Lee/C. Moen: This initial Eval is required in order for bound
   // constrained and barrier methods to work properly.
-  // MSE, 7/23/97: My testing shows no difference with or without this initial 
+  // MSE, 7/23/97: My testing shows no difference with or without this initial
   // eval, so comment out for now.
   //nlf_objective->eval();
 }
@@ -336,7 +336,7 @@ void SNLLBase::snll_post_run(OPTPP::NLP0* nlf_objective)
   // but the best variables update is not
 
   optLSqInstance->
-    bestVariablesArray.front().continuous_variables(nlf_objective->getXc());
+    bestVariablesArray.front()->continuous_variables(nlf_objective->getXc());
 
   // See SNLL{Optimizer,LeastSq}::reset() for constraint deallocation
 }

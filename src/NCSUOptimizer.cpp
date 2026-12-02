@@ -23,7 +23,7 @@ void NCSU_DIRECT_F77(int (*objfun)(int *n, double c[], double l[], double u[],
 		     double* x, int& n, double& eps, int& maxf, int& maxT,
 		     double& fmin, double* l, double* u, int& algmethod,
 		     int& ierror, int& logfile, double& fglobal, double& fglper,
-		     double& volper, double& sigmaper, int* idata, int& isize, 
+		     double& volper, double& sigmaper, int* idata, int& isize,
 		     double* ddata, int& dsize,
 		     int& quiet_flag);
 
@@ -43,11 +43,11 @@ enum { SETUP_MODEL, SETUP_USERFUNC };
 NCSUOptimizer* NCSUOptimizer::ncsudirectInstance(NULL);
 
 
-/** This is the standard constructor with method specification support. */ 
+/** This is the standard constructor with method specification support. */
 NCSUOptimizer::NCSUOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   Optimizer(problem_db, parallel_lib, model, std::shared_ptr<TraitsBase>(new NCSUTraits())),
   setUpType(SETUP_MODEL),
-  minBoxSize(probDescDB.get<const Real>("method.min_boxsize_limit")), 
+  minBoxSize(probDescDB.get<const Real>("method.min_boxsize_limit")),
   volBoxSize(probDescDB.get<const Real>("method.volume_boxsize_limit")),
   solutionTarget(probDescDB.get<const Real>("method.solution_target")),
   userObjectiveEval(NULL)
@@ -56,11 +56,11 @@ NCSUOptimizer::NCSUOptimizer(ProblemDescDB& problem_db, ParallelLibrary& paralle
 }
 
 
-/** This is DI constructor using method IR plus optional runtime services. */ 
+/** This is DI constructor using method IR plus optional runtime services. */
 NCSUOptimizer::NCSUOptimizer(const IRStore& method_store, std::shared_ptr<Model> model, std::shared_ptr<StudyServices> services):
   Optimizer(std::move(services), method_store, model, std::shared_ptr<TraitsBase>(new NCSUTraits())),
   setUpType(SETUP_MODEL),
-  minBoxSize(method_store.get<Real>("min_boxsize_limit")), 
+  minBoxSize(method_store.get<Real>("min_boxsize_limit")),
   volBoxSize(method_store.get<Real>("volume_boxsize_limit")),
   solutionTarget(method_store.get<Real>("solution_target")),
   userObjectiveEval(NULL)
@@ -114,7 +114,7 @@ NCSUOptimizer(//const RealVector& initial_pt,
 	    nln_ineq_l_bnds.length(),  nln_eq_tgts.length(),
 	    std::shared_ptr<TraitsBase>(new NCSUTraits())),
   setUpType(SETUP_USERFUNC), minBoxSize(min_box_size), volBoxSize(vol_box_size),
-  solutionTarget(solution_target), lowerBounds(var_l_bnds), 
+  solutionTarget(solution_target), lowerBounds(var_l_bnds),
   upperBounds(var_u_bnds), linIneqCoeffs(lin_ineq_coeffs),
   // linear and nonlinear constraints are cached even though not directly used
   linIneqLowerBnds(lin_ineq_l_bnds), linIneqUpperBnds(lin_ineq_u_bnds),
@@ -135,7 +135,7 @@ void NCSUOptimizer::check_sub_iterator_conflict()
   // sub-models and test each sub-iterator for NCSU presence.
   std::shared_ptr<Iterator> sub_iterator;
   sub_iterator = iteratedModel->subordinate_iterator();
-  if (sub_iterator && 
+  if (sub_iterator &&
        ( sub_iterator->method_name() == NCSU_DIRECT ||
 	 sub_iterator->uses_method() == SUBMETHOD_DIRECT ||
 	 sub_iterator->uses_method() == SUBMETHOD_DIRECT_NPSOL ||
@@ -145,7 +145,7 @@ void NCSUOptimizer::check_sub_iterator_conflict()
   ModelList& sub_models = iteratedModel->subordinate_models();
   for (auto& sm : sub_models) {
     sub_iterator = sm->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
 	 ( sub_iterator->method_name() == NCSU_DIRECT ||
 	   sub_iterator->uses_method() == SUBMETHOD_DIRECT ||
 	   sub_iterator->uses_method() == SUBMETHOD_DIRECT_NPSOL ||
@@ -169,7 +169,7 @@ void NCSUOptimizer::check_inputs()
     err_flag = true;
   }
   if (maxFunctionEvals > NCSU_DIRECT_MAXFUNC) {
-    Cerr << "Error (NCSUOptimizer): max function evaluations " 
+    Cerr << "Error (NCSUOptimizer): max function evaluations "
 	 << maxFunctionEvals << " specified exceeds\n                       "
 	 << "NCSU DIRECT limit of " << NCSU_DIRECT_MAXFUNC << ".\n";
     err_flag = true;
@@ -182,7 +182,7 @@ void NCSUOptimizer::check_inputs()
 }
 
 
-NCSUOptimizer::~NCSUOptimizer() 
+NCSUOptimizer::~NCSUOptimizer()
 { }
 
 
@@ -246,7 +246,7 @@ objective_eval(int *n, double c[], double l[], double u[], int point[],
 	       int *maxI, int *start, int *maxfunc, double fvec[], int iidata[],
 	       int *iisize, double ddata[], int *idsize)
 {
-  // TODO: set to 1 if a constraint violated 
+  // TODO: set to 1 if a constraint violated
   int feasible = 0;  // 0: no violation of hidden constraints
 
   int cnt = *start-1; // starting index into fvec
@@ -322,10 +322,10 @@ objective_eval(int *n, double c[], double l[], double u[], int point[],
   } // end evaluation loop over points
 
   // If using model and evaluations performed asynchronously, need to record
-  // the results now, after blocking until evaluation completion 
+  // the results now, after blocking until evaluation completion
   if (ncsudirectInstance->setUpType == SETUP_MODEL &&
-      ncsudirectInstance->iteratedModel->asynch_flag()) { 
-      
+      ncsudirectInstance->iteratedModel->asynch_flag()) {
+
     // block and wait for the responses
     const IntResponseMap& response_map
       = ncsudirectInstance->iteratedModel->synchronize();
@@ -358,7 +358,7 @@ void NCSUOptimizer::core_run()
 
   // terminate when size of box  w/ f_min < sigmaper*size of orig box
   double sigmaper = (minBoxSize >= 0.) ? minBoxSize : 1.e-4;
-  // terminate when volume of box w/ f_min < volper percent of the volume of 
+  // terminate when volume of box w/ f_min < volper percent of the volume of
   // orig box
   double volper   = (volBoxSize >= 0.) ? volBoxSize : 1.e-6;
   // convergence tolerance for target solution (DIRECT wants 0. when inactive)
@@ -377,12 +377,12 @@ void NCSUOptimizer::core_run()
   // Here local_des_vars is in the space of the original model
   RealVector local_des_vars;
   if (setUpType == SETUP_MODEL) {
-    // initialize local_des_vars with DB initial point.  Variables are updated 
+    // initialize local_des_vars with DB initial point.  Variables are updated
     // in constraint_eval/objective_eval
     copy_data(ModelUtils::continuous_variables(*iteratedModel), local_des_vars);
     copy_data(ModelUtils::continuous_lower_bounds(*iteratedModel), lowerBounds);
     copy_data(ModelUtils::continuous_upper_bounds(*iteratedModel), upperBounds);
-  } 
+  }
   else
     local_des_vars.size(num_cv);
 
@@ -435,7 +435,7 @@ void NCSUOptimizer::core_run()
       break;
     case 4:
       Cout << "(volume of best hyperrectangle is less than the "
-        << "prescribed percentage of the original)"; 
+        << "prescribed percentage of the original)";
       break;
     case 5:
       Cout << "(best rectangle measure is less than prescribed min box size)";
@@ -451,8 +451,8 @@ void NCSUOptimizer::core_run()
 //make this consistent with other wrappers using new transfers/adapters.
 
   // Set best variables and response for use by strategy level.
-  // local_des_vars, fmin contain the optimal design 
-  bestVariablesArray.front().continuous_variables(local_des_vars);
+  // local_des_vars, fmin contain the optimal design
+  bestVariablesArray.front()->continuous_variables(local_des_vars);
   if (!localObjectiveRecast) { // else local_objective_recast_retrieve()
                                // is used in Optimizer::post_run()
     RealVector best_fns(numFunctions);
@@ -469,14 +469,14 @@ void NCSUOptimizer::core_run()
   ncsudirectInstance = prev_instance;
 }
 
-// This override exists purely to prevent an optimizer/minimizer from declaring sources 
+// This override exists purely to prevent an optimizer/minimizer from declaring sources
 // when it's being used to evaluate a user-defined function (e.g. finding the correlation
-// lengths of Dakota's GP). 
+// lengths of Dakota's GP).
 void NCSUOptimizer::declare_sources() {
-  if(setUpType == SETUP_USERFUNC) 
+  if(setUpType == SETUP_USERFUNC)
     return;
   else
     Iterator::declare_sources();
 }
-    
+
 } // namespace Dakota

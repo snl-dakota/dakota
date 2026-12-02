@@ -17,22 +17,22 @@ static const char rcsId[]="@(#) $Id$";
 
 namespace Dakota {
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDCalibration::NonDCalibration(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   NonD(problem_db, parallel_lib, model),
   calibrationData(probDescDB.get<bool>("responses.calibration_data") ||
     !probDescDB.get<const String>("responses.scalar_data_filename").empty()),
-  expData(problem_db, iteratedModel->current_response().shared_data(), 
+  expData(problem_db, iteratedModel->current_response().shared_data(),
 	  outputLevel)
-{ 
-  // Read in all of the experimental data, including any x configuration 
-  // variables, y observations, and covariance information if available 
+{
+  // Read in all of the experimental data, including any x configuration
+  // variables, y observations, and covariance information if available
   //if (outputLevel > NORMAL_OUTPUT)
   //  Cout << "Read data from file " << calibrationData << '\n';
   if (calibrationData)
-    expData.load_data("NonDCalibration", iteratedModel->current_variables());
+    expData.load_data("NonDCalibration", *iteratedModel->current_variables());
   else if (outputLevel > SILENT_OUTPUT)
     Cout << "No experiment data from files.\nCalibration is assuming the "
 	 << "simulation is returning the residuals" << std::endl;
@@ -55,7 +55,7 @@ NonDCalibration::NonDCalibration(std::shared_ptr<StudyServices> services,
   //if (outputLevel > NORMAL_OUTPUT)
   //  Cout << "Read data from file " << calibrationData << '\n';
   if (calibrationData)
-    expData.load_data("NonDCalibration", iteratedModel->current_variables());
+    expData.load_data("NonDCalibration", *iteratedModel->current_variables());
   else if (outputLevel > SILENT_OUTPUT)
     Cout << "No experiment data from files.\nCalibration is assuming the "
 	 << "simulation is returning the residuals" << std::endl;

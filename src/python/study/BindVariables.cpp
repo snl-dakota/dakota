@@ -15,7 +15,7 @@ namespace Dakota::python {
 
 void bind_variables(py::module_& m)
 {
-  py::class_<Variables>(
+  py::class_<Variables, std::shared_ptr<Variables>>(
     m, "Variables", py::module_local(),
     "Variables handle returned by Study.variables().")
     .def("num_active_cv", &Variables::cv,

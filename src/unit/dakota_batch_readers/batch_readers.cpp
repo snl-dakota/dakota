@@ -34,13 +34,13 @@ using namespace Dakota;
 // ---------------------------------------------------------------------------
 
 /// Build a minimal Variables with one continuous variable (value = 0).
-static Variables make_variables()
+static std::shared_ptr<Variables> make_variables()
 {
     SizetArray vc_totals(NUM_VC_TOTALS, 0);
     vc_totals[0] = 1; // one continuous design variable
     ShortShortPair view(MIXED_ALL, EMPTY_VIEW);
     SharedVariablesData svd(view, vc_totals);
-    return Variables(svd);
+    return Variables::temp_create(svd);
 }
 
 /// Build a Response with num_fns scalar function values, ASV all 1.
@@ -56,7 +56,7 @@ static Response make_response(size_t num_fns = 1)
 static PRPQueue make_queue(int num_evals, size_t num_fns = 1)
 {
     PRPQueue q;
-    Variables vars = make_variables();
+    auto vars = make_variables();
     for (int i = 1; i <= num_evals; ++i) {
         Response resp = make_response(num_fns);
         ParamResponsePair prp(vars, "", resp, i);

@@ -83,7 +83,7 @@ private:
   void get_best_sample();
 
   /// calculate the penalty to be applied to the PMA constraint value
-  Real constraint_penalty(const Real& constraint, 
+  Real constraint_penalty(const Real& constraint,
 			  const RealVector& c_variables);
 
   /// expected improvement function for the GP
@@ -138,14 +138,14 @@ private:
 
   /// Lagrange multiplier for standard Lagrangian merit function
   Real lagrangeMult;
-  
+
   /// Lagrange multiplier for augmented Lagrangian merit function
   Real augLagrangeMult;
-  
+
   /// penalty parameter for augmented Lagrangian merit funciton
   Real penaltyParameter;
 
-  /// constraint violation at last iteration, used to determine if the 
+  /// constraint violation at last iteration, used to determine if the
   /// current iterate should be accepted (must reduce violation)
   Real lastConstraintViolation;
 
@@ -180,7 +180,7 @@ x_truth_evaluation(const RealVector& c_vars_u, short mode)
   SizetMultiArrayConstView x_cv_ids = ModelUtils::continuous_variable_ids(*iteratedModel),
     u_cv_ids = (mppSearchType == SUBMETHOD_EGRA_X) ?
     ModelUtils::continuous_variable_ids(*uSpaceModel) :
-    uSpaceModel->subordinate_model()->current_variables().continuous_variable_ids();
+    uSpaceModel->subordinate_model()->current_variables()->continuous_variable_ids();
   uSpaceModel->probability_transformation().trans_U_to_X(c_vars_u, u_cv_ids,
 							c_vars_x, x_cv_ids);
   ModelUtils::continuous_variables(*iteratedModel, c_vars_x);

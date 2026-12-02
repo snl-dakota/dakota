@@ -91,7 +91,7 @@ protected:
 
   /// Generate one block of numSamples samples (ndim * num_samples),
   /// populating design_matrix
-  virtual void get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples, 
+  virtual void get_parameter_sets(std::shared_ptr<Model> model, const size_t num_samples,
 				  RealMatrix& design_matrix);
 
   /// update model's current variables with data from sample
@@ -101,7 +101,7 @@ protected:
 
   /// convert column of samples array to variables; derived classes
   /// may reimplement for more than active continuous variables
-  virtual void sample_to_variables(const Real* sample_vars, Variables& vars);
+  virtual void sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables>& vars);
 
   //
   //- Heading: Virtual member function redefinitions
@@ -120,7 +120,8 @@ protected:
 
   std::shared_ptr<Model> algorithm_space_model() override;
 
-  const Variables&      variables_results() const override;
+  std::shared_ptr<Variables>       variables_results()       override;
+  std::shared_ptr<const Variables> variables_results() const override;
   const Response&       response_results()  const override;
   const VariablesArray& variables_array_results() override;
   const ResponseArray&  response_array_results() override;
@@ -243,14 +244,14 @@ private:
   void compute_best_metrics(const Response& response,
 			    std::pair<Real,Real>& metrics);
   /// compares current evaluation to best evaluation and updates best
-  void update_best(const Variables& vars, int eval_id,
+  void update_best(std::shared_ptr<Variables> vars, int eval_id,
 		   const Response& response);
   /// compares current evaluation to best evaluation and updates best
   void update_best(const Real* sample_c_vars, int eval_id,
 		   const Response& response);
 
   /// for current response, update best result and archive
-  void log_response(const Model& model, IntResponseMap& resp_map, size_t i,
+  void log_response(Model& model, IntResponseMap& resp_map, size_t i,
 		    bool log_resp_flag, bool log_best_flag);
   /// update best result and archive all results
   void log_response_map(const RealMatrix& samples,
@@ -274,7 +275,7 @@ private:
 };
 
 
-inline Analyzer::Analyzer() 
+inline Analyzer::Analyzer()
 { }
 
 
@@ -319,7 +320,11 @@ inline std::shared_ptr<Model> Analyzer::algorithm_space_model()
 { return iteratedModel; }
 
 
-inline const Variables& Analyzer::variables_results() const
+inline std::shared_ptr<Variables> Analyzer::variables_results()
+{ return bestVarsRespMap.begin()->second.variables(); }
+
+
+inline std::shared_ptr<const Variables> Analyzer::variables_results() const
 { return bestVarsRespMap.begin()->second.variables(); }
 
 
@@ -327,7 +332,7 @@ inline const VariablesArray& Analyzer::variables_array_results()
 {
   //multi_map_to_variables_array(bestVarsRespMap, bestVariablesArray);
   bestVariablesArray.resize(bestVarsRespMap.size());
-  RealPairPRPMultiMap::const_iterator cit; size_t i;
+  RealPairPRPMultiMap::iterator cit; size_t i;
   for (cit=bestVarsRespMap.begin(), i=0; cit!=bestVarsRespMap.end(); ++cit, ++i)
     bestVariablesArray[i] = cit->second.variables();
   return bestVariablesArray;
@@ -361,7 +366,7 @@ inline bool Analyzer::compact_mode() const
 
 
 inline void Analyzer::
-log_response(const Model& model, IntResponseMap& resp_map, size_t i,
+log_response(Model& model, IntResponseMap& resp_map, size_t i,
 	     bool log_resp_flag, bool log_best_flag)
 {
   const Response& resp = model.current_response();

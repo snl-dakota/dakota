@@ -85,7 +85,7 @@ NonDMultilevelStochCollocation(ProblemDescDB& problem_db,
   // DFSModel: consume any QoI aggregation; support surrogate gradient evals
   ShortArray sc_asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet  sc_set(sc_asv, recast_set.derivative_vector());
-  const ShortShortPair& sc_view = g_u_model->current_variables().view();
+  const ShortShortPair& sc_view = g_u_model->current_variables()->view();
   String empty_str; // build data import not supported for structured grids
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, sc_set, sc_view, approx_type, approx_order, corr_type,
@@ -173,7 +173,7 @@ NonDMultilevelStochCollocation(std::shared_ptr<StudyServices> services,
   // DFSModel: consume any QoI aggregation; support surrogate gradient evals
   ShortArray sc_asv(g_u_model->qoi(), 3); // for stand alone mode
   ActiveSet  sc_set(sc_asv, recast_set.derivative_vector());
-  const ShortShortPair& sc_view = g_u_model->current_variables().view();
+  const ShortShortPair& sc_view = g_u_model->current_variables()->view();
   String empty_str; // build data import not supported for structured grids
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, sc_set, sc_view, approx_type, approx_order, corr_type,
@@ -263,7 +263,7 @@ NonDMultilevelStochCollocation(std::shared_ptr<Model> model, short exp_coeffs_ap
   // TO DO: support surrogate Hessians in helper mode.
   ShortArray sc_asv(g_u_model->qoi(), 3); // TO DO: consider passing in data_mode
   ActiveSet  sc_set(sc_asv, recast_set.derivative_vector());
-  const ShortShortPair& sc_view = g_u_model->current_variables().view();
+  const ShortShortPair& sc_view = g_u_model->current_variables()->view();
   uSpaceModel = std::make_shared<DataFitSurrModel>(u_space_sampler,
     g_u_model, sc_set, sc_view, approx_type, approx_order, corr_type,
     corr_order, data_order, outputLevel, pt_reuse);

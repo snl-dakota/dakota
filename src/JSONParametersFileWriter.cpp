@@ -31,7 +31,7 @@ void JSONParametersFileWriter::write_parameters_file(const Variables& vars, cons
         abort_handler(IO_ERROR);
     }
     std::string formatted_eval_id(full_eval_id);
-    formatted_eval_id.erase(0,1); 
+    formatted_eval_id.erase(0,1);
     boost::algorithm::replace_all(formatted_eval_id, String("."), String(":"));
     json json_out;
     write_evaluation_to_json(vars, set, response, prog, an_comps, formatted_eval_id, json_out);
@@ -69,7 +69,7 @@ void JSONParametersFileWriter::write_parameters_file(const PRPQueue& prp_queue,
         int fn_eval_id = pair.eval_id();
         std::string full_eval_id = eval_and_batch + std::to_string(fn_eval_id);
         json single_eval;
-        write_evaluation_to_json(pair.variables(), pair.active_set(), pair.response(), prog, an_comps, full_eval_id, single_eval);
+        write_evaluation_to_json(*pair.variables(), pair.active_set(), pair.response(), prog, an_comps, full_eval_id, single_eval);
         json_out.push_back(single_eval);
     }
     parameter_stream << std::setw(4) << json_out;

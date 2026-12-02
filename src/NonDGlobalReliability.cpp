@@ -189,7 +189,7 @@ void NonDGlobalReliability::initialize(short emulator_type,
   unsigned short sample_type = SUBMETHOD_DEFAULT;
   UShortArray approx_order; // not used for GP/kriging
   short corr_order = -1, corr_type = NO_CORRECTION,
-    active_view = iteratedModel->current_variables().view().first;
+    active_view = iteratedModel->current_variables()->view().first;
   if (deriv_usage) {
     if (approx_type == "global_gaussian") {
       Cerr << "\nError: efficient_global does not support gaussian_process "
@@ -234,7 +234,7 @@ void NonDGlobalReliability::initialize(short emulator_type,
     //const Variables& curr_vars = iteratedModel.current_variables();
     ActiveSet gp_set = iteratedModel->current_response().active_set(); // copy
     gp_set.request_values(1);// no surr deriv evals, but GP may be grad-enhanced
-    const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+    const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
     g_hat_x_model = std::make_shared<DataFitSurrModel>(dace_iterator,
       iteratedModel, gp_set, gp_view, approx_type, approx_order, corr_type,
       corr_order, dataOrder, outputLevel, sample_reuse, import_pts_file,
@@ -283,7 +283,7 @@ void NonDGlobalReliability::initialize(short emulator_type,
     //const Variables& g_u_vars = g_u_model.current_variables();
     ActiveSet gp_set = g_u_model->current_response().active_set(); // copy
     gp_set.request_values(1);// no surr deriv evals, but GP may be grad-enhanced
-    const ShortShortPair& gp_view = g_u_model->current_variables().view();
+    const ShortShortPair& gp_view = g_u_model->current_variables()->view();
     uSpaceModel = std::make_shared<DataFitSurrModel>(dace_iterator,
        g_u_model, gp_set, gp_view, approx_type, approx_order, corr_type,
        corr_order, dataOrder, outputLevel, sample_reuse, import_pts_file,
@@ -309,7 +309,7 @@ void NonDGlobalReliability::initialize(short emulator_type,
   SizetArray recast_vars_comps_total;  // default: empty; no change in size
   BitArray all_relax_di, all_relax_dr; // default: empty; no discrete relaxation
   short recast_resp_order = 1; // nongradient-based optimizers
-  const ShortShortPair& mpp_view = iteratedModel->current_variables().view();
+  const ShortShortPair& mpp_view = iteratedModel->current_variables()->view();
   mppModel = std::make_shared<RecastModel>
                       (uSpaceModel, recast_vars_comps_total, all_relax_di,
                        all_relax_dr, mpp_view, 1, 0, 0, recast_resp_order);
@@ -474,9 +474,9 @@ void NonDGlobalReliability::optimize_gaussian_process()
 
   // Build initial GP once for all response functions
   uSpaceModel->build_approximation();
-  
+
   // Loop over each response function in the responses specification.  It is
-  // important to note that the MPP iteration is different for each response 
+  // important to note that the MPP iteration is different for each response
   // function, and it is not possible to combine the model evaluations for
   // multiple response functions.
   ParLevLIter pl_iter = methodPCIter->mi_parallel_level_iterator(miPLIndex);
@@ -501,7 +501,7 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	Cout << "\n>>>>> Reliability Index Approach (RIA) for response level "
 	     << levelCount+1 << " = " << requestedTargetLevel << '\n';
       }
-      else if (levelCount < rl_len + pl_len) { 
+      else if (levelCount < rl_len + pl_len) {
 	size_t index = levelCount-rl_len;
 	Real p = requestedProbLevels[respFnCount][index];
 	Cout << "\n>>>>> Performance Measure Approach (PMA) for probability "
@@ -598,8 +598,8 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	//  = mppOptimizer.variables_array_results();
 	//const RealVector& c_vars_u = vars_star[0].continuous_variables();
 	// Use these two lines for NCSU DIRECT
-	const Variables& vars_star = mppOptimizer->variables_results();
-	const RealVector& c_vars_u = vars_star.continuous_variables();
+	auto vars_star = mppOptimizer->variables_results();
+	const RealVector& c_vars_u = vars_star->continuous_variables();
 
 	// Get expected value at u* for output
 	ModelUtils::continuous_variables(*uSpaceModel, c_vars_u);
@@ -609,9 +609,9 @@ void NonDGlobalReliability::optimize_gaussian_process()
 
 	// Re-evaluate the expected improvement/feasibility at vars_star
 	Real beta_star = 0.,/* TO DO */  exp_fns_star = (ria_flag) ?
-	  expected_feasibility(g_hat_fns, vars_star) :
-	  expected_improvement(g_hat_fns, vars_star);
-    
+	  expected_feasibility(g_hat_fns, *vars_star) :
+	  expected_improvement(g_hat_fns, *vars_star);
+
 	Cout << "\nResults of EGRA iteration:\nFinal point (u-space)   =\n"
 	     << c_vars_u;
 	size_t wpp7 = write_precision+7;
@@ -649,7 +649,7 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	    lastIterateAccepted = true;
 	  lastConstraintViolation = c_violation;
 	}
-    
+
 	// Check for convergence based on max EIF/EFF
 	// BMA: was previously hard-wired: convergenceTol = .001;
         if (maxIterations == SZ_MAX) // default value
@@ -665,7 +665,7 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	  uSpaceModel->append_approximation(iteratedModel->current_variables(),
 					   resp_star_truth, true);
 	}
-	else { 
+	else {
 	  // Evaluate response_star_truth in u-space
 	  u_truth_evaluation(c_vars_u, dataOrder);
 	  // Update the GP approximation in u-space
@@ -674,13 +674,13 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	  uSpaceModel->append_approximation(vars_star, resp_star_truth, true);
 	}
       } // end approx convergence while loop
-      
+
       if (ria_flag)
 	Cout << "\n<<<<< GP model has converged for response level ";
       else
  	Cout << "\n<<<<< GP model has converged for response level ";
       Cout << levelCount+1 << " = " << requestedTargetLevel << '\n';
-     
+
     } // end loop over levels
 
     if (num_levels)
@@ -689,7 +689,7 @@ void NonDGlobalReliability::optimize_gaussian_process()
 
 #ifdef DEBUG
     // DEBUG - output set of samples used to build the GP
-    // If problem is 2d, output a grid of points on the GP, variance, 
+    // If problem is 2d, output a grid of points on the GP, variance,
     //   eff, and truth (if requested)
     if (num_levels) {  // can only plot if GP was built!
       std::string samsfile("egra_sams");
@@ -703,11 +703,11 @@ void NonDGlobalReliability::optimize_gaussian_process()
       for (size_t i=0; i<num_data_pts; ++i) {
 	const RealVector& sams = gp_data.continuous_variables(i); // view
 	Real true_fn = gp_data.response_function(i);
-	
+
 	if (mppSearchType == SUBMETHOD_EGRA_X) {
 	  RealVector sams_u(num_vars);
 	  uSpaceModel->trans_X_to_U(sams,sams_u);
-	  
+
 	  samsOut << '\n';
 	  for (size_t j=0; j<num_vars; j++)
 	    samsOut << std::setw(13) << sams_u[j] << ' ';
@@ -750,7 +750,7 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	    const RealVector& gp_fns = gp_resp.function_values();
 	    gpOut << '\n' << std::setw(13) << u_pt[0] << ' ' << std::setw(13)
 		  << u_pt[1] << ' ' << std::setw(13) << gp_fns[respFnCount];
-	    
+
 	    RealVector variance;
 	    if (mppSearchType == SUBMETHOD_EGRA_X) {
 	      // Recast( DataFit( iteratedModel ) )
@@ -762,12 +762,12 @@ void NonDGlobalReliability::optimize_gaussian_process()
 	    else // SUBMETHOD_EGRA_U: DataFit( Recast( iteratedModel ) )
 	      variance = uSpaceModel->approximation_variances(
 		uSpaceModel->current_variables()); // u_pt
-	    
+
 	    varOut << '\n' << std::setw(13) << u_pt[0] << ' ' << std::setw(13)
 		   << u_pt[1] << ' ' << std::setw(13) << variance[respFnCount];
-	    
+
 	    Real eff = expected_feasibility(gp_fns, u_pt);
-	    
+
 	    effOut << '\n' << std::setw(13) << u_pt[0] << ' ' << std::setw(13)
 		   << u_pt[1] << ' ' << std::setw(13) << -eff;
 
@@ -853,12 +853,12 @@ void NonDGlobalReliability::importance_sampling()
     // Loop over response/probability/reliability levels
     for (levelCount=0; levelCount<num_levels; levelCount++) {
 
-      Cout << "\n<<<<< Performing importance sampling for response function " 
+      Cout << "\n<<<<< Performing importance sampling for response function "
 	   << respFnCount+1 << " level " << levelCount+1 << '\n';
 
       bool ria_flag = (levelCount < rl_len) ? true : false;
       if (ria_flag) {
-	Real z =  computedRespLevels[respFnCount][levelCount] 
+	Real z =  computedRespLevels[respFnCount][levelCount]
 	       = requestedRespLevels[respFnCount][levelCount];
 	importance_sampler_rep->
 	  initialize(gp_inputs, x_data_flag, respFnCount, 0., z);
@@ -934,11 +934,11 @@ expected_improvement(const RealVector& expected_values,
     Model& dfs_model = *uSpaceModel->subordinate_model();
     // assume recast_vars have been propagated to GP just prior to call
     variances
-      = dfs_model.approximation_variances(dfs_model.current_variables());
+      = dfs_model.approximation_variances(*dfs_model.current_variables());
   }
   else                   // SUBMETHOD_EGRA_U: DataFit(Recast(iteratedModel))
     variances = uSpaceModel->approximation_variances(recast_vars);
-    
+
   Real mean = expected_values[respFnCount];
   Real stdv = std::sqrt(variances[respFnCount]);
 
@@ -949,7 +949,7 @@ expected_improvement(const RealVector& expected_values,
   Real penalty = constraint_penalty(cfn, recast_vars.continuous_variables());
   // Calculation of EI will have different form for the CDF/CCDF cases
   Real penalized_mean = (pmaMaximizeG) ? mean - penalty : mean + penalty;
-  
+
   // Calculate the expected improvement
   // Note: This is independent of the CDF/CCDF check
 
@@ -982,18 +982,18 @@ expected_feasibility(const RealVector& expected_values,
     Model& dfs_model = *uSpaceModel->subordinate_model();
     // assume recast_vars have been propagated to GP just prior to call
     variances
-      = dfs_model.approximation_variances(dfs_model.current_variables());
+      = dfs_model.approximation_variances(*dfs_model.current_variables());
   }
   else                   // SUBMETHOD_EGRA_U: DataFit(Recast(iteratedModel))
     variances = uSpaceModel->approximation_variances(recast_vars);
-  
+
   Real mean  = expected_values[respFnCount],
        stdv  = std::sqrt(variances[respFnCount]),
        zbar  = requestedTargetLevel,
        alpha = 2.; // may want to try values other than 2
 
   // calculate standard normal variate +/- alpha
-  
+
   Real cdfz, pdfz, cdfp, pdfp, cdfm, pdfm;
   Real snvz = (zbar - mean);
   if (std::fabs(snvz) >= std::fabs(stdv)*50.) {
@@ -1021,7 +1021,7 @@ expected_feasibility(const RealVector& expected_values,
 void NonDGlobalReliability::get_best_sample()
 {
   // Pull the samples and responses from data used to build latest GP
-  //   and apply any penalties to calculate fnStar for use in the 
+  //   and apply any penalties to calculate fnStar for use in the
   //   expected improvement function
   // This is only done for PMA - there is no "best solution" for
   //   the expected feasibility function used in RIA
@@ -1031,7 +1031,7 @@ void NonDGlobalReliability::get_best_sample()
   const IntResponseMap& true_responses = dace_iterator.all_responses();
   size_t i, j, num_samples = true_vars_x.numCols(),
     num_vars = true_vars_x.numRows();
-  
+
   // If GP built in x-space, transform true_vars_x to u-space to calculate beta
   RealVectorArray true_c_vars_u(num_samples); RealVector true_vars_x_cv;
   for (i=0; i<num_samples; i++) {
@@ -1069,7 +1069,7 @@ constraint_penalty(const Real& c_viol, const RealVector& u)
   else if (meritFunctionType == AUGMENTED_LAGRANGIAN_MERIT) {
     if (lastIterateAccepted)
       augLagrangeMult += 2.*penaltyParameter*c_viol;
-    else 
+    else
       penaltyParameter *= 2.;
     return augLagrangeMult*c_viol + penaltyParameter*c_viol*c_viol;
   }

@@ -47,7 +47,7 @@ NonDAdaptImpSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, s
   initialize_final_statistics();
 
   // size of refinement batches is separate from initial LHS size (numSamples)
-  const IntVector& db_refine_samples = 
+  const IntVector& db_refine_samples =
     probDescDB.get<const IntVector>("method.nond.refinement_samples");
   // if separate refinement batch size not provided, reuse initial LHS size
   refineSamples = numSamples; // default
@@ -116,7 +116,7 @@ NonDAdaptImpSampling(std::shared_ptr<Model> model, unsigned short sample_type,
 		     bool track_extreme):
   NonDSampling(IMPORTANCE_SAMPLING, model, sample_type, 0, refine_seed, rng,
 	       vary_pattern, ALEATORY_UNCERTAIN), // only sample aleatory vars
-  importanceSamplingType(is_type), initLHS(false), 
+  importanceSamplingType(is_type), initLHS(false),
   useModelBounds(use_model_bounds), invertProb(false),
   trackExtremeValues(track_extreme), refineSamples(refine_samples)
 {
@@ -214,7 +214,7 @@ initialize(const RealVectorArray& acv_points, bool x_space_data,
 	init_pt_i[cntr] = acv_init_pt_i[j];
     }
   }
-#ifdef DEBUG  
+#ifdef DEBUG
   for (i=0; i<num_points; i++)
     Cout << "Initial Point " << i << initPointsU[i] << '\n';
 #endif
@@ -257,7 +257,7 @@ initialize(const RealMatrix& acv_points, bool x_space_data, size_t resp_index,
       for (j=startCAUV, cntr=0; cntr<numCAUV; ++j, ++cntr)
 	init_pt_i[cntr] = acv_pt_i[j];
   }
-#ifdef DEBUG  
+#ifdef DEBUG
   for (i=0; i<num_points; i++)
     Cout << "Initial Point " << i << initPointsU[i] << '\n';
 #endif
@@ -326,7 +326,7 @@ void NonDAdaptImpSampling::core_run()
              gl_len = requestedGenRelLevels[resp_fn_count].length(),
              num_levels = rl_len + pl_len + gl_len;
       if (pl_len || gl_len) {
-        Cerr << "Error: importance sampling only computes a probability level " 
+        Cerr << "Error: importance sampling only computes a probability level "
              << "(CDF or CCDF) for each response level requested.  It does not "
              << "compute an estimated response level given a probability level."
 	     << std::endl;
@@ -337,18 +337,18 @@ void NonDAdaptImpSampling::core_run()
       size_t i; IntRespMIter it;
       for (i=0, it=allResponses.begin(); it!=allResponses.end(); ++i, ++it)
 	init_fns[i] = it->second.function_value(resp_fn_count);
-      
+
       // Loop over response/probability/reliability levels
       for (level_count=0; level_count<num_levels; level_count++) {
- 
+
 	Cout << "\n<<<<< Performing importance sampling for response function "
            << resp_fn_count+1 << " level " << level_count+1 << '\n';
- 
+
 	Real z = requestedRespLevels[resp_fn_count][level_count];
         Real p_first = computedProbLevels[resp_fn_count][level_count];
 	Cout << "z " << z << " pfirst " << p_first << '\n';
 	initialize(allSamples, x_data_flag, resp_fn_count, p_first, z);
- 
+
 	// select initial set of representative points
         select_rep_points(initPointsU, init_fns);
 	// perform refinement iterations
@@ -438,7 +438,7 @@ select_rep_points(const RealVectorArray& var_samples_u,
 	  min_indx[new_rep_pts] = i;
         }
       }
-      if (min_beta == 100.)  
+      if (min_beta == 100.)
         exhausted = true;
       else {
         size_t idx = min_indx[new_rep_pts], fail_idx = fail_indices[idx];
@@ -459,8 +459,8 @@ select_rep_points(const RealVectorArray& var_samples_u,
       }
     }
   }
-  else { 
-    // TMW: If no points are found in the failure region, we follow a similar 
+  else {
+    // TMW: If no points are found in the failure region, we follow a similar
     // procedure and select the points closest to the failThresh
     while (!exhausted && new_rep_pts < maxRepPts) {
       Real min_dist = 1.0E10;
@@ -471,7 +471,7 @@ select_rep_points(const RealVectorArray& var_samples_u,
 	  min_indx[new_rep_pts] = i;
         }
       }
-      if (min_dist == 1.0E10)  
+      if (min_dist == 1.0E10)
         exhausted = true;
       else {
         size_t idx = min_indx[new_rep_pts], safe_idx = safe_indices[idx];
@@ -494,7 +494,7 @@ select_rep_points(const RealVectorArray& var_samples_u,
   const Pecos::MultivariateDistribution& u_dist
     = uSpaceModel->multivariate_distribution();
   const SharedVariablesData& svd
-    = uSpaceModel->current_variables().shared_data();
+    = uSpaceModel->current_variables()->shared_data();
   SizetArray all_indices(numCAUV);
   for (i=0, j=startCAUV; i<numCAUV; ++i, ++j)
     all_indices[i] = svd.cv_index_to_all_index(j);
@@ -551,7 +551,7 @@ void NonDAdaptImpSampling::converge_statistics(bool cov_flag)
     //return;
   }
 
-  // iteratively sample and select representative points until COV & 
+  // iteratively sample and select representative points until COV &
   // probability converge
   //Real cov_abs_tol = .0001, p_abs_tol = .000001; // absolute tolerances
   RealVectorArray var_samples_u(refineSamples);
@@ -612,7 +612,7 @@ void NonDAdaptImpSampling::converge_statistics(bool cov_flag)
       }
     }
   }
-  // If p(success) calculated, return 1-p 
+  // If p(success) calculated, return 1-p
   probEstimate = (invertProb) ? 1. - p : p;
 #ifdef DEBUG
   Cout << "converge_statistics(): final p = " << probEstimate << std::endl;
@@ -651,7 +651,7 @@ void NonDAdaptImpSampling::generate_samples(RealVectorArray& var_samples_u)
     const Pecos::MultivariateDistribution& u_dist
       = uSpaceModel->multivariate_distribution();
     const SharedVariablesData& svd
-      = uSpaceModel->current_variables().shared_data();
+      = uSpaceModel->current_variables()->shared_data();
     RealRealPair u_bnds;
     for (i=0, j=startCAUV; i<numCAUV; ++i, ++j) {
       u_bnds = u_dist.distribution_bounds(svd.cv_index_to_all_index(j));
@@ -742,7 +742,7 @@ evaluate_samples(const RealVectorArray& var_samples_u, RealVector& fn_samples)
       if (val > max) max = val;
     }
     extremeValues[respFnIndex].first  = min;
-    extremeValues[respFnIndex].second = max; 
+    extremeValues[respFnIndex].second = max;
   }
 }
 
@@ -764,7 +764,7 @@ calculate_statistics(const RealVectorArray& var_samples_u,
   const Pecos::MultivariateDistribution& u_dist
     = uSpaceModel->multivariate_distribution();
   const SharedVariablesData& svd
-    = uSpaceModel->current_variables().shared_data();
+    = uSpaceModel->current_variables()->shared_data();
   RealRealPairArray cauv_u_bnds(numCAUV);
   size_t all_index;  SizetArray all_indices(numCAUV);
   for (i=0, j=startCAUV; i<numCAUV; ++i, ++j) {
@@ -845,8 +845,8 @@ calculate_statistics(const RealVectorArray& var_samples_u,
   */
   prob = sum_prob/double(total_samples);
   if (prob > 1.0) {
-    prob = 1.0; 
-    Cerr << "\nWarning: the probability calculated by importance sampling is " 
+    prob = 1.0;
+    Cerr << "\nWarning: the probability calculated by importance sampling is "
          << "greater than 1.0 due to numerical issues.  We set the probability "
          << "to 1.0 in this case.\n";
   }
@@ -887,7 +887,7 @@ recentered_density(const RealVector& sample_point,
 	rep_pt_i[j], stdev, bnds_j.first, bnds_j.second);
     }
     local_pdf += repWeights[i] * rep_pdf;
-  } 
+  }
   return local_pdf;
 }
 

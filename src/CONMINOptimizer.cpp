@@ -67,7 +67,7 @@ void CONMINOptimizer::initialize()
   FDCHM  =  1.0e-5; // default absolute finite difference step size
   CT     = -0.1;    // default constraint thickness tolerance
                     // (for determining active/inactive constraint status)
-  CTMIN  =  0.001;  // default absolute constraint tolerance 
+  CTMIN  =  0.001;  // default absolute constraint tolerance
                     // (note: the CONMIN manual default is 0.004)
   CTL    = -0.01;   // default side constraint thickness tolerance (see CT)
   CTLMIN =  0.001;  // default absolute side constraint tolerance
@@ -87,7 +87,7 @@ void CONMINOptimizer::initialize()
   else
     IPRINT = printControl = 2;
 
-  // assigns a nondefault constraint tolerance if a valid value has been 
+  // assigns a nondefault constraint tolerance if a valid value has been
   // set in dakota.in; otherwise use CONMIN default.
   if (constraintTol > 0.0) {
     CTMIN = CTLMIN = constraintTol;
@@ -105,12 +105,12 @@ void CONMINOptimizer::initialize()
   const String& grad_type     = iteratedModel->gradient_type();
   const String& method_src    = iteratedModel->method_source();
   const String& interval_type = iteratedModel->interval_type();
-  if ( grad_type == "analytic" || grad_type == "mixed" || 
+  if ( grad_type == "analytic" || grad_type == "mixed" ||
        ( grad_type == "numerical" && method_src == "dakota" ) )
     // Set NFDG=1 before calling CONMIN. This invokes the
     // user-supplied gradient mode which DAKOTA uses for analytic,
     // dakota numerical, or mixed analytic/dakota numerical gradients.
-    NFDG=1; 
+    NFDG=1;
   else if (grad_type == "none") {
     Cerr << "\nError: gradient type = none is invalid with CONMIN.\n"
          << "Please select numerical, analytic, or mixed gradients." << endl;
@@ -146,13 +146,13 @@ void CONMINOptimizer::allocate_constraints()
   // of 1-sided inequalities to pass to CONMIN (numConminConstr) as well as the
   // mappings (indices, multipliers, offsets) between the DAKOTA constraints and
   // the CONMIN constraints.  TO DO: support for automatic constraint scaling.
-  // 
+  //
   // ***Note: CONMIN has difficulty when handling a nonlinear equality
   // constraint as two oppositely-signed inequality constraints (CONMIN's MFD
   // algorithm cannot handle the nonlinearity created by the two inequalities).
   // This is the reason behind the Modified MFD in DOT.  See Vanderplaats' book,
   // Numer. Opt. Techniques for Eng. Design, for additional details.
-  size_t 
+  size_t
     num_nln_ineq = ModelUtils::num_nonlinear_ineq_constraints(*iteratedModel),
     num_nln_eq   = ModelUtils::num_nonlinear_eq_constraints(*iteratedModel),
     num_lin_ineq = ModelUtils::num_linear_ineq_constraints(*iteratedModel),
@@ -203,7 +203,7 @@ void CONMINOptimizer::allocate_workspace()
   // Declare arrays needed for CONMIN. The sizes for these arrays are
   // listed in the 1978 Addendum to the CONMIN User's Manual
   conminDesVars   = new Real[N1];
-  conminLowerBnds = new Real[N1];  
+  conminLowerBnds = new Real[N1];
   conminUpperBnds = new Real[N1];
   S               = new Real[N1];
   G1              = new Real[N2];
@@ -252,7 +252,7 @@ void CONMINOptimizer::check_sub_iterator_conflict()
   //       for LHS since it is only active in pre-processing.
   std::shared_ptr<Iterator> sub_iterator;
   sub_iterator = iteratedModel->subordinate_iterator();
-  if (sub_iterator && 
+  if (sub_iterator &&
        ( sub_iterator->method_name() == CONMIN_FRCG ||
 	 sub_iterator->method_name() == CONMIN_MFD  ||
 	 sub_iterator->uses_method() == SUBMETHOD_CONMIN ) ) //_MFD,_FRCG,...
@@ -260,7 +260,7 @@ void CONMINOptimizer::check_sub_iterator_conflict()
   ModelList& sub_models = iteratedModel->subordinate_models();
   for (auto& sm: sub_models) {
     sub_iterator = sm->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
 	 ( sub_iterator->method_name() == CONMIN_FRCG ||
 	   sub_iterator->method_name() == CONMIN_MFD  ||
 	   sub_iterator->uses_method() == SUBMETHOD_CONMIN ) ) //_MFD,_FRCG,...
@@ -387,7 +387,7 @@ void CONMINOptimizer::core_run()
 	       << "speculative gradients.";
 	activeSet.request_values(3);
       }
-      else 
+      else
 	activeSet.request_values(1);
     }
     else if (conminInfo == 2) {
@@ -403,7 +403,7 @@ void CONMINOptimizer::core_run()
       activeSet.request_values(0);
       for (i=0; i<numObjectiveFns; i++)
 	activeSet.request_value(conminInfo, i); // objective function(s)
-      // CONMIN does not compute the number of active constraints and 
+      // CONMIN does not compute the number of active constraints and
       // requires the user to do so.  Store this value in CONMIN's variable
       // NAC and store the indices of the constraints in array IC.
       NAC = 0;
@@ -515,12 +515,12 @@ void CONMINOptimizer::core_run()
   // best solution. For now, return the argument list data (as if
   // conminInfo = 0) which should be the last evaluation (?).
   copy_data(conminDesVars, num_cv, local_cdv);
-  bestVariablesArray.front().continuous_variables(local_cdv);
+  bestVariablesArray.front()->continuous_variables(local_cdv);
   RealVector best_fns(bestResponseArray.front().num_functions());
   if (!localObjectiveRecast) { // else local_objective_recast_retrieve()
                                // used in Optimizer::post_run()
     best_fns[0] = (max_flag) ? -objFnValue : objFnValue;
-  }  
+  }
   // NOTE: best_fn_vals[i] may be recomputed multiple times, but this
   // should be OK so long as all of constraintValues is populated
   // (no active set deletions).

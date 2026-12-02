@@ -43,11 +43,11 @@ public:
   ParamStudy(const IRStore& method_store, std::shared_ptr<Model> model,
              std::shared_ptr<StudyServices> services);            ///< DI constructor
   ~ParamStudy() override;                                       ///< destructor
-    
+
   //
   //- Heading: Virtual member function redefinitions
   //
-  
+
   bool resize() override;
   void pre_run() override;
   void core_run() override;
@@ -83,14 +83,14 @@ private:
 
   /// load list of points from data file and distribute among
   /// listCVPoints, listDIVPoints, listDSVPoints, and listDRVPoints
-  bool load_distribute_points(const String& points_filename, 
+  bool load_distribute_points(const String& points_filename,
 			      unsigned short tabular_format,
 			      bool active_only);
 
   /// distributes incoming all vector in standard variable ordering among
   /// continuous, discrete int, discrete string, and discrete real vectors
   template <typename OrdinalType,  typename ScalarTypeA, typename ScalarTypeC,
-	    typename ScalarTypeDI, typename ScalarTypeDS,typename ScalarTypeDR> 
+	    typename ScalarTypeDI, typename ScalarTypeDS,typename ScalarTypeDR>
   bool distribute(
     const Teuchos::SerialDenseVector<OrdinalType, ScalarTypeA>& all_data,
     Teuchos::SerialDenseVector<OrdinalType, ScalarTypeC>& c_data,
@@ -100,7 +100,7 @@ private:
 
   /// distributes incoming all array in standard variable ordering among
   /// continuous, discrete int, discrete string, and discrete real arrays
-  template <typename ScalarType> 
+  template <typename ScalarType>
   bool distribute(const std::vector<ScalarType>& all_data,
 		  std::vector<ScalarType>& c_data,
 		  std::vector<ScalarType>& di_data,
@@ -266,7 +266,7 @@ inline ParamStudy::~ParamStudy() { }
 
 
 template <typename OrdinalType,  typename ScalarTypeA,  typename ScalarTypeC,
-	  typename ScalarTypeDI, typename ScalarTypeDS, typename ScalarTypeDR> 
+	  typename ScalarTypeDI, typename ScalarTypeDS, typename ScalarTypeDR>
 bool ParamStudy::
 distribute(const Teuchos::SerialDenseVector<OrdinalType, ScalarTypeA>& all_data,
 	   Teuchos::SerialDenseVector<OrdinalType, ScalarTypeC>&   c_data,
@@ -289,7 +289,7 @@ distribute(const Teuchos::SerialDenseVector<OrdinalType, ScalarTypeA>& all_data,
   // Extract in order:
   //   cdv/ddiv/ddrv, cauv/dauiv/daurv, ceuv/deuiv/deurv, csv/dsiv/dsrv
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   const SizetArray& active_totals = svd.active_components_totals();
   size_t i,
     num_cdv   = active_totals[TOTAL_CDV],  num_ddiv = active_totals[TOTAL_DDIV],
@@ -373,7 +373,7 @@ distribute(const std::vector<ScalarType>& all_data,
   // Extract in order:
   //   cdv/ddiv/ddrv, cauv/dauiv/daurv, ceuv/deuiv/deurv, csv/dsiv/dsrv
   const SharedVariablesData& svd
-    = iteratedModel->current_variables().shared_data();
+    = iteratedModel->current_variables()->shared_data();
   const SizetArray& active_totals = svd.active_components_totals();
   size_t i,
     num_cdv   = active_totals[TOTAL_CDV],  num_ddiv = active_totals[TOTAL_DDIV],
@@ -763,9 +763,9 @@ centered_header(const String& type, size_t var_index, int step,
   // This code expanded due to MSVC issue with Dakota::String operator +/+=
   // Can be combined once using std::string everywhere
   h_string += ">>>>> Centered parameter study evaluation for ";
-  h_string += type; 
+  h_string += type;
   h_string += "[";
-  h_string += std::to_string(var_index+1); 
+  h_string += std::to_string(var_index+1);
   h_string += "]";
   if (step < 0) h_string += " - " + std::to_string(-step);
   else          h_string += " + " + std::to_string( step);

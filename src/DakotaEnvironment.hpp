@@ -51,12 +51,12 @@ public:
 
   /// default constructor: empty envelope
   Environment();
-  /// envelope constructor for ExecutableEnvironment letter 
+  /// envelope constructor for ExecutableEnvironment letter
   Environment(int argc, char* argv[]);
-  // envelope constructor for LibraryEnvironment letter 
+  // envelope constructor for LibraryEnvironment letter
   Environment(ProgramOptions prog_opts);
-  // envelope constructor for LibraryEnvironment letter 
-  Environment(MPI_Comm dakota_mpi_comm, 
+  // envelope constructor for LibraryEnvironment letter
+  Environment(MPI_Comm dakota_mpi_comm,
 	      ProgramOptions prog_opts = ProgramOptions());
   /// envelope constructor for letter type identifed by String
   Environment(const String& env_type);
@@ -81,7 +81,7 @@ public:
   //- Heading: Member functions
   //
 
-  /// Print status of check and return true if in a "check" mode, including 
+  /// Print status of check and return true if in a "check" mode, including
   /// version and help.  Return false if proceeding to a run mode.
   bool check() const;
 
@@ -128,7 +128,7 @@ protected:
   void preprocess_inputs();
 
   /// parse inputs, callbacks, and optionally check and broadcast
-  void parse(bool check_bcast_database = true, 
+  void parse(bool check_bcast_database = true,
 	     DbCallbackFunctionPtr callback = NULL, void* callback_data = NULL);
 
   /// Instantiate topLevelIterator
@@ -200,8 +200,8 @@ inline ProblemDescDB& Environment::problem_description_db()
 inline const Variables& Environment::variables_results() const
 {
   return (environmentRep) ?
-    environmentRep->topLevelIterator->variables_results() :
-    topLevelIterator->variables_results();
+    *environmentRep->topLevelIterator->variables_results() :
+    *topLevelIterator->variables_results();
 }
 
 

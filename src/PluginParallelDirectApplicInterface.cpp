@@ -75,7 +75,7 @@ wait_local_evaluations(Dakota::PRPQueue& prp_queue)
   for (Dakota::PRPQueueIter prp_iter = prp_queue.begin();
        prp_iter != prp_queue.end(); prp_iter++) {
     // set local variable/set data, but update resp directly for efficiency
-    set_local_data(prp_iter->variables(), prp_iter->active_set());
+    set_local_data(*prp_iter->variables(), prp_iter->active_set());
     Dakota::Response           resp     = prp_iter->response();// shared rep
     Dakota::RealVector         fn_vals  = resp.function_values_view();
     Dakota::RealMatrix         fn_grads = resp.function_gradients_view();
@@ -124,15 +124,15 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
   if (asv[0] & 1) {
     double local_val = 0.0;
     for (i=analysisCommRank; i<numVars; i+=analysisCommSize)
-      // orders all continuous vars followed by all discrete vars.  This is 
+      // orders all continuous vars followed by all discrete vars.  This is
       // fine in the direct case so long as everything is self-consistent.
       local_val += std::pow(c_vars[i]-POW_VAL, 4);
     if (multiProcAnalysisFlag) {
       double global_val = 0.0;
       parallelLib.reduce_sum_a(&local_val, &global_val, 1);
       // only analysisCommRank 0 has the correct sum.  This is OK (MPI_Allreduce
-      // not needed) since only analysisCommRank 0 updates response for 
-      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the 
+      // not needed) since only analysisCommRank 0 updates response for
+      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the
       // results to the iterator in ApplicationInterface::serve_evaluations().
       if (analysisCommRank == 0)
 	fn_vals[0] = global_val;
@@ -155,7 +155,7 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
     }
     if (multiProcAnalysisFlag) {
       double* sum_fns = (analysisCommRank) ? NULL : new double [numDerivVars];
-      parallelLib.reduce_sum_a(fn_grads[0], sum_fns, 
+      parallelLib.reduce_sum_a(fn_grads[0], sum_fns,
 			       numDerivVars);
       if (analysisCommRank == 0) {
 	Teuchos::setCol(
@@ -200,7 +200,7 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
     // Definitely not the most efficient way to do this, but the point is to
     // demonstrate Comm communication.
     for (i=analysisCommRank; i<numVars; i+=analysisCommSize) {
-      // orders all continuous vars followed by all discrete vars.  This is 
+      // orders all continuous vars followed by all discrete vars.  This is
       // fine in the direct case so long as everything is self-consistent.
       if (i==0) // could be changed to i % 2 == 0 to get even vars.
         local_val += c_vars[i]*c_vars[i];
@@ -211,8 +211,8 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
       double global_val = 0.0;
       parallelLib.reduce_sum_a(&local_val, &global_val, 1);
       // only analysisCommRank 0 has the correct sum.  This is OK (MPI_Allreduce
-      // not needed) since only analysisCommRank 0 updates response for 
-      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the 
+      // not needed) since only analysisCommRank 0 updates response for
+      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the
       // results to the iterator in ApplicationInterface::serve_evaluations().
       if (analysisCommRank == 0)
 	fn_vals[1] = global_val;
@@ -283,7 +283,7 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
     // Definitely not the most efficient way to do this, but the point is to
     // demonstrate Comm communication.
     for (i=analysisCommRank; i<numVars; i+=analysisCommSize) {
-      // orders all continuous vars followed by all discrete vars.  This is 
+      // orders all continuous vars followed by all discrete vars.  This is
       // fine in the direct case so long as everything is self-consistent.
       if (i==0) // could be changed to i % 2 == 0 to get even vars.
         local_val -= 0.5*c_vars[i];
@@ -294,8 +294,8 @@ text_book(const Dakota::RealVector& c_vars, const Dakota::ShortArray& asv,
       double global_val = 0.0;
       parallelLib.reduce_sum_a(&local_val, &global_val, 1);
       // only analysisCommRank 0 has the correct sum.  This is OK (MPI_Allreduce
-      // not needed) since only analysisCommRank 0 updates response for 
-      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the 
+      // not needed) since only analysisCommRank 0 updates response for
+      // evalCommRank 0 in overlay_response.  evalCommRank 0 then returns the
       // results to the iterator in ApplicationInterface::serve_evaluations().
       if (analysisCommRank == 0)
 	fn_vals[2] = global_val;

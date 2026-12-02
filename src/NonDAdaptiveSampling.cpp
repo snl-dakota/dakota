@@ -38,8 +38,8 @@ static const char rcsId[]=
 namespace Dakota
 {
 
-/** This constructor is called for a standard letter-envelope iterator 
-  instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+  instantiation.  In this case, set_db_list_nodes has been called and
   probDescDB can be queried for settings from the method specification. */
 NonDAdaptiveSampling::NonDAdaptiveSampling(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model): NonDSampling(problem_db, parallel_lib, model)
 {	
@@ -137,7 +137,7 @@ NonDAdaptiveSampling::NonDAdaptiveSampling(ProblemDescDB& problem_db, ParallelLi
   approx_type = "global_kriging";
   ActiveSet gp_set = iteratedModel->current_response().active_set(); // copy
   gp_set.request_values(1); // no surr deriv evals, but GP may be grad-enhanced
-  const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+  const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
   gpModel = std::make_shared<DataFitSurrModel>
     (gp_build, iteratedModel,
      gp_set, gp_view, approx_type, approx_order, corr_type, corr_order, data_order,
@@ -269,7 +269,7 @@ NonDAdaptiveSampling(std::shared_ptr<StudyServices> services,
   approx_type = "global_kriging";
   ActiveSet gp_set = iteratedModel->current_response().active_set(); // copy
   gp_set.request_values(1); // no surr deriv evals, but GP may be grad-enhanced
-  const ShortShortPair& gp_view = iteratedModel->current_variables().view();
+  const ShortShortPair& gp_view = iteratedModel->current_variables()->view();
   gpModel = std::make_shared<DataFitSurrModel>
     (gp_build, iteratedModel,
      gp_set, gp_view, approx_type, approx_order, corr_type, corr_order, data_order,
@@ -365,7 +365,6 @@ void NonDAdaptiveSampling::core_run()
 
   predictionErrors.resize(numRounds+1);
 
-
 #ifdef HAVE_MORSE_SMALE
   for (int ifunc = 0; ifunc < numFunctions; ifunc++)
   {
@@ -440,7 +439,7 @@ void NonDAdaptiveSampling::core_run()
         // Key by eval ID so points_to_add and responses_to_add are paired
         // correctly regardless of completion order.
         points_to_add[iteratedModel->evaluation_id()] =
-            iteratedModel->current_variables().copy();
+            iteratedModel->current_variables()->copy();
       }
       responses_to_add = iteratedModel->synchronize();
     } else {
@@ -450,7 +449,7 @@ void NonDAdaptiveSampling::core_run()
         int eval_id = iteratedModel->evaluation_id();
         responses_to_add.insert(IntResponsePair(eval_id,
               iteratedModel->current_response()));
-        points_to_add[eval_id] = iteratedModel->current_variables().copy();
+        points_to_add[eval_id] = iteratedModel->current_variables()->copy();
       }
     }
 
@@ -540,7 +539,7 @@ void NonDAdaptiveSampling::pick_new_candidates()
     ModelUtils::continuous_variables(*gpModel, temp_cvars);
     if(approx_type == "global_kriging")
     {
-      gpVar[i] = gpModel->approximation_variances(gpModel->current_variables());
+      gpVar[i] = gpModel->approximation_variances(*gpModel->current_variables());
     }
     else
     {
@@ -592,7 +591,7 @@ void NonDAdaptiveSampling::calc_score_alm( )
     for (int respFnCount = 0; respFnCount < numFunctions; respFnCount++)
     {
       ModelUtils::continuous_variables(*gpModel, gpCvars[i]);
-      Real score = gpModel->approximation_variances(gpModel->current_variables())[respFnCount];
+      Real score = gpModel->approximation_variances(*gpModel->current_variables())[respFnCount];
       if (respFnCount == 0 || score > max_score) max_score = score;
     }
     emulEvalScores(i) = max_score;
@@ -761,7 +760,7 @@ void NonDAdaptiveSampling::update_amsc(int respFnCount)
 //// for debugging purposes, oh yeah and it is used to compute yModel data which
 //// is used to compute the RMSE
 ////***END ATTENTION***
-void NonDAdaptiveSampling::output_round_data(int round, int respFnCount) 
+void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
 {
 
   Model& surrogate_model = *gpModel->surrogate_model();
@@ -793,7 +792,7 @@ void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
       delta_x_set[i] = calc_score_delta_x(respFnCount, validationSet[i]);
       delta_y_set[i] = calc_score_delta_y(respFnCount, validationSet[i]);
       topo_b_set[i] = calc_score_topo_bottleneck(respFnCount, validationSet[i]);
-      topo_p_set[i] = 
+      topo_p_set[i] =
         calc_score_topo_avg_persistence(respFnCount, validationSet[i]);
       hybrid_set[i] =(approx_type == "global_kriging") ? 
         calc_score_topo_alm_hybrid(respFnCount, validationSet[i]) : 0;
@@ -813,35 +812,35 @@ void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
 
     char temp_str[60];
 
-    cand_stream << outputDir << "/candidate_" << round << ".txt\n"; 
+    cand_stream << outputDir << "/candidate_" << round << ".txt\n";
     cand_stream.getline(temp_str,60);
     std::ofstream candidate_out(temp_str);
 
-    y_model_stream << outputDir << "/y_model_" << round << ".txt\n"; 
+    y_model_stream << outputDir << "/y_model_" << round << ".txt\n";
     y_model_stream.getline(temp_str,60);
     std::ofstream y_model_out(temp_str);
 
-    alm_stream << outputDir << "/alm_" << round << ".txt\n"; 
+    alm_stream << outputDir << "/alm_" << round << ".txt\n";
     alm_stream.getline(temp_str,60);
     std::ofstream alm_out(temp_str);
 
-    delta_y_stream << outputDir << "/delta_y_" << round << ".txt\n"; 
+    delta_y_stream << outputDir << "/delta_y_" << round << ".txt\n";
     delta_y_stream.getline(temp_str,60);
     std::ofstream delta_y_out(temp_str);
 
-    topop_stream << outputDir << "/topop_" << round << ".txt\n"; 
+    topop_stream << outputDir << "/topop_" << round << ".txt\n";
     topop_stream.getline(temp_str,60);
     std::ofstream topo_b_out(temp_str);
 
-    topob_stream << outputDir << "/topob_" << round << ".txt\n"; 
+    topob_stream << outputDir << "/topob_" << round << ".txt\n";
     topob_stream.getline(temp_str,60);
     std::ofstream topo_p_out(temp_str);
 
-    hybrid_stream << outputDir << "/hybrid_" << round << ".txt\n"; 
+    hybrid_stream << outputDir << "/hybrid_" << round << ".txt\n";
     hybrid_stream.getline(temp_str,60);
     std::ofstream hybrid_out(temp_str);
 
-    delta_x_stream << outputDir << "/delta_x_" << round << ".txt\n"; 
+    delta_x_stream << outputDir << "/delta_x_" << round << ".txt\n";
     delta_x_stream.getline(temp_str,60);
     std::ofstream delta_x_out(temp_str);
 
@@ -865,7 +864,7 @@ void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
 
       for(int j = 0; j < new_Xs[i].length(); j++)
         candidate_out << new_Xs[i][j] << " ";
-      candidate_out 
+      candidate_out
         << iteratedModel->current_response().function_value(respFnCount)
         << std::endl;
     }
@@ -875,8 +874,8 @@ void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
     y_model_out << std::setprecision(15);
     for(int i = 0; i < yModel.length(); i++)
     {
-      y_model_out << yModel[i] << " "; 
-      y_model_out << alm_set[i] << "\n"; 
+      y_model_out << yModel[i] << " ";
+      y_model_out << alm_set[i] << "\n";
     }
     alm_out << alm_set;
     delta_x_out << delta_x_set;
@@ -895,7 +894,7 @@ void NonDAdaptiveSampling::output_round_data(int round, int respFnCount)
   predictionErrors(round) = compute_rmspe();
 }
 
-RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount) 
+RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
 {
 
   int i,j,temp_length;
@@ -994,7 +993,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
       }
       selected_data.push_back(gpCvars[max_index]);
       selected_indices.insert(max_index);
-    }    
+    }
   }
   else if(batchStrategy == "cl") {
     ////***ATTENTION***
@@ -1009,7 +1008,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
     Real mean_value = 0;
     for (i = 0; i < sdr_array.size(); i++) {
       mean_value += sdr_array[i].response_function();
-    } 
+    }
     mean_value /= (Real)sdr_array.size();
 
     for(i = 0; i < batchSize; i++) {
@@ -1046,7 +1045,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
       Response current_response = gpModel->current_response();
       current_response.function_value_view(respFnCount) = mean_value;
       IntResponsePair response_to_add(gpModel->evaluation_id(),current_response);
-      Variables point_to_add(gpModel->current_variables());
+      auto point_to_add = gpModel->current_variables();
       gpModel->append_approximation(point_to_add,response_to_add, true);
 #ifdef HAVE_MORSE_SMALE
       for (int ifunc = 0; ifunc < numFunctions; ifunc++)
@@ -1073,7 +1072,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
     //// the dimensionality of the domain under test
     ////***END ATTENTION***
     // BMA: See note above
-    int dim = 
+    int dim =
       gpModel->approximation_data(respFnCount).continuous_variables(0).length();
 
     double *raw_points = new double[temp_length*(dim+1)];
@@ -1082,7 +1081,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
         raw_points[i*(dim+1)+j] = gpCvars[i][j];
       }
       raw_points[i*(dim+1)+dim] = emulEvalScores[i];
-    } 
+    }
 
     ////***ATTENTION***
     //// I have hard-coded the number of k-Nearest neighbors to be 25 in any 
@@ -1090,7 +1089,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
     //// to compute. Thus, the following heuristic only applies in 2D.
     ////***END ATTENTION***
     //Use this arbitrary heuristic for selecting k: if I have enough points,
-    // assume a regular grid-like structure giving (3^d)-1 neighbors, but only 
+    // assume a regular grid-like structure giving (3^d)-1 neighbors, but only
     // if this is number is less than 40% of the total number of points.
     MS_Complex *score_complex = new MS_Complex(raw_points, dim+1, temp_length, 
         dim > 2 ? 25 : (int)(std::min(pow(3,dim)-1,0.4*temp_length)));
@@ -1099,7 +1098,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
     //Indices here will match indices in complex
 
     //Put the data into a map, where the key is the score and the value is the
-    // index.  In terms of coding effort this is probably the laziest way to 
+    // index.  In terms of coding effort this is probably the laziest way to
     // sort the maximums. The largest score is at the end of the list, so we
     // can run through the list backwards popping points as we go.
     std::map<double,int> max_values;
@@ -1220,7 +1219,7 @@ RealVectorArray NonDAdaptiveSampling::drawNewX(int this_k, int respFnCount)
 
 
 
-void NonDAdaptiveSampling::calc_score_topo_avg_persistence(int respFnCount) 
+void NonDAdaptiveSampling::calc_score_topo_avg_persistence(int respFnCount)
 {
 
 #ifdef HAVE_MORSE_SMALE
@@ -1230,12 +1229,12 @@ void NonDAdaptiveSampling::calc_score_topo_avg_persistence(int respFnCount)
   if(numEmulEval > 0)
     temp_x = new double[gpCvars[0].length()+1];
 
-  for (int i = 0; i<numEmulEval; i++) {   
+  for (int i = 0; i<numEmulEval; i++) {
     for(int d = 0; d < gpCvars[i].length(); d++)
       temp_x[d] = gpCvars[i][d];
     temp_x[gpCvars[i].length()] = gpMeans[i][respFnCount];
     emulEvalScores(i) = ScoreTOPOP((*AMSC), temp_x);
-  }    
+  }
   delete [] temp_x;
 #else
   Cout << "ANN library not enabled, therefore cannot compute approximate "
@@ -1245,8 +1244,8 @@ void NonDAdaptiveSampling::calc_score_topo_avg_persistence(int respFnCount)
 #endif
 }
 
-void NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount) 
-{ 
+void NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount)
+{
 #ifdef HAVE_MORSE_SMALE
   emulEvalScores.resize(numEmulEval);
   double *temp_x = NULL;
@@ -1262,13 +1261,13 @@ void NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount)
 
     ModelUtils::continuous_variables(*gpModel, gpCvars[i]);
     temp_x[gpCvars[i].length()] = gpMeans[i][respFnCount] 
-      + sqrt(gpModel->approximation_variances(gpModel->current_variables())[respFnCount]);
+      + sqrt(gpModel->approximation_variances(*gpModel->current_variables())[respFnCount]);
     Real score_val_plus_std = ScoreTOPOP((*AMSC), temp_x);
-    temp_x[gpCvars[i].length()] = gpMeans[i][respFnCount] 
-      - sqrt(gpModel->approximation_variances(gpModel->current_variables())[respFnCount]);
+    temp_x[gpCvars[i].length()] = gpMeans[i][respFnCount]
+      - sqrt(gpModel->approximation_variances(*gpModel->current_variables())[respFnCount]);
     Real score_val_minus_std = ScoreTOPOP((*AMSC), temp_x);
     emulEvalScores(i) = (score_val + score_val_plus_std + score_val_minus_std) / 3.;
-  }    
+  }
   delete [] temp_x;
 #else
   Cout << "ANN library not enabled, therefore cannot compute approximate "
@@ -1278,7 +1277,7 @@ void NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount)
 #endif
 }
 
-void NonDAdaptiveSampling::calc_score_topo_highest_persistence(int respFnCount) 
+void NonDAdaptiveSampling::calc_score_topo_highest_persistence(int respFnCount)
 {
 
 #ifdef HAVE_MORSE_SMALE
@@ -1309,7 +1308,7 @@ void NonDAdaptiveSampling::calc_score_topo_highest_persistence(int respFnCount)
     for(int j = 0; j < dim; j++)
       train_x[i*dim+j] = c_vars[j];
     train_y[i] = sdr_array[i].response_function();
-  } 
+  }
 
   double *cand_x = new double[n_cand*dim];
   double *cand_y = new double[n_cand];
@@ -1333,7 +1332,7 @@ void NonDAdaptiveSampling::calc_score_topo_highest_persistence(int respFnCount)
   for (int i = 0; i < ordered_indices.size(); i++) {
     int index = ordered_indices[i];
     emulEvalScores(index) = current_score--;
-  }    
+  }
   delete [] train_x;
   delete [] train_y;
   delete [] cand_x;
@@ -1350,7 +1349,7 @@ Real NonDAdaptiveSampling::calc_score_alm(int respFnCount,
     RealVector &test_point) { 
   ModelUtils::continuous_variables(*gpModel, test_point);
   return gpModel->approximation_variances(
-      gpModel->current_variables())[respFnCount];
+      *gpModel->current_variables())[respFnCount];
 }
 
 Real NonDAdaptiveSampling::calc_score_delta_y(int respFnCount,
@@ -1380,7 +1379,7 @@ Real NonDAdaptiveSampling::calc_score_delta_y(int respFnCount,
   Model& surrogate_model = *gpModel->surrogate_model();
   ModelUtils::continuous_variables(surrogate_model, test_point);
   surrogate_model.evaluate();
-  Real guessed_value = 
+  Real guessed_value =
     surrogate_model.current_response().function_value(respFnCount);
 
   return fabs(guessed_value - true_value);
@@ -1420,7 +1419,7 @@ Real NonDAdaptiveSampling::calc_score_topo_bottleneck(int respFnCount,
   Model& surrogate_model = *gpModel->surrogate_model();
   ModelUtils::continuous_variables(surrogate_model, test_point);
   surrogate_model.evaluate();
-  temp_x[test_point.length()] = 
+  temp_x[test_point.length()] =
     surrogate_model.current_response().function_value(respFnCount);
   Real ret_value = ScoreTOPOB((*AMSC), temp_x);
   delete [] temp_x;
@@ -1452,7 +1451,7 @@ Real NonDAdaptiveSampling::calc_score_topo_avg_persistence(int respFnCount,
   Model& surrogate_model = *gpModel->surrogate_model();
   ModelUtils::continuous_variables(surrogate_model, test_point);
   surrogate_model.evaluate();
-  temp_x[test_point.length()] = 
+  temp_x[test_point.length()] =
     surrogate_model.current_response().function_value(respFnCount);
   Real ret_value = ScoreTOPOP((*AMSC), temp_x);
   delete [] temp_x;
@@ -1480,16 +1479,16 @@ Real NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount,
   Model& surrogate_model = *gpModel->surrogate_model();
   ModelUtils::continuous_variables(surrogate_model, test_point);
   surrogate_model.evaluate();
-  temp_x[test_point.length()] 
+  temp_x[test_point.length()]
     = surrogate_model.current_response().function_value(respFnCount);
   Real ret_value = ScoreTOPOP((*AMSC), temp_x);
-  temp_x[test_point.length()] 
-    = surrogate_model.current_response().function_value(respFnCount) 
-    + gpModel->approximation_variances(gpModel->current_variables())[respFnCount];
+  temp_x[test_point.length()]
+    = surrogate_model.current_response().function_value(respFnCount)
+    + gpModel->approximation_variances(*gpModel->current_variables())[respFnCount];
   ret_value += ScoreTOPOP((*AMSC), temp_x);
-  temp_x[test_point.length()] 
-    = surrogate_model.current_response().function_value(respFnCount) 
-    - gpModel->approximation_variances(gpModel->current_variables())[respFnCount];
+  temp_x[test_point.length()]
+    = surrogate_model.current_response().function_value(respFnCount)
+    - gpModel->approximation_variances(*gpModel->current_variables())[respFnCount];
   ret_value += ScoreTOPOP((*AMSC), temp_x);
   delete [] temp_x;
   return ret_value/3.;
@@ -1511,7 +1510,7 @@ Real NonDAdaptiveSampling::calc_score_topo_alm_hybrid(int respFnCount,
 //// validation sets have been evaluated. Validation sets are evaluated inside
 //// the function: output_round_data (so it cannot be deleted yet)
 ////***END ATTENTION***
-Real NonDAdaptiveSampling::compute_rmspe() 
+Real NonDAdaptiveSampling::compute_rmspe()
 {
   Real rms_prediction_error = 0;
   for(int i = 0; i < yTrue.length(); i++) {
@@ -1662,7 +1661,7 @@ void NonDAdaptiveSampling::parse_options(const StringArray& db_opts)
 #pragma endregion
 }
 
-void NonDAdaptiveSampling::compare_complices(int dim, std::ostream& output) 
+void NonDAdaptiveSampling::compare_complices(int dim, std::ostream& output)
 {
 
   ////***ATTENTION***
@@ -1815,7 +1814,7 @@ void NonDAdaptiveSampling::compare_complices(int dim, std::ostream& output)
   output << "\t" << compute_rmspe() << std::endl;
 }
 
-void NonDAdaptiveSampling::output_for_optimization(int dim) 
+void NonDAdaptiveSampling::output_for_optimization(int dim)
 {
 #ifdef HAVE_MORSE_SMALE
   std::ofstream output("opt_topo.in");
@@ -1919,7 +1918,7 @@ void NonDAdaptiveSampling::output_for_optimization(int dim)
 
 
 std::shared_ptr<Iterator> NonDAdaptiveSampling::
-construct_fsu_sampler(std::shared_ptr<Model> u_model, 
+construct_fsu_sampler(std::shared_ptr<Model> u_model,
     int num_samples, int seed, unsigned short sample_type) {
   // sanity checks
   if (num_samples <= 0) {

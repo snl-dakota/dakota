@@ -100,13 +100,13 @@ public:
    * \param variables_store Materialized variables block.
    * \return Variables associated with this study.
    */
-  Variables variables(const IRStore& variables_store) const;
+  std::shared_ptr<Variables> variables(const IRStore& variables_store) const;
   /** \brief Validate and construct variables from a JSON block fragment.
    * \param variables_json Children of a variables block, without a top-level wrapper.
    * \return Variables associated with this study.
    * \throws std::exception if validation or materialization fails.
    */
-  Variables variables(const nlohmann::json& variables_json) const;
+  std::shared_ptr<Variables> variables(const nlohmann::json& variables_json) const;
   /** \brief Construct responses from materialized input representation.
    * \param responses_store Materialized responses block.
    * \param variables Variables whose active view determines response derivatives.
@@ -334,12 +334,12 @@ public:
 
   /// Construct a simulation model from materialized configuration and injected components.
   std::shared_ptr<SimulationModel>
-  single(const IRStore& model_store, const Variables& variables,
+  single(const IRStore& model_store, std::shared_ptr<Variables> variables,
          std::shared_ptr<Interface> interface,
          const Response& response) const;
   /// Validate a model-single fragment and construct a simulation model.
   std::shared_ptr<SimulationModel>
-  single(const nlohmann::json& model_json, const Variables& variables,
+  single(const nlohmann::json& model_json, std::shared_ptr<Variables> variables,
          std::shared_ptr<Interface> interface,
          const Response& response) const;
 
@@ -347,25 +347,25 @@ public:
   std::shared_ptr<NestedModel>
   nested(const IRStore& model_store, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response) const;
+         std::shared_ptr<Variables> variables, const Response& response) const;
   /// Construct a nested model whose optional interface returns a distinct
   /// response set (optional_interface_responses_pointer).
   std::shared_ptr<NestedModel>
   nested(const IRStore& model_store, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response,
+         std::shared_ptr<Variables> variables, const Response& response,
          const Response& optional_interface_responses) const;
   /// Validate a model-nested fragment and construct a nested model.
   std::shared_ptr<NestedModel>
   nested(const nlohmann::json& model_json, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response) const;
+         std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate a model-nested fragment and construct a nested model whose
   /// optional interface returns a distinct response set.
   std::shared_ptr<NestedModel>
   nested(const nlohmann::json& model_json, std::shared_ptr<Iterator> sub_iterator,
          std::shared_ptr<Interface> optional_interface,
-         const Variables& variables, const Response& response,
+         std::shared_ptr<Variables> variables, const Response& response,
          const Response& optional_interface_responses) const;
 
   /// Construct an ensemble from a truth model and approximation models.
@@ -373,24 +373,24 @@ public:
   ensemble_surrogate(const IRStore& model_store,
                      std::shared_ptr<Model> truth_model,
                      std::vector<std::shared_ptr<Model>> approximation_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate an ensemble_surrogate fragment and construct the ensemble.
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const nlohmann::json& model_json,
                      std::shared_ptr<Model> truth_model,
                      std::vector<std::shared_ptr<Model>> approximation_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
 
   /// Construct a global surrogate with optional truth-model and DACE dependencies.
   std::shared_ptr<DataFitSurrModel>
-  global_surrogate(const IRStore& model_store, const Variables& variables,
+  global_surrogate(const IRStore& model_store, std::shared_ptr<Variables> variables,
                    const Response& response,
                    std::shared_ptr<Model> truth_model = nullptr,
                    std::shared_ptr<Iterator> dace_iterator = nullptr) const;
   /// Validate a global_surrogate fragment and construct the surrogate.
   std::shared_ptr<DataFitSurrModel>
   global_surrogate(const nlohmann::json& model_json,
-                   const Variables& variables, const Response& response,
+                   std::shared_ptr<Variables> variables, const Response& response,
                    std::shared_ptr<Model> truth_model = nullptr,
                    std::shared_ptr<Iterator> dace_iterator = nullptr) const;
 
@@ -398,70 +398,70 @@ public:
   std::shared_ptr<DataFitSurrModel>
   local_surrogate(const IRStore& model_store,
                   std::shared_ptr<Model> truth_model,
-                  const Variables& variables, const Response& response) const;
+                  std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate a local_surrogate fragment and construct the surrogate.
   std::shared_ptr<DataFitSurrModel>
   local_surrogate(const nlohmann::json& model_json,
                   std::shared_ptr<Model> truth_model,
-                  const Variables& variables, const Response& response) const;
+                  std::shared_ptr<Variables> variables, const Response& response) const;
 
   /// Construct a multipoint surrogate around a non-null truth model.
   std::shared_ptr<DataFitSurrModel>
   multipoint_surrogate(const IRStore& model_store,
                        std::shared_ptr<Model> truth_model,
-                       const Variables& variables,
+                       std::shared_ptr<Variables> variables,
                        const Response& response) const;
   /// Validate a multipoint_surrogate fragment and construct the surrogate.
   std::shared_ptr<DataFitSurrModel>
   multipoint_surrogate(const nlohmann::json& model_json,
                        std::shared_ptr<Model> truth_model,
-                       const Variables& variables,
+                       std::shared_ptr<Variables> variables,
                        const Response& response) const;
 
   /// Construct an active subspace model over a non-null truth model.
   std::shared_ptr<ActiveSubspaceModel>
   active_subspace(const IRStore& model_store, std::shared_ptr<Model> truth_model,
-                  const Variables& variables, const Response& response) const;
+                  std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate an active_subspace fragment and construct the model.
   std::shared_ptr<ActiveSubspaceModel>
   active_subspace(const nlohmann::json& model_json,
                   std::shared_ptr<Model> truth_model,
-                  const Variables& variables, const Response& response) const;
+                  std::shared_ptr<Variables> variables, const Response& response) const;
 
   /// Construct an adapted basis model over a non-null truth model.
   std::shared_ptr<AdaptedBasisModel>
   adapted_basis(const IRStore& model_store, std::shared_ptr<Model> truth_model,
-                const Variables& variables, const Response& response) const;
+                std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate an adapted_basis fragment and construct the model.
   std::shared_ptr<AdaptedBasisModel>
   adapted_basis(const nlohmann::json& model_json,
                 std::shared_ptr<Model> truth_model,
-                const Variables& variables, const Response& response) const;
+                std::shared_ptr<Variables> variables, const Response& response) const;
 
   /// Construct a random field model over a non-null propagation model, with
   /// an optional DACE iterator that generates field realizations.
   std::shared_ptr<RandomFieldModel>
   random_field(const IRStore& model_store,
                std::shared_ptr<Model> propagation_model,
-               const Variables& variables, const Response& response,
+               std::shared_ptr<Variables> variables, const Response& response,
                std::shared_ptr<Iterator> dace_iterator = nullptr) const;
   /// Validate a random_field fragment and construct the model.
   std::shared_ptr<RandomFieldModel>
   random_field(const nlohmann::json& model_json,
                std::shared_ptr<Model> propagation_model,
-               const Variables& variables, const Response& response,
+               std::shared_ptr<Variables> variables, const Response& response,
                std::shared_ptr<Iterator> dace_iterator = nullptr) const;
 
   /// Construct an ensemble from models ordered low-to-high; the last is truth.
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const IRStore& model_store,
                      std::vector<std::shared_ptr<Model>> ordered_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
   /// Validate an ensemble_surrogate fragment and construct an ordered ensemble.
   std::shared_ptr<EnsembleSurrModel>
   ensemble_surrogate(const nlohmann::json& model_json,
                      std::vector<std::shared_ptr<Model>> ordered_models,
-                     const Variables& variables, const Response& response) const;
+                     std::shared_ptr<Variables> variables, const Response& response) const;
 
 private:
   const Study& study;

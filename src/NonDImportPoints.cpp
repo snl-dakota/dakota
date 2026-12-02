@@ -14,8 +14,8 @@
 
 namespace Dakota {
 
-/** This constructor is called for a standard letter-envelope iterator 
-    instantiation.  In this case, set_db_list_nodes has been called and 
+/** This constructor is called for a standard letter-envelope iterator
+    instantiation.  In this case, set_db_list_nodes has been called and
     probDescDB can be queried for settings from the method specification. */
 NonDImportPoints::NonDImportPoints(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   NonDSampling(problem_db, parallel_lib, model), numResponseFunctions(0),
@@ -84,29 +84,29 @@ import_points()
   // Temporary objects to use to read correct size vars/resp; use copies
   // so that read_data_tabular() does not alter state of vars/resp objects
   // in Models (especially important for non-active variables).
-  Variables vars = iteratedModel->current_variables().copy(); 
+  auto vars = iteratedModel->current_variables()->copy();
   Response resp = iteratedModel->current_response().copy();
   PRPList prp_list;
-  
+
   const std::string context_msg = "import_points";
   bool verbose = (outputLevel > NORMAL_OUTPUT);
-  TabularIO::read_data_tabular(importPointsFile, context_msg, 
-           vars, resp, prp_list, importPointsFormat, verbose, 
+  TabularIO::read_data_tabular(importPointsFile, context_msg,
+           vars, resp, prp_list, importPointsFormat, verbose,
            importUseVariableLabels, importActiveVariablesOnly);
 
   numSamples = prp_list.size();
-  int num_vars = numContinuousVars   + numDiscreteIntVars 
+  int num_vars = numContinuousVars   + numDiscreteIntVars
                + numDiscreteRealVars + numDiscreteStringVars;
   allSamples.shapeUninitialized(num_vars, numSamples);
 
   size_t i; PRPLIter prp_it;
-  Variables iter_vars; Response iter_resp;
+  Response iter_resp;
   for ( i=0, prp_it=prp_list.begin(); i<numSamples; ++i, ++prp_it ) {
 
    ParamResponsePair& pr = *prp_it;
-   iter_vars = pr.variables(); iter_resp = pr.response();
+   auto iter_vars = pr.variables(); iter_resp = pr.response();
 
-   variables_to_sample(iter_vars, allSamples[i]);
+   variables_to_sample(*iter_vars, allSamples[i]);
    // Key responses by file-order index (not the file-supplied eval_id):
    // downstream consumers (e.g. SensAnalysisGlobal) pair allSamples column
    // j with the j-th map entry in sorted-key order, so keying by eval_id
@@ -150,14 +150,14 @@ void NonDImportPoints::print_results(std::ostream& s, short results_state)
 
     if (vbdFlag){
       nonDSampCorr.print_sobol_indices(s,
-                                       iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                       iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                        ModelUtils::response_labels(*iteratedModel),
                                        vbdDropTol); // set in DakotaAnalyzer constructor
     }
     compute_statistics(allSamples, allResponses);
     int actual_samples = allSamples.numCols();
     print_header_and_statistics(s, actual_samples);
-} 
+}
 
 void NonDImportPoints::archive_results(int num_samples) {
 
@@ -181,20 +181,20 @@ void NonDImportPoints::archive_results(int num_samples) {
       }
     }
 
-  nonDSampCorr.archive_correlations(run_identifier(), resultsDB, iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+  nonDSampCorr.archive_correlations(run_identifier(), resultsDB, iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                       ModelUtils::response_labels(*iteratedModel),increment_id);
 
   // Archive Standardized Regression Coefficients
   if (stdRegressionCoeffs) {
     nonDSampCorr.archive_std_regress_coeffs(run_identifier(), resultsDB,
-                                            iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                            iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                             ModelUtils::response_labels(*iteratedModel), increment_id);
   }
 
   if(vbdFlag) {
       nonDSampCorr.archive_sobol_indices(run_identifier(),
                                          resultsDB,
-                                         iteratedModel->current_variables().ordered_labels(ACTIVE_VARS),
+                                         iteratedModel->current_variables()->ordered_labels(ACTIVE_VARS),
                                          ModelUtils::response_labels(*iteratedModel),
                                          vbdDropTol); // set in DakotaAnalyzer constructor
     }

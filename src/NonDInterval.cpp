@@ -52,7 +52,7 @@ void NonDInterval::initialize(bool reliability_levels_nonempty)
 {
   bool err_flag = false;
 
-  const SharedVariablesData& svd = iteratedModel->current_variables().shared_data();
+  const SharedVariablesData& svd = iteratedModel->current_variables()->shared_data();
   const SizetArray&    ac_totals = svd.active_components_totals();
   numContIntervalVars   = ac_totals[TOTAL_CEUV];
   numDiscIntervalVars   = svd.vc_lookup(DISCRETE_INTERVAL_UNCERTAIN);
@@ -218,14 +218,14 @@ void NonDInterval::calculate_cells_and_bpas()
       scale_factor[var_cntr] = scale_factor[var_cntr-1] * prev_bpa_len;
     numCells *= prev_bpa_len = dsi_vals_probs[i].size();
   }
-  
+
   // discrete real sets
   for (i=0; i<num_dusr; ++i, ++var_cntr){
     if (var_cntr)
       scale_factor[var_cntr] = scale_factor[var_cntr-1] * prev_bpa_len;
     numCells *= prev_bpa_len = dsr_vals_probs[i].size();
   }
- 
+
   if (outputLevel > NORMAL_OUTPUT)
     Cout << "scale factor:\n" << scale_factor
 	 << "prev_bpa_len = " << prev_bpa_len
@@ -244,7 +244,7 @@ void NonDInterval::calculate_cells_and_bpas()
     cellIntSetBounds.resize(numCells);
   if (num_dusr)
     cellRealSetBounds.resize(numCells);
-  
+
   cellBPA.sizeUninitialized(numCells); cellBPA = 1.;
   for (i=0; i<numCells; ++i) {
     if (num_ciu) {
@@ -279,7 +279,7 @@ void NonDInterval::calculate_cells_and_bpas()
 	  cellContUpperBounds[cell_cntr+k][j] = u_bnd;
 	  cellBPA[cell_cntr+k] *= p;
 	}
-	cell_cntr += intervals_in_var_j * scale_factor[var_cntr]; 
+	cell_cntr += intervals_in_var_j * scale_factor[var_cntr];
       }
     }
   }
@@ -298,7 +298,7 @@ void NonDInterval::calculate_cells_and_bpas()
 	  cellIntRangeUpperBounds[cell_cntr+k][j] = u_bnd;
 	  cellBPA[cell_cntr+k] *= p;
 	}
-	cell_cntr += intervals_in_var_j * scale_factor[var_cntr]; 
+	cell_cntr += intervals_in_var_j * scale_factor[var_cntr];
       }
     }
   }
@@ -314,7 +314,7 @@ void NonDInterval::calculate_cells_and_bpas()
 	  cellIntSetBounds[cell_cntr+k][j] = val;
 	  cellBPA[cell_cntr+k] *= p;
 	}
-	cell_cntr += intervals_in_var_j * scale_factor[var_cntr]; 
+	cell_cntr += intervals_in_var_j * scale_factor[var_cntr];
       }
     }
   }
@@ -330,7 +330,7 @@ void NonDInterval::calculate_cells_and_bpas()
 	  cellRealSetBounds[cell_cntr+k][j] = val;
 	  cellBPA[cell_cntr+k] *= p;
 	}
-	cell_cntr += intervals_in_var_j * scale_factor[var_cntr]; 
+	cell_cntr += intervals_in_var_j * scale_factor[var_cntr];
       }
     }
   }
@@ -409,7 +409,7 @@ void NonDInterval::calculate_cbf_cpf(bool complementary)
   // if CCBF/CCPF desired
   if (complementary) {
     bel_total = bpa_sum; plaus_total = bpa_sum;
-    for (it_max  = cell_max.begin(), it_min  = cell_min.begin(), i=0; 
+    for (it_max  = cell_max.begin(), it_min  = cell_min.begin(), i=0;
 	 it_max != cell_max.end() && it_min != cell_min.end() && i<numCells;
 	 ++it_max, ++it_min, ++i) {
       bel_fn[i]    = bel_total;
@@ -430,7 +430,7 @@ void NonDInterval::calculate_cbf_cpf(bool complementary)
   // if CBF/CPF desired
   else {
     bel_total = plaus_total = 0.;
-    for (it_max  = cell_max.begin(), it_min  = cell_min.begin(), i=0; 
+    for (it_max  = cell_max.begin(), it_min  = cell_min.begin(), i=0;
 	 it_max != cell_max.end() && it_min != cell_min.end() && i<numCells;
 	 ++it_max, ++it_min, ++i) {
       bel_total   += cellBPA[it_max->second];
@@ -455,13 +455,13 @@ void NonDInterval::calculate_cbf_cpf(bool complementary)
   ccPlausVal[respFnCntr] = plaus_val;
 }
 
- 
+
 void NonDInterval::compute_evidence_statistics()
 {
   // > CDF/CCDF mappings of probability/reliability levels to response levels
 
   int i, j, bel_index, plaus_index, cntr = 0;
-#ifdef DEBUG 
+#ifdef DEBUG
   for (i=0; i<numFunctions; ++i) {
     Cout << "Function number " << i << '\n';
   for (j=0; j<numCells; ++j)
@@ -486,7 +486,7 @@ void NonDInterval::compute_evidence_statistics()
       if (cdfFlag) {
         while (z > ccPlausVal[i][bel_index] && bel_index < numCells-1)
 	  bel_index++;
-        prob = (z > ccPlausVal[i][numCells-1]) ? 1. : 
+        prob = (z > ccPlausVal[i][numCells-1]) ? 1. :
 	  1.-ccPlausFn[i][bel_index];
       }
       else {
@@ -517,7 +517,7 @@ void NonDInterval::compute_evidence_statistics()
         prob = (z > ccBelVal[i][numCells-1]) ?
 	  1. : 1.-ccBelFn[i][plaus_index];
       }
-      else { 
+      else {
         while (z > ccPlausVal[i][plaus_index] && plaus_index < numCells-1)
 	  plaus_index++;
 	prob = (z > ccPlausVal[i][numCells-1]) ?
@@ -554,13 +554,13 @@ void NonDInterval::compute_evidence_statistics()
       if (cdfFlag) {
         while (cc_prob < ccPlausFn[i][bel_index] && bel_index < numCells-1)
 	  bel_index++;
-        const Real& z = computedRespLevels[i][j] = ccPlausVal[i][bel_index]; 
+        const Real& z = computedRespLevels[i][j] = ccPlausVal[i][bel_index];
 	finalStatistics.function_value(z, cntr++);
-      } 
+      }
       else {
         while (cc_prob < ccBelFn[i][bel_index] && bel_index < numCells-1)
 	  bel_index++;
-        const Real& z = computedRespLevels[i][j] = ccBelVal[i][bel_index]; 
+        const Real& z = computedRespLevels[i][j] = ccBelVal[i][bel_index];
 	finalStatistics.function_value(z, cntr++);
       }
       // plausibility -> z (based on CCPF)
@@ -624,8 +624,8 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
 	<< '\n';
       for (j=0; j<numCells; ++j)
 	s << "  " << std::setw(17) << cellBPA[j]
-	  << "  " << std::setw(17) << cellFnLowerBounds[i][j]  
-	  << "  " << std::setw(17) << cellFnUpperBounds[i][j] 
+	  << "  " << std::setw(17) << cellFnLowerBounds[i][j]
+	  << "  " << std::setw(17) << cellFnUpperBounds[i][j]
 	  << "  " << std::setw(6) << j+1 << '\n';
 //#endif
 
@@ -633,12 +633,12 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
       s << "\n     Response Level             Belief\n"
 	<< "     --------------             ------\n";
       for (j=0; j<numCells; ++j)
-	s << "  " << std::setw(17) << ccBelVal[i][j] << "  " 
+	s << "  " << std::setw(17) << ccBelVal[i][j] << "  "
 	  << std::setw(17) << ccBelFn[i][j] << '\n';
       s << "\n     Response Level       Plausibility\n"
 	<< "     --------------       ------------\n";
       for (j=0; j<numCells; ++j)
-	s << "  " << std::setw(17) << ccPlausVal[i][j] << "  " 
+	s << "  " << std::setw(17) << ccPlausVal[i][j] << "  "
 	  << std::setw(17) << ccPlausFn[i][j] << '\n';
       s << '\n';
 
@@ -648,7 +648,7 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
 	    << "     --------------  -----------------   ----------------\n";
 	  for (j=0; j<rl_len; ++j)
 	    s << "  " << std::setw(17) << requestedRespLevels[i][j] << "  "
-	      << std::setw(17) << computedProbLevels[i][j] << "  " 
+	      << std::setw(17) << computedProbLevels[i][j] << "  "
 	      << std::setw(17) << computedProbLevels[i][j+rl_len] << '\n';
 	}
 	else {
@@ -656,7 +656,7 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
 	    << "     -------------- ------------------  -----------------\n";
 	  for (j=0; j<rl_len; ++j)
 	    s << "  " << std::setw(17) << requestedRespLevels[i][j] << "  "
-	      << std::setw(17) << computedGenRelLevels[i][j] << "  " 
+	      << std::setw(17) << computedGenRelLevels[i][j] << "  "
 	      << std::setw(17) << computedGenRelLevels[i][j+rl_len] << '\n';
 	}
       }
@@ -665,7 +665,7 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
 	  << "  -----------------  -----------------   ----------------\n";
 	for (j=0; j<pl_len; ++j)
 	  s << "  " << std::setw(17) << requestedProbLevels[i][j] << "  "
-	    << std::setw(17) << computedRespLevels[i][j] << "  " 
+	    << std::setw(17) << computedRespLevels[i][j] << "  "
 	    << std::setw(17) << computedRespLevels[i][j+pl_gl_len] << '\n';
       }
       if (gl_len) {
@@ -673,7 +673,7 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
 	  << "  -----------------  -----------------   ----------------\n";
 	for (j=0; j<gl_len; ++j)
 	  s << "  " << std::setw(17) << requestedGenRelLevels[i][j] << "  "
-	    << std::setw(17) << computedRespLevels[i][j+pl_len] << "  " 
+	    << std::setw(17) << computedRespLevels[i][j+pl_len] << "  "
 	    << std::setw(17) << computedRespLevels[i][j+pl_len+pl_gl_len]
 	    << '\n';
       }
@@ -685,7 +685,7 @@ void NonDInterval::print_results(std::ostream& s, short results_state)
     << std::endl;
 #ifdef DEBUG
   s << "Final statistics:\n" << finalStatistics;
-#endif //DEBUG	
+#endif //DEBUG
 }
 
 } // namespace Dakota

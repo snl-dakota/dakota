@@ -22,7 +22,7 @@ namespace Dakota {
 
 //----------------------------------------------------------------
 
-void 
+void
 read_sized_data(std::istream& s,
                 RealVectorArray& va,
                 size_t num_rows,
@@ -42,7 +42,7 @@ read_sized_data(std::istream& s,
 
 //----------------------------------------------------------------
 
-void 
+void
 read_fixed_rowsize_data(std::istream& s,
                         RealVectorArray& va,
                         int num_cols,
@@ -78,7 +78,7 @@ read_fixed_rowsize_data(std::istream& s,
 
 //----------------------------------------------------------------
 
-void 
+void
 read_unsized_data(std::istream& s,
                   RealVectorArray& va,
                   bool row_major)
@@ -95,7 +95,7 @@ read_unsized_data(std::istream& s,
   for(const std::string& t : tokens)
     num_tokens++;
 
-  // Rewind input stream 
+  // Rewind input stream
   s.seekg(0);
   read_fixed_rowsize_data(s, va, num_tokens, row_major);
 }
@@ -103,9 +103,9 @@ read_unsized_data(std::istream& s,
 //----------------------------------------------------------------
 
 // This version uses multiple configuration files
-void 
+void
 read_config_vars_multifile(const std::string& basename, int num_expts, int ncv,
-			   std::vector<Variables>& config_vars){
+			   std::vector<std::shared_ptr<Variables>>& config_vars){
   assert(num_expts == config_vars.size());
   for( int i = 0; i < num_expts; ++i ) {
     std::string filename = basename + "." + std::to_string(i+1) + ".config";
@@ -118,7 +118,7 @@ read_config_vars_multifile(const std::string& basename, int num_expts, int ncv,
     std::ifstream s;
     TabularIO::open_file(s, filename, "read_config_vars_multifile");
     try {
-      config_vars[i].read_tabular(s, INACTIVE_VARS);
+      config_vars[i]->read_tabular(s, INACTIVE_VARS);
     }
     catch (const std::exception& e) {
       // could catch TabularDataTruncated, but message would be the same
@@ -134,9 +134,9 @@ read_config_vars_multifile(const std::string& basename, int num_expts, int ncv,
 //----------------------------------------------------------------
 
 // This version uses a single configuration file adhering to an expected num_expts X ncv format
-void 
+void
 read_config_vars_singlefile(const std::string& basename, int num_expts, int ncv,
-			    std::vector<Variables>& config_vars){
+			    std::vector<std::shared_ptr<Variables>>& config_vars){
   assert(num_expts == config_vars.size());
   std::string filename = basename + ".config";
   if( !std::filesystem::exists(filename) ) {
@@ -149,7 +149,7 @@ read_config_vars_singlefile(const std::string& basename, int num_expts, int ncv,
   TabularIO::open_file(s, filename, "read_config_vars_singlefile");
   for( int i = 0; i < num_expts; ++i ) {
     try {
-      config_vars[i].read_tabular(s, INACTIVE_VARS);
+      config_vars[i]->read_tabular(s, INACTIVE_VARS);
     }
     catch (const std::exception& e) {
       // could catch TabularDataTruncated, but message would be the same
@@ -164,7 +164,7 @@ read_config_vars_singlefile(const std::string& basename, int num_expts, int ncv,
 
 //----------------------------------------------------------------
 
-void 
+void
 read_field_values(const std::string& basename, int expt_num, RealVectorArray& field_vars){
 
   std::ifstream s;
@@ -176,7 +176,7 @@ read_field_values(const std::string& basename, int expt_num, RealVectorArray& fi
 
 //----------------------------------------------------------------
 
-void 
+void
 read_field_values(const std::string& basename, int expt_num, RealVector& field_vars){
 
   RealVectorArray va;
@@ -186,7 +186,7 @@ read_field_values(const std::string& basename, int expt_num, RealVector& field_v
 
 //----------------------------------------------------------------
 
-void 
+void
 read_coord_values(const std::string& basename, int expt_num, RealMatrix& coords){
 
   std::ifstream s;
@@ -199,7 +199,7 @@ read_coord_values(const std::string& basename, int expt_num, RealMatrix& coords)
 
 //----------------------------------------------------------------
 
-void 
+void
 read_coord_values(const std::string& basename, RealMatrix& coords){
 
   std::ifstream s;
@@ -211,7 +211,7 @@ read_coord_values(const std::string& basename, RealMatrix& coords){
 
 //----------------------------------------------------------------
 
-void 
+void
 read_covariance(const std::string& basename, int expt_num, RealMatrix& cov_vals){
 
   std::ifstream s;
@@ -225,7 +225,7 @@ read_covariance(const std::string& basename, int expt_num, RealMatrix& cov_vals)
 
 //----------------------------------------------------------------
 
-void 
+void
 read_covariance(const std::string& basename, int expt_num,
                 Dakota::CovarianceMatrix::FORMAT format, int num_vals,
                 RealMatrix& cov_vals){

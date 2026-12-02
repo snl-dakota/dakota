@@ -43,7 +43,7 @@ APPSOptimizer::APPSOptimizer(std::shared_ptr<Model> model):
 }
 
 /** Allows us to initialize nonlinear equality constraint maps
-    before inequality ones, ie a workaround in need of traits to 
+    before inequality ones, ie a workaround in need of traits to
     specify constraint maps packing order - RWH */
 void APPSOptimizer::initialize_run()
 {
@@ -90,7 +90,7 @@ void APPSOptimizer::core_run()
 //     setBestVariables(...)
 //     setBestResponses(...)
 
-  set_variables<>(bestX, *iteratedModel, bestVariablesArray.front());
+  set_variables<>(bestX, *iteratedModel, *bestVariablesArray.front());
 
   // Retrieve the best responses and convert from HOPS vector to
   // DAKOTA vector.
@@ -326,8 +326,8 @@ void APPSOptimizer::set_apps_parameters(const IRStore* method_store)
     // HOPS wish list:
     //   basis control (only coordinate now supported due to simplified
     //     constraint management)
-    //   some form of load balancing (total size preferred; Tammy says 
-    //     that pattern augmentation can be done, but would not account 
+    //   some form of load balancing (total size preferred; Tammy says
+    //     that pattern augmentation can be done, but would not account
     //     for cache management)
     // ----------------------------------------------------------------
   }
@@ -340,7 +340,7 @@ void APPSOptimizer::initialize_variables_and_constraints()
 {
   // Initialize variables and bounds.  This is performed in core_run
   // in order to capture any reassignment at the strategy layer (after
-  // iterator construction).  
+  // iterator construction).
 
 //PDH: This initializes everything for HOPSPACK.
 //     RealVector, IntVector -> std::vector
@@ -350,7 +350,7 @@ void APPSOptimizer::initialize_variables_and_constraints()
 //     Need to respect equality, inequality constraint ordering.
 //     Need to handle constraint mapping.
 
-  numTotalVars = numContinuousVars + numDiscreteIntVars 
+  numTotalVars = numContinuousVars + numDiscreteIntVars
              + numDiscreteRealVars + numDiscreteStringVars;
 
   HOPSPACK::Vector init_point(numTotalVars);

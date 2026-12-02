@@ -29,12 +29,12 @@ namespace {
   const int     FIELD_DIM        = 1;
 
   // Variables object with NUM_CONFIG_VARS continuous state vars...
-  Variables gen_mock_vars() {
+  std::shared_ptr<Variables> gen_mock_vars() {
     std::pair<short,short> mock_vars_view(MIXED_DESIGN, MIXED_STATE);
     SizetArray mock_vars_comps_totals(NUM_VC_TOTALS, 0);
     mock_vars_comps_totals[TOTAL_CSV] = NUM_CONFIG_VARS;
     SharedVariablesData mock_svd(mock_vars_view, mock_vars_comps_totals);
-    Variables mock_vars(mock_svd);
+    auto mock_vars = Variables::temp_create(mock_svd);
     return mock_vars;
   }
 
@@ -58,15 +58,15 @@ TEST(exp_data_tests, test_expt_data_basic)
   // convention appears to be field label is filename ?
   const std::string base_name = "new_voltage";
   const std::string working_dir = "../expt_data_test_files";
-  StringArray field_labels(NUM_FIELDS); 
+  StringArray field_labels(NUM_FIELDS);
   field_labels[0] = base_name;
   mock_srd.field_group_labels(field_labels);
 
-  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir, 
+  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir,
 			   mock_srd, variance_types, 0 /* SILENT_OUTPUT */);
 
   //  const std::string config_vars_basename = base_name;
-  expt_data.load_data("expt_data unit test call", gen_mock_vars());
+  expt_data.load_data("expt_data unit test call", *gen_mock_vars());
 
   // Test general correctness
   EXPECT_TRUE(( expt_data.num_experiments() == NUM_EXPTS ));
@@ -107,7 +107,7 @@ TEST(exp_data_tests, test_expt_data_basic)
   // Test config vars correctness
   // BMA TODO: Need a stronger test here across variable types
   const RealVector& config_vars =
-    expt_data.configuration_variables()[0].inactive_continuous_variables();
+    expt_data.configuration_variables()[0]->inactive_continuous_variables();
   EXPECT_TRUE(( config_vars.length() == NUM_CONFIG_VARS ));
 
   // Test covariance correctness
@@ -142,11 +142,11 @@ TEST(exp_data_tests, test_expt_data_twofield)
   field_labels[1] = second_base_name;
   mock_srd.field_group_labels(field_labels);
 
-  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir, 
+  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir,
 			   mock_srd, variance_types, 0 /* SILENT_OUTPUT */);
 
   //  const std::string config_vars_basename = first_base_name;
-  expt_data.load_data("expt_data unit test call", gen_mock_vars());
+  expt_data.load_data("expt_data unit test call", *gen_mock_vars());
 
   // Test general correctness
   EXPECT_TRUE(( expt_data.num_experiments() == NUM_EXPTS ));
@@ -202,7 +202,7 @@ TEST(exp_data_tests, test_expt_data_twofield)
   // Test config vars correctness
   // BMA TODO: Need a stronger test here across variable types
   const RealVector& config_vars =
-    expt_data.configuration_variables()[0].inactive_continuous_variables();
+    expt_data.configuration_variables()[0]->inactive_continuous_variables();
   EXPECT_TRUE(( config_vars.length() == NUM_CONFIG_VARS ));
 
   // Test covariance correctness
@@ -221,11 +221,11 @@ TEST(exp_data_tests, test_expt_data_allowNoConfigFile)
   // that does not have a corresponding experiment.1.config file.
   StringArray variance_types;
   const std::string working_dir = "no_such_dir";
-  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir, 
+  ExperimentData expt_data(NUM_EXPTS, NUM_CONFIG_VARS, working_dir,
 			   mock_srd, variance_types, 0 /* SILENT_OUTPUT */);
   Dakota::abort_mode = ABORT_THROWS;
   EXPECT_THROW(
-      expt_data.load_data("expt_data unit test call", gen_mock_vars()),
+      expt_data.load_data("expt_data unit test call", *gen_mock_vars()),
       std::runtime_error );
   Dakota::abort_mode = ABORT_EXITS;
 }

@@ -29,7 +29,7 @@ extern "C" {
 void NPSOL_F77( int& n, int& nclin, int& ncnln, int& nrowa, int& nrowj,
 		int& nrowr, double* a, double* bl, double* bu,
 		void (*funcon)(int& mode, int& ncnln, int& n, int& nrowj,
-			       int* needc, double* x, double* c, double* cjac, 
+			       int* needc, double* x, double* c, double* cjac,
 			       int& nstate),
 		void (*funobj)(int& mode, int& n, double* x, double& f,
 			       double* gradf, int& nstate),
@@ -39,9 +39,9 @@ void NPSOL_F77( int& n, int& nclin, int& ncnln, int& nrowa, int& nrowj,
 
 // NOTE: replacing void* function pointers with void(NPSOLOptimizer::*) member
 // function pointers in the declaration above (in order to try to remove static
-// requirement) will compile and link, but this pointer format is not 
+// requirement) will compile and link, but this pointer format is not
 // acceptible to the Fortran and the call to NPSOL core dumps with an "Illegal
-// Instruction" message.  Also, trying to cast from a member function pointer 
+// Instruction" message.  Also, trying to cast from a member function pointer
 // to a function pointer is not allowed by the compiler.
 
 void NPOPTN2_F77( const char* option_string );
@@ -334,8 +334,8 @@ void NPSOLOptimizer::
 objective_eval(int& mode, int& n, double* x, double& f, double* gradf,
 	       int& nstate)
 {
-  // NPSOL computes constraints first, then the objective function.  However, 
-  // Dakota assumes that the objective and constraint function values are all 
+  // NPSOL computes constraints first, then the objective function.  However,
+  // Dakota assumes that the objective and constraint function values are all
   // computed in a single fn. evaluation.  A numNonlinearConstraints check is
   // therefore needed to ensure that 1 and only 1 mapping occurs.
 
@@ -373,7 +373,7 @@ objective_eval(int& mode, int& n, double* x, double& f, double* gradf,
 	   << "met." << std::endl;
     }
   }
-  
+
   const Response& local_response
     = npsolInstance->iteratedModel->current_response();
   // Any MOO/NLS recasting is responsible for setting the scalar min/max
@@ -419,7 +419,7 @@ void NPSOLOptimizer::core_run()
 
 void NPSOLOptimizer::send_sol_option(std::string sol_option)
 {
-  // The subroutine npoptn2 in file sol_optn_wrapper.f accepts a string of 
+  // The subroutine npoptn2 in file sol_optn_wrapper.f accepts a string of
   // length 72 (the max that NPSOL accepts) which is then passed along to
   // the npoptn routine in NPSOL. Therefore, strings passed to npoptn2 need
   // to be of length 72 (thus, the use of data() rather than c_str()).
@@ -459,12 +459,12 @@ void NPSOLOptimizer::find_optimum_on_model()
   allocate_workspace(numContinuousVars, numNonlinearConstraints,
                      numLinearConstraints, 0);
 
-  // NPSOL requires a non-zero array size.  Therefore, size the local 
+  // NPSOL requires a non-zero array size.  Therefore, size the local
   // constraint arrays and matrices to a size of 1 if there are no nonlinear
   // constraints and to the proper size otherwise.
   RealVector local_c_vals(nlnConstraintArraySize);
 
-  // initialize local_des_vars with DB initial point.  Variables are updated 
+  // initialize local_des_vars with DB initial point.  Variables are updated
   // in constraint_eval/objective_eval
   RealVector local_des_vars;
   copy_data(ModelUtils::continuous_variables(*iteratedModel), local_des_vars);
@@ -482,8 +482,8 @@ void NPSOLOptimizer::find_optimum_on_model()
 		   ModelUtils::nonlinear_eq_constraint_targets(*iteratedModel),
 		   augmented_l_bnds, augmented_u_bnds);
 
-  NPSOL_F77( num_cv, num_linear_constraints, num_nonlinear_constraints, 
-	     linConstraintArraySize, nlnConstraintArraySize, num_cv, 
+  NPSOL_F77( num_cv, num_linear_constraints, num_nonlinear_constraints,
+	     linConstraintArraySize, nlnConstraintArraySize, num_cv,
 	     linConstraintMatrixF77, augmented_l_bnds.values(),
 	     augmented_u_bnds.values(), constraint_eval, objective_eval,
 	     informResult, numberIterations, &constraintState[0],
@@ -500,10 +500,10 @@ void NPSOLOptimizer::find_optimum_on_model()
   deallocate_arrays();
 
   // Set best variables and response for use at higher levels.
-  // local_des_vars, local_f_val, & local_c_vals contain the optimal design 
-  // (not the final fn. eval) since NPSOL performs this assignment internally 
+  // local_des_vars, local_f_val, & local_c_vals contain the optimal design
+  // (not the final fn. eval) since NPSOL performs this assignment internally
   // prior to exiting (see "Subroutine npsol" section of NPSOL manual).
-  bestVariablesArray.front().continuous_variables(local_des_vars);
+  bestVariablesArray.front()->continuous_variables(local_des_vars);
   RealVector best_fns(bestResponseArray.front().num_functions());
   if (localObjectiveRecast) {
     // local_objective_recast_retrieve() is used in Optimizer::post_run()
@@ -563,8 +563,8 @@ void NPSOLOptimizer::find_optimum_on_user_functions()
     local_c_vals(nlnConstraintArraySize);
   copy_data(initialPoint, local_des_vars); // preserve initialPoint
 
-  NPSOL_F77( num_cv, num_lin_constraints, num_nln_constraints, 
-	     linConstraintArraySize, nlnConstraintArraySize, num_cv, 
+  NPSOL_F77( num_cv, num_lin_constraints, num_nln_constraints,
+	     linConstraintArraySize, nlnConstraintArraySize, num_cv,
 	     linConstraintMatrixF77, lowerBounds.values(), upperBounds.values(),
 	     userConstraintEval, userObjectiveEval, informResult,
 	     numberIterations, &constraintState[0], local_c_vals.values(),
@@ -580,7 +580,7 @@ void NPSOLOptimizer::find_optimum_on_user_functions()
   // invoke SOLBase deallocate function (shared with NLSSOLLeastSq)
   deallocate_arrays();
 
-  bestVariablesArray.front().continuous_variables(local_des_vars);
+  bestVariablesArray.front()->continuous_variables(local_des_vars);
   // user-functions mode is restricted to single-objective optimization
   RealVector best_fns(numFunctions, false);
   best_fns[0] = local_f_val;
@@ -594,10 +594,10 @@ void NPSOLOptimizer::find_optimum_on_user_functions()
 // declaring sources when it's being used to evaluate a user-defined
 // function (e.g. finding the correlation lengths of Dakota's GP).
 void NPSOLOptimizer::declare_sources() {
-  if(setUpType == "user_functions") 
+  if(setUpType == "user_functions")
     return;
   else
     Iterator::declare_sources();
 }
- 
+
 } // namespace Dakota

@@ -49,7 +49,7 @@ NLPQLPOptimizer::NLPQLPOptimizer (const IRStore& method_store, std::shared_ptr<M
 { initialize(); }
 
 
-NLPQLPOptimizer::NLPQLPOptimizer(std::shared_ptr<Model> model): 
+NLPQLPOptimizer::NLPQLPOptimizer(std::shared_ptr<Model> model):
   Optimizer(NLPQL_SQP, model, std::shared_ptr<TraitsBase>(new NLPQLPTraits()))
 { initialize(); }
 
@@ -86,7 +86,7 @@ void NLPQLPOptimizer::initialize()
     abort_handler(-1);
   }
 
-  // Set NLPQL optimization controls 
+  // Set NLPQL optimization controls
   L      = 1;
   ACC    = convergenceTol; // override default=1.0e-9;
   ACCQP  = 1.0e-11;
@@ -125,7 +125,7 @@ void NLPQLPOptimizer::allocate_constraints()
 
   // get_inequality constraints
 
-  // This uses the adapter free function directly rather than the method in 
+  // This uses the adapter free function directly rather than the method in
   // Dakota::Optimizer because it populates a different set of map objects.
   configure_inequality_constraint_maps(
                   *iteratedModel,
@@ -200,14 +200,14 @@ void NLPQLPOptimizer::check_sub_iterator_conflict()
   // sub-models and test each sub-iterator for NLPQL presence.
   std::shared_ptr<Iterator> sub_iterator;
   sub_iterator = iteratedModel->subordinate_iterator();
-  if (sub_iterator && 
+  if (sub_iterator &&
        ( sub_iterator->method_name() == NLPQL_SQP ||
 	 sub_iterator->uses_method() == SUBMETHOD_NLPQL ) )
     sub_iterator->method_recourse(methodName);
   ModelList& sub_models = iteratedModel->subordinate_models();
   for (auto& sm : sub_models) {
     sub_iterator = sm->subordinate_iterator();
-    if (sub_iterator && 
+    if (sub_iterator &&
 	 ( sub_iterator->method_name() == NLPQL_SQP ||
 	   sub_iterator->uses_method() == SUBMETHOD_NLPQL ) )
       sub_iterator->method_recourse(methodName);
@@ -427,7 +427,7 @@ void NLPQLPOptimizer::core_run()
   // Publish optimal solution
   RealVector local_cdv(N, false);
   copy_data(X, N, local_cdv); // Note: X is [NMAX,L]
-  bestVariablesArray.front().continuous_variables(local_cdv);
+  bestVariablesArray.front()->continuous_variables(local_cdv);
   RealVector best_fns(bestResponseArray.front().num_functions());
   if (!localObjectiveRecast) { // else local_objective_recast_retrieve()
                                // is used in Optimizer::post_run()

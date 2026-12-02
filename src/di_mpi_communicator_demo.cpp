@@ -120,8 +120,8 @@ int main(int argc, char** argv)
     if (world_rank == 0)
       std::cout << "Constructing DI study on caller-supplied MPI_Comm...\n";
 
-    Variables variables = study.variables(variables_json);
-    Response response = study.responses(responses_json, variables);
+    auto variables = study.variables(variables_json);
+    Response response = study.responses(responses_json, *variables);
     auto interface = study.interface(interface_json);
     auto model = study.model().single(
       model_json, variables, interface, response);

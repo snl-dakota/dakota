@@ -99,7 +99,7 @@ EnsembleSurrModel::EnsembleSurrModel(ProblemDescDB& problem_db, ParallelLibrary&
 EnsembleSurrModel::EnsembleSurrModel(
   const IRStore& model_store, std::shared_ptr<Model> truth_model,
   std::vector<std::shared_ptr<Model>> approximation_models,
-  const Variables& variables, const Response& response,
+  std::shared_ptr<Variables> variables, const Response& response,
   std::shared_ptr<StudyServices> services):
   SurrogateModel(model_store, variables, response, std::move(services)),
   truthModel(std::move(truth_model)), approxModels(std::move(approximation_models)),
@@ -563,39 +563,39 @@ void EnsembleSurrModel::init_model_mapped_variables(Model& model)
     if (ac_index1 != _NPOS) {
       // retrieve the label of the mapped variable from currentVariables
       const String& surr_label
-	= currentVariables.all_continuous_variable_labels()[ac_index1];
+	= currentVariables->all_continuous_variable_labels()[ac_index1];
       // map this to sub-ordinate label variables
       m_index = find_index(ModelUtils::all_continuous_variable_labels(model), surr_label);
       // push value from currentVariables to sub-ordinate variables
       if (m_index != _NPOS)
 	ModelUtils::all_continuous_variable(model,
-	  currentVariables.all_continuous_variables()[ac_index1], m_index);
+	  currentVariables->all_continuous_variables()[ac_index1], m_index);
     }
     else if (adi_index1 != _NPOS) {
       const String& surr_label
-	= currentVariables.all_discrete_int_variable_labels()[adi_index1];
+	= currentVariables->all_discrete_int_variable_labels()[adi_index1];
       m_index = find_index(ModelUtils::all_discrete_int_variable_labels(model),surr_label);
       if (m_index != _NPOS)
 	ModelUtils::all_discrete_int_variable(model,
-	  currentVariables.all_discrete_int_variables()[adi_index1], m_index);
+	  currentVariables->all_discrete_int_variables()[adi_index1], m_index);
     }
     else if (ads_index1 != _NPOS) {
       const String& surr_label
-	= currentVariables.all_discrete_string_variable_labels()[ads_index1];
+	= currentVariables->all_discrete_string_variable_labels()[ads_index1];
       m_index = find_index(ModelUtils::all_discrete_string_variable_labels(model),
 			   surr_label);
       if (m_index != _NPOS)
 	ModelUtils::all_discrete_string_variable(model,
-	  currentVariables.all_discrete_string_variables()[ads_index1],m_index);
+	  currentVariables->all_discrete_string_variables()[ads_index1],m_index);
     }
     else if (adr_index1 != _NPOS) {
       const String& surr_label
-	= currentVariables.all_discrete_real_variable_labels()[adr_index1];
+	= currentVariables->all_discrete_real_variable_labels()[adr_index1];
       m_index = find_index(ModelUtils::all_discrete_real_variable_labels(model),
 			   surr_label);
       if (m_index != _NPOS)
 	ModelUtils::all_discrete_real_variable(model,
-	  currentVariables.all_discrete_real_variables()[adr_index1], m_index);
+	  currentVariables->all_discrete_real_variables()[adr_index1], m_index);
     }
     else {
       Cerr << "Error: undefined mapping in SurrogateModel::"
@@ -965,7 +965,7 @@ void EnsembleSurrModel::derived_evaluate_nowait(const ActiveSet& set)
         modelIdMaps[0][lf_model->evaluation_id()] = surrModelEvalCntr;
         // store variables set needed for correction
         if (responseMode == AUTO_CORRECTED_SURROGATE)
-          rawVarsMap[surrModelEvalCntr] = currentVariables.copy();
+          rawVarsMap[surrModelEvalCntr] = currentVariables->copy();
       }
 
       // now launch any blocking evals
@@ -1693,7 +1693,7 @@ void EnsembleSurrModel::create_tabular_datastream()
     //   not currently supported (refer to Variables: read_tabular()).
     size_t     last_m    = num_m - 1;
     Model&     ref_model = *model_from_index(last_m);
-    Variables& ref_vars  = ref_model.current_variables();
+    Variables& ref_vars  = *ref_model.current_variables();
     size_t     scv_index = ref_model.solution_control_variable_index();
     if (scv_index == _NPOS)
       mgr.append_tabular_header(ref_vars);
@@ -1736,12 +1736,12 @@ void EnsembleSurrModel::create_tabular_datastream()
   }
 
   case NO_SURROGATE: //case BYPASS_SURROGATE:
-    mgr.create_tabular_header(active_truth_model()->current_variables(),
+    mgr.create_tabular_header(*active_truth_model()->current_variables(),
 			      currentResponse);
     break;
 
   case UNCORRECTED_SURROGATE: case AUTO_CORRECTED_SURROGATE:
-    mgr.create_tabular_header(active_surrogate_model(0)->current_variables(),
+    mgr.create_tabular_header(*active_surrogate_model(0)->current_variables(),
 			      currentResponse);
     break;
 
@@ -1766,7 +1766,7 @@ void EnsembleSurrModel::create_tabular_datastream()
     // ---------
     // identify solution level control variable
     Model&     hf_model = *active_truth_model();
-    Variables& hf_vars  = hf_model.current_variables();
+    Variables& hf_vars  = *hf_model.current_variables();
     // must detect ML versus MF since solution level index can exist for MF
     // and be one value per model instance
     solnCntlAVIndex = (multilevel()) ? // either ML or MLCV
@@ -1874,7 +1874,7 @@ derived_auto_graphics(const Variables& vars, const Response& resp)
     size_t     last_m      = num_m - 1;
     Model&     ref_model   = *model_from_index(last_m);
     size_t     scv_index   = ref_model.solution_control_variable_index();
-    Variables& export_vars = ref_model.current_variables();
+    Variables& export_vars = *ref_model.current_variables();
     if (asynchEvalFlag) export_vars.active_variables(vars); // reqd for parallel
     if (scv_index == _NPOS)
       output_mgr.add_tabular_data(export_vars);
@@ -1904,14 +1904,14 @@ derived_auto_graphics(const Variables& vars, const Response& resp)
 
   case NO_SURROGATE: { //case BYPASS_SURROGATE:
     auto hf_model = active_truth_model();
-    output_mgr.add_tabular_data(hf_model->current_variables(),
+    output_mgr.add_tabular_data(*hf_model->current_variables(),
 				hf_model->interface_id(), resp);
     break;
   }
 
   case UNCORRECTED_SURROGATE: case AUTO_CORRECTED_SURROGATE: {
     auto lf_model = active_surrogate_model(0);
-    output_mgr.add_tabular_data(lf_model->current_variables(),
+    output_mgr.add_tabular_data(*lf_model->current_variables(),
 				lf_model->interface_id(), resp);
     break;
   }
@@ -1937,7 +1937,7 @@ derived_auto_graphics(const Variables& vars, const Response& resp)
 
     // Output Variables data
     // capture correct inactive by using lower-level variables
-    Variables& export_vars = hf_model->current_variables();
+    Variables& export_vars = *hf_model->current_variables();
     if (asynchEvalFlag) export_vars.active_variables(vars); // reqd for parallel
     if (solnCntlAVIndex == _NPOS)
       output_mgr.add_tabular_data(export_vars);
@@ -2030,7 +2030,7 @@ void EnsembleSurrModel::resize_response(bool use_virtual_counts)
   // gradient and Hessian settings are based on independent spec (not LF, HF)
   // --> preserve previous settings
   if (currentResponse.num_functions() != numFns) {
-    currentResponse.reshape(numFns, currentVariables.cv(),
+    currentResponse.reshape(numFns, currentVariables->cv(),
                             !currentResponse.function_gradients().empty(),
                             !currentResponse.function_hessians().empty());
 
@@ -2213,7 +2213,7 @@ void EnsembleSurrModel::serve_run(ParLevLIter pl_iter, int max_eval_concurrency)
 const String& EnsembleSurrModel::solution_control_label(const Model& model)
 {
   size_t adv_index = model.solution_control_discrete_variable_index();
-  const Variables& vars = model.current_variables();
+  const Variables& vars = *model.current_variables();
   switch (model.solution_control_variable_type()) {
   case DISCRETE_DESIGN_RANGE:       case DISCRETE_DESIGN_SET_INT:
   case DISCRETE_INTERVAL_UNCERTAIN: case DISCRETE_UNCERTAIN_SET_INT:
@@ -2279,7 +2279,7 @@ void EnsembleSurrModel::build_approximation()
   // store inactive variable values for use in determining whether an
   // automatic rebuild of an approximation is required
   // (reference{C,D}{L,U}Bnds are not needed in the hierarchical case)
-  const Variables& hf_vars = hf_model->current_variables();
+  const Variables& hf_vars = *hf_model->current_variables();
   copy_data(hf_vars.inactive_continuous_variables(),
 	    referenceICVars[truthModelKey]);
   copy_data(hf_vars.inactive_discrete_int_variables(),
@@ -2386,7 +2386,7 @@ void EnsembleSurrModel::compute_apply_delta(IntResponseMap& lf_resp_map)
       // if corresponding LF response is complete, compute the delta
       IntRespMCIter lf_corr_cit = lf_resp_map.find(v_corr_cit->first);
       if (lf_corr_cit != lf_resp_map.end()) {
-        delta_corr.compute(v_corr_cit->second, truthResponseRef[truthModelKey],
+        delta_corr.compute(*v_corr_cit->second, truthResponseRef[truthModelKey],
 			   lf_corr_cit->second, quiet_flag);
         corr_comp = true;
       }
@@ -2420,7 +2420,7 @@ void EnsembleSurrModel::compute_apply_delta(IntResponseMap& lf_resp_map)
 
 
 void EnsembleSurrModel::
-single_apply(const Variables& vars, Response& resp,
+single_apply(std::shared_ptr<Variables> vars, Response& resp,
 	     const Pecos::ActiveKey& paired_key)
 {
   bool quiet_flag = (outputLevel < NORMAL_OUTPUT);
@@ -2431,14 +2431,14 @@ single_apply(const Variables& vars, Response& resp,
     std::map<Pecos::ActiveKey, Response>::iterator it
       = truthResponseRef.find(truth_key);
     if (it == truthResponseRef.end()) apply_corr = false; // not found
-    else delta_corr.compute(vars, it->second, resp, quiet_flag);
+    else delta_corr.compute(*vars, it->second, resp, quiet_flag);
   }
   if (apply_corr)
     delta_corr.apply(vars, resp, quiet_flag);
 }
 
 
-void EnsembleSurrModel::recursive_apply(const Variables& vars, Response& resp)
+void EnsembleSurrModel::recursive_apply(std::shared_ptr<Variables> vars, Response& resp)
 {
   switch (correctionMode) {
   case SINGLE_CORRECTION: case DEFAULT_CORRECTION:

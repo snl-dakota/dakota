@@ -40,7 +40,7 @@ ActiveSubspaceModel::ActiveSubspaceModel(ProblemDescDB& problem_db, ParallelLibr
     standard normal ProbabilityTransformModel. */
 ActiveSubspaceModel::
 ActiveSubspaceModel(std::shared_ptr<StudyServices> services,
-                    const IRStore& model_store, const Variables& variables,
+                    const IRStore& model_store, std::shared_ptr<Variables> variables,
                     const Response& response, std::shared_ptr<Model> truth_model):
   SubspaceModel(std::move(services), model_store, variables, response,
                 transform_sub_model(truth_model)),
@@ -83,7 +83,7 @@ void ActiveSubspaceModel::initialize(const SpecSource& spec)
   BootstrapSamplerBase<RealMatrix>::set_seed(randomSeed);
 
   validate_inputs();
-  
+
   offlineEvalConcurrency = initialSamples * subModel->derivative_concurrency();
 
   // initialize the fullspace derivative sampler; this
@@ -145,7 +145,7 @@ ActiveSubspaceModel::transform_sub_model(std::shared_ptr<Model> truth_model)
   // its view must be set first.  In the ProblemDescDB ctor the truth model is
   // already built with the aleatory view; the subspace operates on aleatory
   // (normal) uncertain variables, so request that view as a method would.
-  const ShortShortPair& view = truth_model->current_variables().view();
+  const ShortShortPair& view = truth_model->current_variables()->view();
   bool relaxed = (view.first == RELAXED_ALL ||
                   (view.first >= RELAXED_DESIGN && view.first <= RELAXED_STATE));
   truth_model->assign_inferred_view(
@@ -421,11 +421,11 @@ void ActiveSubspaceModel::uncertain_vars_to_subspace()
   UShortMultiArray cv_types(boost::extents[reducedRank]);
   for (int i = 0; i < reducedRank; i++)
     cv_types[i] = NORMAL_UNCERTAIN;
-  currentVariables.continuous_variable_types(
+  currentVariables->continuous_variable_types(
     cv_types[boost::indices[idx_range(0, reducedRank)]]);
 
   // Set currentVariables to means of active variables:
-  current_variables().continuous_variables(mu_y);
+  current_variables()->continuous_variables(mu_y);
 }
 
 
@@ -528,7 +528,7 @@ void ActiveSubspaceModel::populate_matrices(unsigned int diff_samples)
           scale = 1.0 / std::sqrt(grad.dot(grad));
         }
 
-        derivativeMatrix(var_ind, col_ind) = 
+        derivativeMatrix(var_ind, col_ind) =
           scale * resp_matrix(var_ind, fn_ind) / gradientScaleFactors[fn_ind];
       }
     }
@@ -658,7 +658,7 @@ void ActiveSubspaceModel::truncate_subspace()
          << reducedRank << "." << std::endl;
   }
 
-  int k_temp = std::ceil(initialSamples / 
+  int k_temp = std::ceil(initialSamples /
                          (2.0*std::log10((double)numFullspaceVars)));
 
   if (reducedRank >= k_temp) {
@@ -966,7 +966,7 @@ unsigned int ActiveSubspaceModel::compute_cross_validation_metric()
 
     String sample_reuse, approx_type = "global_moving_least_squares";
     ActiveSet surr_set = currentResponse.active_set(); // copy
-    const ShortShortPair& surr_view = currentVariables.view();
+    const ShortShortPair& surr_view = currentVariables->view();
 
     UShortArray approx_order(reducedRank, poly_degree);
     short corr_order = -1, corr_type = NO_CORRECTION, data_order = 1;
@@ -1156,7 +1156,7 @@ void ActiveSubspaceModel::build_surrogate()
 
   String sample_reuse = "", approx_type = "global_moving_least_squares";
   ActiveSet surr_set = currentResponse.active_set(); // copy
-  const ShortShortPair& surr_view = currentVariables.view();
+  const ShortShortPair& surr_view = currentVariables->view();
   int poly_degree = 2; // quadratic bases
   UShortArray approx_order(reducedRank, poly_degree);
   short corr_order = -1, corr_type = NO_CORRECTION, data_order = 1;
@@ -1262,7 +1262,7 @@ build_cv_surrogate(Model &cv_surr_model, RealMatrix training_x,
   ActiveSet surr_set = current_response().active_set(); // copy
   surr_set.derivative_vector(ModelUtils::continuous_variable_ids(cv_surr_model));
   for (int ii = 0; ii < num_test_points; ii++) {
-    ModelUtils::continuous_variables(cv_surr_model, 
+    ModelUtils::continuous_variables(cv_surr_model,
       Teuchos::getCol(Teuchos::Copy, test_x, ii));
 
     cv_surr_model.evaluate(surr_set);
@@ -1470,7 +1470,7 @@ void ActiveSubspaceModel::init_fullspace_sampler(unsigned short sample_type)
 void ActiveSubspaceModel::
 variables_mapping(const Variables& recast_y_vars, Variables& sub_model_x_vars)
 {
-  const RealVector& y =    recast_y_vars.continuous_variables();  
+  const RealVector& y =    recast_y_vars.continuous_variables();
   RealVector&       x = sub_model_x_vars.continuous_variables_view();
 
   //  Calculate x = reducedBasis*y + inactiveBasis*inactiveVars via matvec
