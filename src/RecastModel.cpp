@@ -904,7 +904,7 @@ void RecastModel::initialize_data_from_submodel()
 
   scalingOpts           = subModel->scaling_options();
 
-  if (currentVariables->is_null()) { // some ctor chains defer vars init
+  if (!currentVariables || currentVariables->is_null()) { // some ctor chains defer vars init
     fdGradStepSize       = subModel->fd_gradient_step_size();
     fdHessByFnStepSize   = subModel->fd_hessian_by_fn_step_size();
     fdHessByGradStepSize = subModel->fd_hessian_by_grad_step_size();

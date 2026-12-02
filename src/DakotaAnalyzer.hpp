@@ -118,6 +118,7 @@ protected:
 
   std::shared_ptr<Model> algorithm_space_model() override;
 
+  std::shared_ptr<Variables>       variables_results()       override;
   std::shared_ptr<const Variables> variables_results() const override;
   const Response&       response_results()  const override;
   const VariablesArray& variables_array_results() override;
@@ -315,6 +316,10 @@ inline void Analyzer::clear_batches()
 /** default definition that gets redefined in selected derived Minimizers */
 inline std::shared_ptr<Model> Analyzer::algorithm_space_model()
 { return iteratedModel; }
+
+
+inline std::shared_ptr<Variables> Analyzer::variables_results()
+{ return bestVarsRespMap.begin()->second.variables(); }
 
 
 inline std::shared_ptr<const Variables> Analyzer::variables_results() const

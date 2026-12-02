@@ -683,7 +683,7 @@ public:
   /// user-space data to top level iterator-space data
   void user_space_to_iterator_space(std::shared_ptr<const Variables> user_vars,
 				    const Response&  user_resp,
-				    std::shared_ptr<Variables> iter_vars, Response& iter_resp);
+				    std::shared_ptr<Variables>& iter_vars, Response& iter_resp);
   /// employ the model recursion to transform from top level
   /// iterator-space variables to bottom level user-space variables
   void iterator_space_to_user_space(std::shared_ptr<Variables> vars);
@@ -691,7 +691,7 @@ public:
   /// iterator-space data to bottom level user-space data
   void iterator_space_to_user_space(std::shared_ptr<Variables> iter_vars,
 				    const Response&  iter_resp,
-				    std::shared_ptr<Variables> user_vars, Response& user_resp);
+				    std::shared_ptr<Variables>& user_vars, Response& user_resp);
 
   /// return mvDist
   Pecos::MultivariateDistribution& multivariate_distribution();

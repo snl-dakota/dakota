@@ -3959,9 +3959,8 @@ void Model::user_space_to_iterator_space(std::shared_ptr<Variables> vars)
 void Model::
 user_space_to_iterator_space(std::shared_ptr<const Variables> user_vars,
 			     const Response&  user_resp,
-			     std::shared_ptr<Variables> iter_vars, Response& iter_resp)
+			     std::shared_ptr<Variables>& iter_vars, Response& iter_resp)
 {
-
   std::shared_ptr<const Variables> prev_vars = user_vars; // shallow copy / shared rep
   Response  prev_resp = user_resp; // shallow copy / shared rep
 
@@ -3990,8 +3989,8 @@ user_space_to_iterator_space(std::shared_ptr<const Variables> user_vars,
     }
   }
   // don't share reps with last recast_{vars,resp}
-  if (!iter_vars)          iter_vars = prev_vars->copy();
-  else                     iter_vars->map_variables_by_view(*prev_vars);
+  if (!iter_vars || iter_vars->is_null())  iter_vars = prev_vars->copy();
+  else                                     iter_vars->map_variables_by_view(*prev_vars);
   if (iter_resp.is_null()) iter_resp = prev_resp.copy();
   else                     iter_resp.update(prev_resp);
 }
@@ -4028,7 +4027,7 @@ iterator_space_to_user_space(std::shared_ptr<Variables> vars)
 void Model::
 iterator_space_to_user_space(std::shared_ptr<Variables> iter_vars,
 			     const Response&  iter_resp,
-			     std::shared_ptr<Variables> user_vars, Response& user_resp)
+			     std::shared_ptr<Variables>& user_vars, Response& user_resp)
 {
   std::shared_ptr<Variables> prev_vars = iter_vars; // shallow copy / shared rep
   Response  prev_resp = iter_resp; // shallow copy / shared rep

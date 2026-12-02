@@ -1680,7 +1680,6 @@ void DataFitSurrModel::derived_evaluate(const ActiveSet& set)
 
     //parallelLib.parallel_configuration_iterator(pc_iter); // restore
 
-
     // export data (optional)
     if (!exportPointsFile.empty() || !exportVarianceFile.empty())
       export_point(surrModelEvalCntr, currentVariables, approx_response);
@@ -2227,7 +2226,7 @@ import_points(unsigned short tabular_format, bool use_var_labels,
       }
 
       if (restart) parallelLib.write_restart(pr); // preserve eval id
-      if (cache)   data_pairs.insert(pr); // duplicate ids OK for PRPCache
+      if (cache) data_pairs.insert(pr);
       //if (cache) // for negated sequence
       //  { pr.evaluation_id(cache_id); data_pairs.insert(pr); --cache_id; }
     }

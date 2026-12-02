@@ -205,7 +205,7 @@ private:
 			   int eval_id);
   /// lower level function shared by unpack_parameters_buffer() and
   /// unpack_parameters_initialize()
-  void unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables> vars,
+  void unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables>& vars,
 	      ActiveSet& set, int& eval_id);
 
   /// compute variable mapping indices corresponding to map1 and update
@@ -749,10 +749,10 @@ pack_parameters_buffer(MPIPackBuffer& send_buffer, int job_index)
 
 
 inline void NestedModel::
-unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables> vars,
+unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables>& vars,
        ActiveSet& set, int& eval_id)
 {
-  recv_buffer >> *vars >> set >> eval_id;
+  recv_buffer >> vars >> set >> eval_id;
 
   // map from job id (index+1) to nestedModelEvalCntr (insert or overwrite)
   subIteratorIdMap[job_index+1] = eval_id;
@@ -760,7 +760,7 @@ unpack(MPIUnpackBuffer& recv_buffer, int job_index, std::shared_ptr<Variables> v
   // add new job to local queue
   Response resp = subIterator->response_results().copy();
   resp.active_set(set);
-  ParamResponsePair pair(std::move(vars), subIterator->method_id(), resp, eval_id, false);
+  ParamResponsePair pair(vars->copy(), subIterator->method_id(), resp, eval_id, false);
   subIteratorPRPQueue.insert(pair);
 }
 

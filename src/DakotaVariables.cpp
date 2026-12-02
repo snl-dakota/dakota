@@ -1110,6 +1110,7 @@ std::size_t hash_value(const Variables& vars)
   std::size_t seed = 0;
   // require identical views and variables data
   std::shared_ptr<Variables> v_rep = vars.variablesRep;
+  if (!v_rep) return seed;
   boost::hash_combine(seed, v_rep->sharedVarsData.view());
   // hash_value() for SerialDenseVectors and StringMultiArrays defined
   // in dakota_data_util.hpp
