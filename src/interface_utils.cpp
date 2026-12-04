@@ -8,12 +8,15 @@
     _______________________________________________________________________ */
 
 #include "interface_utils.hpp"
+#include "BuildContext.hpp"
 #include "DakotaInterface.hpp"
 #include "ParallelLibrary.hpp"
 #include "ProblemDescDB.hpp"
 #include "DakotaVariables.hpp"
+#include "interface_builders.hpp"
 
 #include "SysCallApplicInterface.hpp"
+#include "ApplicationInterface.hpp"
 
 #if defined(HAVE_SYS_WAIT_H) && defined(HAVE_UNISTD_H)
 #include "ForkApplicInterface.hpp"
@@ -48,7 +51,8 @@
 namespace Dakota {
     namespace InterfaceUtils {
 
-        // Derived class factory
+        // Derived class factory (legacy path: no BuildContext, used when
+        // Interface::get_interface() finds no registered BuildContext).
         std::shared_ptr<Interface> get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib)
         {
           const unsigned short interface_type = problem_db.get<unsigned short>("interface.type");
@@ -149,102 +153,132 @@ namespace Dakota {
     }
 
 
+    // ---------------------------------------------------------------------------
+    // InterfaceRegistryErrorPolicy
+    // ---------------------------------------------------------------------------
+
+    std::shared_ptr<Interface>
+    InterfaceRegistryErrorPolicy::on_unknown_key(unsigned short key,
+                                                  BuildContext& ctx,
+                                                  IRBlockRef ref) const
+    {
+      throw ctx.error(ref,
+        "Invalid interface: " + interface_enum_to_string(key));
+      return {};  // unreachable; silences compiler warnings
+    }
+
+
+    // ---------------------------------------------------------------------------
+    // InterfaceRegistry constructor — register all entries
+    // ---------------------------------------------------------------------------
+
     InterfaceRegistry::InterfaceRegistry()
     {
-      m_factory.register_key(SYSTEM_INTERFACE, &default_factory_fun<SysCallApplicInterface>);
-      m_factory.register_key(FORK_INTERFACE, [](ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) {
-#if defined(HAVE_SYS_WAIT_H) && defined(HAVE_UNISTD_H) // includes CYGWIN/MINGW
-        return std::make_unique<ForkApplicInterface>(problem_db, parallel_lib);
-#elif defined(_WIN32) // or _MSC_VER (native MSVS compilers)
-        return std::make_unique<SpawnApplicInterface>(problem_db, parallel_lib);
+      // SYSTEM_INTERFACE: pilot builder (§10 of builder_contract.md)
+      m_factory.register_key(SYSTEM_INTERFACE, &build_system_interface);
+
+      // All other keys: legacy entries that call the ProblemDescDB constructor.
+      // Each entry calls ctx.note_legacy(ref) (via legacy_db_ctor<T>) and then
+      // constructs via the ProblemDescDB constructor.  The DB cursor must already
+      // point at ref.index — true at every current call site.
+
+      m_factory.register_key(FORK_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
+#if defined(HAVE_SYS_WAIT_H) && defined(HAVE_UNISTD_H)
+          return legacy_db_ctor<ForkApplicInterface>(ctx, ref);
+#elif defined(_WIN32)
+          return legacy_db_ctor<SpawnApplicInterface>(ctx, ref);
 #else
-        Cerr << "Fork interface requested, but not enabled in this Dakota "
-              << "executable." << std::endl;
-        return std::unique_ptr<Interface>();
+          throw ctx.error(ref,
+            "Fork interface requested, but not enabled in this Dakota executable.");
+          return {};
 #endif
-      } );
+        });
 
-      // Note: in the case of a plug-in direct interface, this object gets replaced
-      // using Interface::assign_rep().  Error checking in DirectApplicInterface::
-      // derived_map_ac() should catch if this replacement fails to occur properly.
-      m_factory.register_key(TEST_INTERFACE, &default_factory_fun<TestDriverInterface>);
+      m_factory.register_key(TEST_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
+          return legacy_db_ctor<TestDriverInterface>(ctx, ref);
+        });
 
-      m_factory.register_key(PLUGIN_INTERFACE, &default_factory_fun<PluginInterface>);
+      m_factory.register_key(PLUGIN_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
+          return legacy_db_ctor<PluginInterface>(ctx, ref);
+        });
+
 #ifdef DAKOTA_GRID
-      m_factory.register_key(GRID_INTERFACE, &default_factory_fun<GridApplicInterface>);
+      m_factory.register_key(GRID_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
+          return legacy_db_ctor<GridApplicInterface>(ctx, ref);
+        });
 #endif
-      m_factory.register_key(MATLAB_INTERFACE, [](ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) {
+
+      m_factory.register_key(MATLAB_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
 #ifdef DAKOTA_MATLAB
-        return std::make_unique<MatlabInterface>(problem_db, parallel_lib);
+          return legacy_db_ctor<MatlabInterface>(ctx, ref);
 #else
-        Cerr << "Direct Matlab interface requested, but not enabled in this "
-              << "Dakota executable." << std::endl;
-        return std::unique_ptr<Interface>();
+          throw ctx.error(ref,
+            "Direct Matlab interface requested, but not enabled in this Dakota executable.");
+          return {};
 #endif
-      } );
+        });
 
-      m_factory.register_key(PYTHON_INTERFACE, [](ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) {
+      m_factory.register_key(PYTHON_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
 #ifdef DAKOTA_PYBIND11
-        return std::make_unique<Pybind11Interface>(problem_db, parallel_lib);
+          return legacy_db_ctor<Pybind11Interface>(ctx, ref);
 #else
-        Cerr << "Python interface requested, but not enabled in this "
-              << "Dakota executable." << std::endl;
-        return std::unique_ptr<Interface>();
+          throw ctx.error(ref,
+            "Python interface requested, but not enabled in this Dakota executable.");
+          return {};
 #endif
-      } );
+        });
 
-      m_factory.register_key(SCILAB_INTERFACE, [](ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) {
+      m_factory.register_key(SCILAB_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
 #ifdef DAKOTA_SCILAB
-        return std::make_unique<ScilabInterface>(problem_db, parallel_lib);
+          return legacy_db_ctor<ScilabInterface>(ctx, ref);
 #else
-        Cerr << "Direct Scilab interface requested, but not enabled in this "
-              << "Dakota executable." << std::endl;
-        return std::unique_ptr<Interface>();
+          throw ctx.error(ref,
+            "Direct Scilab interface requested, but not enabled in this Dakota executable.");
+          return {};
 #endif
-      } );
+        });
 
-
-      m_factory.register_key(DEFAULT_INTERFACE, [](ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) {
-        const String& algebraic_map_file
-          = problem_db.get<std::string>("interface.algebraic_mappings");
-        if (!algebraic_map_file.empty()) {
-  #ifdef DEBUG
-          Cout << ">>>>> new ApplicationInterface: " << algebraic_map_file
-              << std::endl;
-  #endif // DEBUG
-          return std::make_unique<ApplicationInterface>(problem_db, parallel_lib);
-        }
-
-        Cerr << "Warning: empty interface type in Interface::get_interface()."
-              << std::endl;
-        return std::make_unique<ApplicationInterface>(problem_db, parallel_lib);
-      } );
+      // DEFAULT_INTERFACE: warning issued by InterfaceUtils::get_interface (kept
+      // as a Cerr warning, not an error), then falls back to ApplicationInterface.
+      m_factory.register_key(DEFAULT_INTERFACE,
+        [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
+          // Check for algebraic mappings first (always a legacy path)
+          const IRStore& s = ctx.store(ref);
+          const String algmap = s.contains("algebraic_mappings")
+                              ? s.get<String>("algebraic_mappings") : String();
+          if (!algmap.empty()) {
+            // AMPL: out of scope for builders (see builder_contract.md §8)
+            return legacy_db_ctor<ApplicationInterface>(ctx, ref);
+          }
+          Cerr << "Warning: empty interface type in Interface::get_interface()."
+               << std::endl;
+          return legacy_db_ctor<ApplicationInterface>(ctx, ref);
+        });
     }
 
 
-    std::unique_ptr<Interface>
-    InterfaceRegistryErrorPolicy::on_unknown_key(unsigned short key, ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) const
+    // ---------------------------------------------------------------------------
+    // InterfaceRegistry::dispatch
+    // ---------------------------------------------------------------------------
+
+    void InterfaceRegistry::replace_entry(unsigned short interface_type,
+                                          std::function<registry_fun> entry)
     {
-      Cerr << "Invalid interface: " << interface_enum_to_string(key)
-            << std::endl;
-      return {};
+      m_factory.replace_key(interface_type, std::move(entry));
     }
 
-    std::shared_ptr<Interface> InterfaceRegistry::get_interface(
-        ProblemDescDB& db, ParallelLibrary& par) {
-      auto id = std::string(db.interface_id());
-      auto pos = m_cache.find(id);
-      if (pos == m_cache.end()) {
-        const auto interface_type = db.get<unsigned short>("interface.type");
-        pos = m_cache.try_emplace(id, m_factory.create(interface_type, db, par)).first;
-      }
-      return pos->second;
-    }
 
-    void
-    InterfaceRegistry::file_cleanup()
+    std::shared_ptr<Interface> InterfaceRegistry::dispatch(
+        unsigned short interface_type, BuildContext& ctx, IRBlockRef ref)
     {
-      for ( auto &[_, iface] : m_cache )
-        iface->file_cleanup();
+      return m_factory.create(interface_type, ctx, ref);
     }
-}
+
+} // namespace Dakota

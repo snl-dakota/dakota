@@ -11,6 +11,7 @@
 #include "DakotaInterfaceEnums.hpp"
 #include "dakota_data_util.hpp"
 #include "interface_utils.hpp"
+#include "BuildContext.hpp"
 #include "DakotaInterface.hpp"
 #include "DakotaResponse.hpp"
 #include "DakotaVariables.hpp"
@@ -41,17 +42,47 @@ T get_or_default(const IRStore& store, const String& key, T default_value)
 // Initialization of static interface ID counters
 size_t Interface::noSpecIdNum = 0;
 
-std::shared_ptr<Interface> Interface::get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib) {
+// Legacy fallback cache (no-context path): maps DB-rep pointer to id -> Interface.
+// Used when Interface::get_interface() is called without a registered BuildContext.
+static std::unordered_map<const ProblemDescDB*,
+  std::unordered_map<std::string, std::shared_ptr<Interface>>> legacyInterfaceCache;
+
+std::shared_ptr<Interface>
+Interface::get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib)
+{
+  // BuildContext-based path: if a context is registered for this study, use it.
+  // This is the new DI path; all SYSTEM_INTERFACE specs go through build_system_interface.
+  BuildContext* ctx = BuildContext::find(problem_db);
+  if (ctx) {
+    return ctx->get_interface(problem_db.ir_active(IRBlockType::Interface));
+  }
+
+  // No context registered (e.g. code paths that bypass Environment::construct).
+  // Keep today's behaviour exactly: per-DB legacy cache keyed by interface id.
   ProblemDescDB* const study_ptr = problem_db.get_rep().get();
-  return interfaceCache[study_ptr].get_interface(problem_db, parallel_lib);
+  auto& cache = legacyInterfaceCache[study_ptr];
+  std::string id(problem_db.interface_id());
+  auto pos = cache.find(id);
+  if (pos == cache.end()) {
+    pos = cache.try_emplace(
+            id, InterfaceUtils::get_interface(problem_db, parallel_lib)).first;
+  }
+  return pos->second;
 }
 
-const std::unordered_map<std::string, std::shared_ptr<Interface>> &
-Interface::interface_cache(ProblemDescDB& problem_db) {
+const std::unordered_map<std::string, std::shared_ptr<Interface>>&
+Interface::interface_cache(ProblemDescDB& problem_db)
+{
+  // BuildContext-based path
+  BuildContext* ctx = BuildContext::find(problem_db);
+  if (ctx)
+    return ctx->interface_cache();
+
+  // No context: return legacy cache for this study
   const ProblemDescDB* const study_ptr = problem_db.get_rep().get();
   try {
-    return Interface::interfaceCache.at(study_ptr).cache();
-  } catch(std::out_of_range) {
+    return legacyInterfaceCache.at(study_ptr);
+  } catch (std::out_of_range) {
     Cerr << "Interface::interface_cache() called with nonexistent study!\n";
     throw;
   }
@@ -59,15 +90,19 @@ Interface::interface_cache(ProblemDescDB& problem_db) {
 
 void Interface::remove_cached_interface(const ProblemDescDB& problem_db) {
   const ProblemDescDB* const study_ptr = problem_db.get_rep().get();
-  Interface::interfaceCache.erase(study_ptr);
+  legacyInterfaceCache.erase(study_ptr);
+  // Note: context-managed interfaces are cleaned up when BuildContext is destroyed
+  // (BuildContext::dtor unregisters from BuildContext::s_registry).
 }
 
 void Interface::clean_up_all_interfaces() {
-  for(auto& [_, reg] : Interface::interfaceCache)
-    reg.file_cleanup();
+  // Clean up legacy-cached interfaces
+  for (auto& [_, cache] : legacyInterfaceCache)
+    for (auto& [__, iface] : cache)
+      if (iface) iface->file_cleanup();
+  // Clean up context-managed interfaces
+  BuildContext::file_cleanup_all();
 }
-
-std::unordered_map<const ProblemDescDB *, InterfaceRegistry> Interface::interfaceCache{};
 
 
 /** Base class constructor to initialize class data for all
@@ -228,6 +263,10 @@ Interface Interface::operator=(const Interface& interface_in)
 
 Interface::~Interface()
 { /* empty dtor */ }
+
+
+short Interface::output_level() const
+{ return outputLevel; }
 
 
 void Interface::output_level(short level)

@@ -8,6 +8,7 @@
     _______________________________________________________________________ */
 
 #include "DakotaEnvironment.hpp"
+#include "BuildContext.hpp"
 #include "ExecutableEnvironment.hpp"
 #include "LibraryEnvironment.hpp"
 #include "WorkdirHelper.hpp"
@@ -445,9 +446,23 @@ void Environment::construct()
   // (w_pl does not induce a tag)
   parallelLib.push_output_tag(*w_pl_iter);// from init_serial_iterators
 
+  // Create the per-study build context (§3 of builder_contract.md).
+  // Must be created BEFORE the top-level iterator so that Interface::get_interface()
+  // can find it via BuildContext::find(probDescDB).
+  // outputManager comes from the Environment (not from parallelLib), per §3.
+  buildContext = std::make_unique<BuildContext>(probDescDB, parallelLib, outputManager);
+
   // Instantiate topLevelIterator in parallel
   // (invoke ProblemDescDB ctor chain on all processors)
-  studyRuntime.initialize_top_level_iterator(probDescDB, topLevelIterator, w_pl_iter);
+  try {
+    studyRuntime.initialize_top_level_iterator(probDescDB, topLevelIterator, w_pl_iter);
+  } catch (const BuildError& e) {
+    // Mirror the parse-time error handler at DakotaEnvironment.cpp ~403.
+    if (abort_mode == ABORT_THROWS)
+      throw;
+    Cerr << e.what() << std::endl;
+    abort_handler(-1);
+  }
   // Notfiy the iterator that it is the top level
   topLevelIterator->top_level(true);
 }

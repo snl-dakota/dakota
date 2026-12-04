@@ -368,6 +368,7 @@ set(util_src ParallelLibrary.cpp IteratorExecutor.cpp StudyRuntime.cpp Study.cpp
     JSONParametersFileWriter.cpp ResultsFileReader.cpp StandardResultsFileReader.cpp
     JSONResultsFileReader.cpp JSONResultsParser.cpp model_utils.cpp iterator_utils.cpp
     interface_utils.cpp delete_study_components.cpp UserModes.cpp
+    BuildContext.cpp interface_builders.cpp
     )
 
 if(DAKOTA_HAVE_HDF5)

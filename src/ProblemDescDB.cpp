@@ -29,6 +29,7 @@
 #include <iostream>
 #include <algorithm>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <string_view>
 
@@ -215,6 +216,39 @@ const String& ir_string(const IRStore& store, const String& key)
   return store.contains(key) ? store.get<String>(key) : empty;
 }
 
+/// Resolution rules shared by the cursor (select_ir_store) and the DI builder
+/// accessors (ProblemDescDB::ir_block): empty id -> the single spec, else the
+/// first id-less spec, else the last spec; otherwise the spec with that id.
+/// Returns nullopt if there are no specs or no spec has the requested id.
+/// Never prints or aborts.
+std::optional<size_t>
+select_ir_store_nofail(const std::vector<IRStore>& stores, String tag)
+{
+  if (stores.empty())
+    return std::nullopt;
+
+  if (tag == "NO_ID" || tag == "NO_MODEL_ID")
+    tag.clear();
+
+  if (tag.empty()) {
+    if (stores.size() == 1)
+      return 0;
+    auto first = std::find_if(stores.begin(), stores.end(),
+      [](const IRStore& store) { return ir_id(store).empty(); });
+    if (first == stores.end())
+      return stores.size() - 1;
+    return static_cast<size_t>(std::distance(stores.begin(), first));
+  }
+
+  auto match = std::find_if(stores.begin(), stores.end(),
+    [&tag](const IRStore& store) { return ir_id(store) == tag; });
+  if (match == stores.end())
+    return std::nullopt;
+  return static_cast<size_t>(std::distance(stores.begin(), match));
+}
+
+/// Cursor-path resolution: same rules as select_ir_store_nofail, plus the
+/// user-facing warnings for default selection and abort on errors.
 size_t select_ir_store(const std::vector<IRStore>& stores, String tag,
                        const char* block_name, int world_rank,
                        bool warn_for_default = true)
@@ -229,38 +263,27 @@ size_t select_ir_store(const std::vector<IRStore>& stores, String tag,
   if (tag == "NO_ID" || tag == "NO_MODEL_ID")
     tag.clear();
 
-  if (tag.empty()) {
-    if (stores.size() == 1)
-      return 0;
-
-    auto first = std::find_if(stores.begin(), stores.end(),
+  if (tag.empty() && stores.size() > 1 && world_rank == 0 && warn_for_default) {
+    const auto num_empty = std::count_if(stores.begin(), stores.end(),
       [](const IRStore& store) { return ir_id(store).empty(); });
-    if (first == stores.end()) {
-      if (world_rank == 0 && warn_for_default)
-        Cerr << "\nWarning: empty " << block_name
-             << " id string not found.\n         Last " << block_name
-             << " specification parsed will be used.\n";
-      return stores.size() - 1;
-    }
-
-    if (world_rank == 0 && warn_for_default &&
-        std::count_if(stores.begin(), stores.end(),
-          [](const IRStore& store) { return ir_id(store).empty(); }) > 1)
+    if (num_empty == 0)
+      Cerr << "\nWarning: empty " << block_name
+           << " id string not found.\n         Last " << block_name
+           << " specification parsed will be used.\n";
+    else if (num_empty > 1)
       Cerr << "\nWarning: empty " << block_name
            << " id string is ambiguous.\n         First matching "
            << block_name << " specification will be used.\n";
-    return static_cast<size_t>(std::distance(stores.begin(), first));
   }
 
-  auto match = std::find_if(stores.begin(), stores.end(),
-    [&tag](const IRStore& store) { return ir_id(store) == tag; });
-  if (match == stores.end()) {
+  const auto index = select_ir_store_nofail(stores, tag);
+  if (!index) {
     Cerr << "\nError: " << tag << " is not a valid " << block_name
          << " identifier string." << std::endl;
     abort_handler(PARSE_ERROR);
     throw PARSE_ERROR;
   }
-  return static_cast<size_t>(std::distance(stores.begin(), match));
+  return *index;
 }
 
 } // namespace
@@ -330,6 +353,140 @@ void ProblemDescDB::check_input(const UserModes& user_modes)
     abort_handler(PARSE_ERROR);
     throw PARSE_ERROR;
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// IR accessor implementations (§4 of builder_contract.md)
+// ---------------------------------------------------------------------------
+
+/// Helper: get the vector of IRStore for a given block type.
+static const std::vector<IRStore>*
+ir_stores_for_type(const IRState& state, IRBlockType type,
+                   const char** block_name_out)
+{
+  switch (type) {
+  case IRBlockType::Environment:
+    if (block_name_out) *block_name_out = "environment";
+    // Environment is a single store, not a vector; handle separately.
+    return nullptr;
+  case IRBlockType::Method:
+    if (block_name_out) *block_name_out = "method";
+    return &state.method;
+  case IRBlockType::Model:
+    if (block_name_out) *block_name_out = "model";
+    return &state.model;
+  case IRBlockType::Variables:
+    if (block_name_out) *block_name_out = "variables";
+    return &state.variables;
+  case IRBlockType::Interface:
+    if (block_name_out) *block_name_out = "interface";
+    return &state.interface;
+  case IRBlockType::Responses:
+    if (block_name_out) *block_name_out = "responses";
+    return &state.responses;
+  }
+  return nullptr;
+}
+
+
+const IRStore& ProblemDescDB::ir_store(IRBlockRef ref) const
+{
+  const ProblemDescDB* db = dbRep ? dbRep.get() : this;
+  if (!db->irState)
+    throw BuildError(ref.type, ref.index, "",
+                     "no IR state available (ir_store)");
+
+  if (ref.type == IRBlockType::Environment)
+    return db->irState->environment;
+
+  const char* block_name = nullptr;
+  const std::vector<IRStore>* stores =
+    ir_stores_for_type(*db->irState, ref.type, &block_name);
+
+  if (!stores)
+    throw BuildError(ref.type, ref.index, "",
+                     "unknown block type in ir_store");
+
+  if (ref.index >= stores->size())
+    throw BuildError(ref.type, ref.index, "",
+                     std::string("index ") + std::to_string(ref.index) +
+                     " out of range (size=" + std::to_string(stores->size()) +
+                     ") in ir_store");
+
+  return (*stores)[ref.index];
+}
+
+
+IRBlockRef ProblemDescDB::ir_block(IRBlockType type, const String& id) const
+{
+  const ProblemDescDB* db = dbRep ? dbRep.get() : this;
+  if (!db->irState)
+    throw BuildError(type, _NPOS, id, "no IR state available (ir_block)");
+
+  if (type == IRBlockType::Environment)
+    return IRBlockRef{type, 0};
+
+  const char* block_name = nullptr;
+  const std::vector<IRStore>* stores =
+    ir_stores_for_type(*db->irState, type, &block_name);
+
+  if (!stores)
+    throw BuildError(type, _NPOS, id, "unknown block type in ir_block");
+
+  auto idx = select_ir_store_nofail(*stores, id);
+  if (!idx)
+    throw BuildError(type, _NPOS, id,
+                     "'" + id + "' is not a valid " +
+                     ir_block_type_name(type) + " identifier string");
+
+  return IRBlockRef{type, *idx};
+}
+
+
+IRBlockRef ProblemDescDB::ir_pointer(IRBlockRef from,
+                                      const String& key,
+                                      IRBlockType target) const
+{
+  const IRStore& from_store = ir_store(from);
+  String id;
+  if (from_store.contains(key))
+    id = from_store.get<String>(key);
+  return ir_block(target, id);
+}
+
+
+IRBlockRef ProblemDescDB::ir_active(IRBlockType type) const
+{
+  const ProblemDescDB* db = dbRep ? dbRep.get() : this;
+  if (!db->irState)
+    throw BuildError(type, 0, "", "no IR state available (ir_active)");
+
+  switch (type) {
+  case IRBlockType::Environment:
+    return IRBlockRef{type, 0};
+  case IRBlockType::Method:
+    if (db->methodDBLocked)
+      throw BuildError(type, 0, "", "method database is locked (ir_active)");
+    return IRBlockRef{type, db->irState->active.method};
+  case IRBlockType::Model:
+    if (db->modelDBLocked)
+      throw BuildError(type, 0, "", "model database is locked (ir_active)");
+    return IRBlockRef{type, db->irState->active.model};
+  case IRBlockType::Variables:
+    if (db->variablesDBLocked)
+      throw BuildError(type, 0, "", "variables database is locked (ir_active)");
+    return IRBlockRef{type, db->irState->active.variables};
+  case IRBlockType::Interface:
+    if (db->interfaceDBLocked)
+      throw BuildError(type, 0, "", "interface database is locked (ir_active)");
+    return IRBlockRef{type, db->irState->active.interface};
+  case IRBlockType::Responses:
+    if (db->responsesDBLocked)
+      throw BuildError(type, 0, "", "responses database is locked (ir_active)");
+    return IRBlockRef{type, db->irState->active.responses};
+  }
+  throw BuildError(type, 0, "", "unknown block type in ir_active");
 }
 
 

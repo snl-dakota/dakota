@@ -30,7 +30,8 @@ public:
   //- Heading: Constructor and destructor
   //
 
-  SysCallApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
+  /// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
+  DAKOTA_LEGACY_DB_CTOR SysCallApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
   /// DI constructor from a materialized interface IR store
   SysCallApplicInterface(const IRStore& interface_store,
                         std::shared_ptr<StudyServices> services);

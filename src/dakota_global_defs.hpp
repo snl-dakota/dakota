@@ -77,6 +77,13 @@ extern short abort_mode;
 /// throw or exit depending on abort_mode
 void abort_throw_or_exit(int dakota_code);
 
+/// Marks a constructor as a "legacy ProblemDescDB constructor" that will be
+/// removed in DP-1433 once all callers are converted to the DI builder pattern.
+/// Expands to nothing now; in DP-1433 or story 9b it may be redefined as
+/// [[deprecated]] to find remaining callers.
+/// See docs/dev/design/di_construction/builder_contract.md §8.
+#define DAKOTA_LEGACY_DB_CTOR /* legacy ProblemDescDB ctor; see builder_contract.md §8 */
+
 
 /// base class for Dakota file read exceptions (to allow catching both
 /// tabular and general file truncation issues)

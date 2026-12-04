@@ -15,6 +15,7 @@
 #include "DakotaMethodEnums.hpp"
 #include "IRQuery.hpp"
 #include "IRState.hpp"
+#include "IRBlockRef.hpp"
 #include "UserModes.hpp"
 #include "ProblemDescDBUtils.hpp"
 #include <nlohmann/json.hpp>
@@ -216,6 +217,23 @@ public:
   /// @brief return the name of the currently selected interface
   std::string_view interface_id() const;
 
+  // --- IR accessors for DI builders (§4 of builder_contract.md) -----------
+  // These are const and do not move the cursor.
+
+  /// Return the IR store for the given block ref.
+  const IRStore& ir_store(IRBlockRef ref) const;
+
+  /// Resolve a block by type and id string; throws BuildError on failure.
+  IRBlockRef ir_block(IRBlockType type, const String& id) const;
+
+  /// Follow a pointer keyword from a source block to a target block.
+  /// Reads `key` from the `from` store (empty if absent) and resolves with ir_block.
+  IRBlockRef ir_pointer(IRBlockRef from, const String& key,
+                        IRBlockType target) const;
+
+  /// Return a ref to the cursor's currently active block of the given type.
+  /// Throws BuildError if the block type is locked or IR state is unavailable.
+  IRBlockRef ir_active(IRBlockType type) const;
 
   /// @brief return the dbRep
   std::shared_ptr<ProblemDescDB> get_rep() const;

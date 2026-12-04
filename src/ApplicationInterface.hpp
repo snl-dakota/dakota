@@ -50,7 +50,8 @@ public:
   //- Heading: Constructors and destructor
   //
 
-  ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
+  /// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
+  DAKOTA_LEGACY_DB_CTOR ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
   ~ApplicationInterface() override;                               ///< destructor
 
 protected:

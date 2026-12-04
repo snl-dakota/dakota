@@ -72,8 +72,9 @@ private:
   // attorney class to permit access to clean_up_all_interfaces to abort_handler()
   friend class CleanUpAllInterfacesAttorney;
 
-  /// @brief Cache of Interfaces created for each study
-  static std::unordered_map<const ProblemDescDB *, InterfaceRegistry> interfaceCache;
+  // The per-study interface cache is now managed by BuildContext (context path)
+  // and by legacyInterfaceCache (no-context path) in DakotaInterface.cpp.
+  // The old InterfaceRegistry-keyed interfaceCache has been removed.
 
 public:
   //
@@ -307,6 +308,8 @@ public:
   /// set outputLevel after construction (DI), enabling fine-grained
   /// evaluation counters for verbose levels as in the ProblemDescDB ctor
   virtual void output_level(short level);
+  /// return the current output level
+  short output_level() const;
 
   /// set fineGrainEvalCounters to true and initialize counters if needed
   void fine_grained_evaluation_counters(size_t num_fns);
@@ -338,8 +341,8 @@ protected:
   //- Heading: Constructors
   //
 
-  /// constructor initializes the base class configuration
-  Interface(const ProblemDescDB& problem_db);
+  /// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
+  DAKOTA_LEGACY_DB_CTOR Interface(const ProblemDescDB& problem_db);
 
   /// constructor initializes the base class configuration from an interface store
   Interface(const IRStore& interface_store);

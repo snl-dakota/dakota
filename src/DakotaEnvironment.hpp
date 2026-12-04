@@ -19,6 +19,7 @@
 #include "DakotaIterator.hpp"
 #include "StudyRuntime.hpp"
 #include "UsageTracker.hpp"
+#include <memory>
 
 /// The primary namespace for DAKOTA
 
@@ -29,6 +30,7 @@
 
 namespace Dakota {
 
+class BuildContext; // forward declaration; full type only needed in .cpp
 
 /// Base class for the environment class hierarchy.
 
@@ -158,6 +160,12 @@ protected:
 
   /// tool for Dakota usage tracking (this is a thin wrapper class)
   UsageTracker usageTracker;
+
+  /// Per-study DI build context (§3 of builder_contract.md); created before
+  /// topLevelIterator in construct(), destroyed after topLevelIterator in dtor.
+  /// Declared last so it is destroyed first; interfaces hold shared_ptr<StudyServices>
+  /// (non-owning ptrs to parallelLib/outputManager) which outlives the context safely.
+  std::unique_ptr<BuildContext> buildContext;
 
 private:
 

@@ -9,6 +9,7 @@
 
 #pragma once
 #include "dakota_global_defs.hpp"
+#include "IRBlockRef.hpp"
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,8 +19,10 @@ namespace Dakota {
     class Interface;
     class ProblemDescDB;
     class ParallelLibrary;
+    class BuildContext;   // forward declaration — complete type in BuildContext.hpp
+
     namespace InterfaceUtils {
-        /// Used by the envelope to instantiate the correct letter class
+        /// Used by the envelope to instantiate the correct letter class (legacy path).
         std::shared_ptr<Interface>
         get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib);
 
@@ -42,36 +45,40 @@ namespace Dakota {
         }
     }
 
+    /// Error policy for InterfaceRegistry: throws BuildError on unknown key (§5).
     struct InterfaceRegistryErrorPolicy
     {
-      std::unique_ptr<Interface> on_unknown_key(unsigned short key, ProblemDescDB &problem_db, ParallelLibrary &parallel_lib) const;
+      /// Called by GenericFactory when no entry is registered for `key`.
+      /// Throws BuildError("Invalid interface: <name>").
+      std::shared_ptr<Interface> on_unknown_key(unsigned short key,
+                                                BuildContext& ctx,
+                                                IRBlockRef ref) const;
     };
 
+    /// Registry of interface builders and legacy entries.
+    /// Function type: std::shared_ptr<Interface>(BuildContext&, IRBlockRef).
+    /// The cache lives in BuildContext; this class is a pure dispatch table.
     class InterfaceRegistry {
     public:
-      using registry_fun = std::unique_ptr<Interface>(ProblemDescDB&,
-                                                      ParallelLibrary&);
+      /// Function type for all registry entries (builders and legacy wrappers).
+      using registry_fun = std::shared_ptr<Interface>(BuildContext&, IRBlockRef);
 
       InterfaceRegistry();
 
-      std::shared_ptr<Interface> get_interface(ProblemDescDB& db,
-                                               ParallelLibrary& par);
+      /// Dispatch to the registered entry for the given interface type.
+      /// Does NOT cache — the caller (BuildContext) is responsible for caching.
+      std::shared_ptr<Interface> dispatch(unsigned short interface_type,
+                                          BuildContext& ctx, IRBlockRef ref);
 
-      void file_cleanup();
-
-      const std::unordered_map<std::string, std::shared_ptr<Interface>> &cache() const noexcept { return m_cache; }
+      /// Replace (or add) the entry for an interface type. Test hook: lets
+      /// unit tests install builders that exercise recursive builds and
+      /// cycle detection. Production entries are registered in the ctor.
+      void replace_entry(unsigned short interface_type,
+                         std::function<registry_fun> entry);
 
      private:
-      template <typename T>
-      static std::unique_ptr<Interface> default_factory_fun(ProblemDescDB& db,
-                                                            ParallelLibrary& par) {
-        return std::make_unique<T>(db, par);
-      }
-
       Util::GenericFactory<unsigned short, registry_fun,
                           InterfaceRegistryErrorPolicy>
           m_factory;
-
-      std::unordered_map<std::string, std::shared_ptr<Interface>> m_cache;
     };
 }

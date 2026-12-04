@@ -156,6 +156,11 @@ ParallelLibrary* ApplicationInterface::parallel_library_ptr() const
 
 OutputManager* ApplicationInterface::output_manager_ptr() const
 {
+  // When built via the IRStore constructor, sharedStudyServices is set and its
+  // OutputManager comes from the Environment (not from parallelLib), per §3 and
+  // §10.3 of builder_contract.md.
+  if (sharedStudyServices)
+    return sharedStudyServices->output_manager_ptr();
   ParallelLibrary* parallel_lib = parallel_library_ptr();
   return parallel_lib ? &parallel_lib->output_manager() : nullptr;
 }

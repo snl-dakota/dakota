@@ -60,6 +60,21 @@ public:
   }
 
   /**
+   * Register a factory function with the given key, replacing any function
+   * already registered for it.
+   *
+   * \param key the key to associate the given function with
+   * \param fun the function, functor, or function pointer associated with the key
+   *
+   * \return true if a function was already registered for key (and was replaced)
+   */
+  template< typename Fun >
+  bool replace_key( const Key &key, Fun &&fun )
+  {
+    return !m_registrar.insert_or_assign( key, std::function< CreateFun >( std::forward< Fun >( fun ) ) ).second;
+  }
+
+  /**
    * Returns whether a given key is registered.
    *
    * \param key the key to query

@@ -25,6 +25,11 @@ TEST(GenericFactoryTest_tests, factory_create) {
   EXPECT_TRUE(fac.register_key(1, [](int x) { return 2 + x;}));
   EXPECT_TRUE(fac.key_is_registered(1));
   EXPECT_EQ(5, fac.create(1, 3));
+
+  EXPECT_TRUE(fac.replace_key(1, [](int x) { return 10 + x; }));
+  EXPECT_EQ(13, fac.create(1, 3));
+  EXPECT_FALSE(fac.replace_key(2, [](int x) { return 20 + x; }));
+  EXPECT_EQ(23, fac.create(2, 3));
 }
 
 struct test_error_policy
