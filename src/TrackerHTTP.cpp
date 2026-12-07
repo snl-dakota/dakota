@@ -290,7 +290,7 @@ std::string TrackerHTTP::get_uid() const
 std::string TrackerHTTP::get_username() const
 {
   char *whoami = std::getenv("USER");
-  return std::string(whoami);
+  return whoami ? std::string(whoami) : std::string("unknown");
 }
 
 std::string TrackerHTTP::get_hostname() const

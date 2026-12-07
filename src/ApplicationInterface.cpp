@@ -14,7 +14,14 @@
 #include "ProblemDescDB.hpp"
 #include "LibraryRuntimeSupport.hpp"
 #include "StudyServices.hpp"
+#include "DakotaResponse.hpp"
+#include "DakotaVariables.hpp"
 #include <thread>
+
+#ifdef HAVE_AMPL
+#undef NO // avoid name collision from UTILIB
+#include "external/ampl/asl.h"
+#endif // HAVE_AMPL
 
 //#define DEBUG
 #define MICRO_PAUSE 25
@@ -129,10 +136,26 @@ ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_
   failAction(problem_db.get<const String>("interface.failure_capture.action")),
   failRetryLimit(problem_db.get<int>("interface.failure_capture.retry_limit")),
   failRecoveryFnVals(
-    problem_db.get<const RealVector>("interface.failure_capture.recovery_fn_vals"))
+    problem_db.get<const RealVector>("interface.failure_capture.recovery_fn_vals")),
+  algebraicMappings(false), algebraicMappingsFile(""),
+  asl(NULL), amplBound(false), amplHessians(false), numAlgebraicResponses(0)
 {
   // set coreMappings flag based on presence of analysis_drivers specification
   coreMappings = (numAnalysisDrivers > 0);
+
+  // Record algebraic_mappings filename; do NOT parse files here.
+  const String& ampl_file_name
+    = problem_db.get<const String>("interface.algebraic_mappings");
+  if (!ampl_file_name.empty()) {
+#ifndef HAVE_AMPL
+    Cerr << "\nError: algebraic_mappings not supported without the AMPL solver "
+         << "library provided with the Acro package." << std::endl;
+    abort_handler(-1);
+#endif
+    algebraicMappings = true;
+    algebraicMappingsFile = ampl_file_name;
+  }
+
   if (!coreMappings && !algebraicMappings && interfaceType > DEFAULT_INTERFACE){
     Cerr << "\nError: no parameter to response mapping defined in "
 	 << "ApplicationInterface.\n" << std::endl;
@@ -148,6 +171,452 @@ ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_
 
 ApplicationInterface::~ApplicationInterface()
 { }
+
+
+void ApplicationInterface::setup_ampl(bool hessians_needed)
+{
+#ifdef HAVE_AMPL
+  const String& ampl_file_name = algebraicMappingsFile;
+  asl = hessians_needed ? ASL_alloc(ASL_read_pfgh) : ASL_alloc(ASL_read_fg);
+  // allow user input of either stub or stub.nl
+  String stub = (strends(ampl_file_name, ".nl")) ?
+    String(ampl_file_name, 0, ampl_file_name.size() - 3) : ampl_file_name;
+  fint stub_str_len = stub.size();
+  // BMA NOTE: casting away the constness as done historically in DakotaString
+  char* nonconst_stub = (char*) stub.c_str();
+  FILE* ampl_nl = jac0dim(nonconst_stub, stub_str_len);
+  if (!ampl_nl) {
+    Cerr << "\nError: failure opening " << ampl_file_name << std::endl;
+    abort_handler(IO_ERROR);
+  }
+  int rtn = hessians_needed ? pfgh_read(ampl_nl, ASL_return_read_err)
+                            :   fg_read(ampl_nl, ASL_return_read_err);
+  if (rtn) {
+    Cerr << "\nError: AMPL processing problem with " << ampl_file_name
+	 << std::endl;
+    abort_handler(IO_ERROR);
+  }
+
+  // extract input/output tag lists
+  String row = stub + ".row", col = stub + ".col", ampl_tag;
+
+  std::ifstream ampl_col(col.c_str());
+  if (!ampl_col) {
+    Cerr << "\nError: failure opening " << col << std::endl;
+    abort_handler(IO_ERROR);
+  }
+  algebraicVarTags.resize(n_var);
+  for (size_t i=0; i<(size_t)n_var; i++) {
+    std::getline(ampl_col, ampl_tag);
+    if (ampl_col.good())
+      algebraicVarTags[i] = ampl_tag;
+    else {
+      Cerr << "\nError: failure reading AMPL col file " << col << std::endl;
+      abort_handler(IO_ERROR);
+    }
+  }
+
+  std::ifstream ampl_row(row.c_str());
+  if (!ampl_row) {
+    Cerr << "\nError: failure opening " << row << std::endl;
+    abort_handler(IO_ERROR);
+  }
+  algebraicFnTags.resize(n_obj+n_con);
+  algebraicFnTypes.resize(n_obj+n_con);
+  algebraicConstraintWeights.resize(n_con);
+  for (size_t i=0; i<(size_t)(n_obj+n_con); i++) {
+    getline(ampl_row, ampl_tag);
+    if (ampl_row.good()) {
+      algebraicFnTags[i] = ampl_tag;
+      algebraicFnTypes[i] = algebraic_function_type(ampl_tag);
+    }
+    else {
+      Cerr << "\nError: failure reading AMPL row file " << row << std::endl;
+      abort_handler(IO_ERROR);
+    }
+  }
+
+#ifdef DEBUG
+  Cout << ">>>>> algebraicVarTags =\n" << algebraicVarTags
+       << "\n>>>>> algebraicFnTags =\n" << algebraicFnTags
+       << "\n>>>>> algebraicFnTypes =\n" << algebraicFnTypes << std::endl;
+#endif
+
+#endif // HAVE_AMPL
+}
+
+
+void ApplicationInterface::
+bind_algebraic_mappings(const Variables& vars, const Response& response)
+{
+  if (!algebraicMappings)
+    return;
+
+  // Determine if analytic Hessians are needed from the response configuration.
+  const Response::HessianConfig& hess_cfg = response.hessian_config();
+  bool hessians_needed =
+    (hess_cfg.type == Response::HessianType::Analytic) ||
+    (hess_cfg.type == Response::HessianType::Mixed &&
+     !hess_cfg.id_analytic.empty());
+
+  if (!amplBound) {
+    // First call: parse .nl/.col/.row and bind
+    setup_ampl(hessians_needed);
+    init_algebraic_mappings(vars, response);
+
+    // Record the binding
+    amplBound = true;
+    amplHessians = hessians_needed;
+
+    // Record continuous variable labels and ids for mismatch detection
+    StringMultiArrayConstView acv_labels = vars.all_continuous_variable_labels();
+    SizetMultiArrayConstView  acv_ids    = vars.all_continuous_variable_ids();
+    size_t num_acv = acv_labels.size();
+    boundACVLabels.resize(num_acv);
+    boundACVIds.resize(num_acv);
+    for (size_t i = 0; i < num_acv; ++i) {
+      boundACVLabels[i] = acv_labels[i];
+      boundACVIds[i]    = acv_ids[i];
+    }
+    boundFnLabels = response.function_labels();
+  }
+  else {
+    // Subsequent call: verify compatibility
+    bool mismatch = false;
+
+    // Check variable labels/ids
+    StringMultiArrayConstView acv_labels = vars.all_continuous_variable_labels();
+    SizetMultiArrayConstView  acv_ids    = vars.all_continuous_variable_ids();
+    size_t num_acv = acv_labels.size();
+    if (num_acv != boundACVLabels.size()) {
+      mismatch = true;
+    } else {
+      for (size_t i = 0; i < num_acv; ++i) {
+        if (acv_labels[i] != boundACVLabels[i] || acv_ids[i] != boundACVIds[i]) {
+          mismatch = true;
+          break;
+        }
+      }
+    }
+
+    // Check function labels
+    const StringArray& fn_labels = response.function_labels();
+    if (!mismatch && fn_labels != boundFnLabels)
+      mismatch = true;
+
+    if (mismatch) {
+      Cerr << "\nError: interface '" << interfaceId
+           << "' algebraic_mappings binding mismatch: "
+           << "variable or response labels differ from those of the first "
+           << "bound model." << std::endl;
+      abort_handler(INTERFACE_ERROR);
+    }
+
+    // Check Hessian compatibility
+    if (hessians_needed && !amplHessians) {
+      Cerr << "\nError: interface '" << interfaceId
+           << "' algebraic_mappings Hessian mismatch: "
+           << "this model requires analytic Hessians but the interface was "
+           << "set up without Hessian support by an earlier model." << std::endl;
+      abort_handler(INTERFACE_ERROR);
+    }
+  }
+}
+
+
+void ApplicationInterface::
+init_algebraic_mappings(const Variables& vars, const Response& response)
+{
+  size_t i, num_alg_vars = algebraicVarTags.size(),
+    num_alg_fns = algebraicFnTags.size();
+
+  algebraicACVIndices.resize(num_alg_vars);
+  algebraicACVIds.resize(num_alg_vars);
+  StringMultiArrayConstView acv_labels = vars.all_continuous_variable_labels();
+  SizetMultiArrayConstView  acv_ids    = vars.all_continuous_variable_ids();
+  for (i=0; i<num_alg_vars; ++i) {
+    // Note: variable mappings only support continuous variables.
+    //       discrete variables are not directly supported by ASL interface.
+    size_t acv_index = find_index(acv_labels, algebraicVarTags[i]);
+    if (acv_index == _NPOS) {
+      Cerr << "\nError: AMPL column label " << algebraicVarTags[i] << " does "
+	   <<"not exist in Dakota continuous variable descriptors.\n"
+	   << std::endl;
+      abort_handler(INTERFACE_ERROR);
+    }
+    else {
+      algebraicACVIndices[i] = acv_index;
+      algebraicACVIds[i] = acv_ids[acv_index];
+    }
+  }
+
+  algebraicFnIndices.resize(num_alg_fns);
+  const StringArray& fn_labels = response.function_labels();
+  for (size_t i=0; i<num_alg_fns; ++i) {
+    size_t fn_index = Pecos::find_index(fn_labels, algebraicFnTags[i]);
+    if (fn_index == _NPOS) {
+      Cerr << "\nError: AMPL row label " << algebraicFnTags[i] << " does not "
+	   <<"exist in Dakota response descriptors.\n" << std::endl;
+      abort_handler(INTERFACE_ERROR);
+    }
+    else
+      algebraicFnIndices[i] = fn_index;
+  }
+}
+
+
+void ApplicationInterface::
+asv_mapping(const ActiveSet& total_set, ActiveSet& algebraic_set,
+	    ActiveSet& core_set)
+{
+  const ShortArray& total_asv = total_set.request_vector();
+  const SizetArray& total_dvv = total_set.derivative_vector();
+
+  // algebraic_asv/dvv: defined over reduced algebraic function and variable
+  // spaces, simplifying algebraic_mappings() and allowing direct AMPL copies.
+  size_t i, num_alg_fns = algebraicFnTags.size(),
+    num_alg_vars = algebraicVarTags.size();
+  ShortArray algebraic_asv(num_alg_fns);
+  SizetArray algebraic_dvv(num_alg_vars);
+  for (i=0; i<num_alg_fns; i++) // map total_asv to algebraic_asv
+    algebraic_asv[i] = total_asv[algebraicFnIndices[i]];
+
+  algebraic_set.request_vector(algebraic_asv);
+  algebraic_set.derivative_vector(algebraic_dvv);
+  algebraic_set.derivative_start_value(1);
+
+  // core_asv/dvv: same as total_asv for now
+  core_set.request_vector(total_asv);
+  core_set.derivative_vector(total_dvv);
+}
+
+
+void ApplicationInterface::
+asv_mapping(const ActiveSet& algebraic_set, ActiveSet& total_set)
+{
+  const ShortArray& algebraic_asv = algebraic_set.request_vector();
+  size_t i, num_alg_fns = algebraicFnTags.size();
+  for (i=0; i<num_alg_fns; i++) // map algebraic_asv to total_asv
+    total_set.request_value(algebraic_asv[i], algebraicFnIndices[i]);
+}
+
+
+void ApplicationInterface::
+algebraic_mappings(const Variables& vars, const ActiveSet& algebraic_set,
+		   Response& algebraic_response)
+{
+#ifdef HAVE_AMPL
+  // make sure cur_ASL is pointing to the ASL of this interface
+  // this is important for problems with multiple interfaces
+  set_cur_ASL(asl);
+  const ShortArray& algebraic_asv = algebraic_set.request_vector();
+  const SizetArray& algebraic_dvv = algebraic_set.derivative_vector();
+  size_t i, num_alg_fns = algebraic_asv.size(),
+    num_alg_vars = algebraic_dvv.size();
+  bool grad_flag = false, hess_flag = false;
+  for (i=0; i<num_alg_fns; ++i) {
+    if (algebraic_asv[i] & 2)
+      grad_flag = true;
+    if (algebraic_asv[i] & 4)
+      hess_flag = true;
+  }
+
+  // dak_a_c_vars (DAKOTA space) -> nl_vars (reduced AMPL space)
+  const RealVector& dak_a_c_vars = vars.all_continuous_variables();
+  Real* nl_vars = new Real [num_alg_vars];
+  for (i=0; i<num_alg_vars; i++)
+    nl_vars[i] = dak_a_c_vars[algebraicACVIndices[i]];
+
+  // nl_vars -> algebraic_response
+  algebraic_response.reset_inactive(); // zero inactive data
+  Real fn_val; RealVector fn_grad; RealSymMatrix fn_hess;
+  fint err = 0;
+  for (i=0; i<num_alg_fns; i++) {
+    // nl_vars -> response fns via AMPL
+    if (algebraic_asv[i] & 1) {
+      if (algebraicFnTypes[i] > 0)
+	fn_val = objval(algebraicFnTypes[i]-1, nl_vars, &err);
+      else
+	fn_val = conival(-1-algebraicFnTypes[i], nl_vars, &err);
+      if (err) {
+	Cerr << "\nError: AMPL processing failure in objval().\n" << std::endl;
+	abort_handler(INTERFACE_ERROR);
+      }
+      algebraic_response.function_value(fn_val, i);
+    }
+    // nl_vars -> response grads via AMPL
+    if (algebraic_asv[i] & 6) { // need grad for Hessian
+      fn_grad = algebraic_response.function_gradient_view(i);
+      if (algebraicFnTypes[i] > 0)
+	objgrd(algebraicFnTypes[i]-1, nl_vars, fn_grad.values(), &err);
+      else
+	congrd(-1-algebraicFnTypes[i], nl_vars, fn_grad.values(), &err);
+      if (err) {
+	Cerr << "\nError: AMPL processing failure in objgrad().\n" << std::endl;
+	abort_handler(INTERFACE_ERROR);
+      }
+    }
+    // nl_vars -> response Hessians via AMPL
+    if (algebraic_asv[i] & 4) {
+      fn_hess = algebraic_response.function_hessian_view(i);
+      // the fullhess calls must follow corresp call to objgrad/congrad
+      if (algebraicFnTypes[i] > 0)
+	fullhes(fn_hess.values(), num_alg_vars, algebraicFnTypes[i]-1,
+		NULL, NULL);
+      else {
+	algebraicConstraintWeights.assign(algebraicConstraintWeights.size(), 0);
+	algebraicConstraintWeights[-1-algebraicFnTypes[i]] = 1;
+	fullhes(fn_hess.values(), num_alg_vars, num_alg_vars, NULL,
+		&algebraicConstraintWeights[0]);
+      }
+    }
+  }
+  delete [] nl_vars;
+  algebraic_response.function_labels(algebraicFnTags);
+#ifdef DEBUG
+  Cout << ">>>>> algebraic_response.fn_labels\n"
+       << algebraic_response.function_labels() << std::endl;
+#endif // DEBUG
+
+  if (outputLevel > NORMAL_OUTPUT)
+    Cout << "Algebraic mapping applied.\n";
+#endif // HAVE_AMPL
+}
+
+
+/** This function will get invoked even when only algebraic mappings are
+    active (no core mappings from derived_map), since the AMPL
+    algebraic_response may be ordered differently from the total_response.
+    In this case, the core_response object is unused.
+    Note: response_mapping is additive by design — algebraic contributions
+    are added (+=) on top of core contributions. */
+void ApplicationInterface::
+response_mapping(const Response& algebraic_response,
+		 const Response& core_response, Response& total_response)
+{
+  const ShortArray& total_asv = total_response.active_set_request_vector();
+  const SizetArray& total_dvv = total_response.active_set_derivative_vector();
+  size_t i, j, k, num_total_fns = total_asv.size(),
+    num_total_vars = total_dvv.size();
+  bool grad_flag = false, hess_flag = false;
+  for (i=0; i<num_total_fns; ++i) {
+    if (total_asv[i] & 2)
+      grad_flag = true;
+    if (total_asv[i] & 4)
+      hess_flag = true;
+  }
+
+  // core_response contributions to total_response:
+  if (coreMappings) {
+    total_response.reset_inactive();
+    const ShortArray& core_asv = core_response.active_set_request_vector();
+    size_t num_core_fns = core_asv.size();
+    for (i=0; i<num_core_fns; ++i) {
+      if (core_asv[i] & 1)
+	total_response.function_value(core_response.function_value(i), i);
+      if (core_asv[i] & 2)
+	total_response.function_gradient(
+	  core_response.function_gradient_view(i), i);
+      if (core_asv[i] & 4)
+	total_response.function_hessian(core_response.function_hessian(i), i);
+    }
+  }
+  else {
+    // zero all response data before adding algebraic data to it
+    total_response.reset();
+  }
+
+  // algebraic_response contributions to total_response:
+  const ShortArray& algebraic_asv
+    = algebraic_response.active_set_request_vector();
+  size_t num_alg_fns = algebraic_asv.size(),
+    num_alg_vars = algebraic_response.active_set_derivative_vector().size();
+  if (num_alg_fns > num_total_fns) {
+    Cerr << "Error: response size mismatch in ApplicationInterface::"
+	 << "response_mapping()." << std::endl;
+    abort_handler(-1);
+  }
+  if ( (grad_flag || hess_flag) && num_alg_vars > num_total_vars) {
+    Cerr << "Error: derivative variables size mismatch in ApplicationInterface::"
+         << "response_mapping()." << std::endl;
+    abort_handler(-1);
+  }
+  SizetArray algebraic_dvv_indices;
+  if (grad_flag || hess_flag) {
+    algebraic_dvv_indices.resize(num_alg_vars);
+    using Pecos::find_index;
+    for (i=0; i<num_alg_vars; ++i)
+      algebraic_dvv_indices[i] = find_index(total_dvv, algebraicACVIds[i]);
+      // Note: _NPOS return is handled below
+  }
+  // augment total_response (additive)
+  const RealVector& algebraic_fn_vals = algebraic_response.function_values();
+  const RealMatrix& algebraic_fn_grads
+    = algebraic_response.function_gradients();
+  const RealSymMatrixArray& algebraic_fn_hessians
+    = algebraic_response.function_hessians();
+  RealVector total_fn_vals = total_response.function_values_view();
+  for (i=0; i<num_alg_fns; ++i) {
+    size_t fn_index = algebraicFnIndices[i];
+    if (algebraic_asv[i] & 1)
+      total_fn_vals[fn_index] += algebraic_fn_vals[i];
+    if (algebraic_asv[i] & 2) {
+      const Real* algebraic_fn_grad = algebraic_fn_grads[i];
+      RealVector total_fn_grad
+	= total_response.function_gradient_view(fn_index);
+      for (j=0; j<num_alg_vars; j++) {
+	size_t dvv_index = algebraic_dvv_indices[j];
+	if (dvv_index != _NPOS)
+	  total_fn_grad[dvv_index] += algebraic_fn_grad[j];
+      }
+    }
+    if (algebraic_asv[i] & 4) {
+      const RealSymMatrix& algebraic_fn_hess = algebraic_fn_hessians[i];
+      RealSymMatrix total_fn_hess
+	= total_response.function_hessian_view(fn_index);
+      for (j=0; j<num_alg_vars; ++j) {
+	size_t dvv_index_j = algebraic_dvv_indices[j];
+	if (dvv_index_j != _NPOS) {
+	  for (k=0; k<=j; ++k) {
+	    size_t dvv_index_k = algebraic_dvv_indices[k];
+	    if (dvv_index_k != _NPOS)
+	      total_fn_hess(dvv_index_j,dvv_index_k) +=	algebraic_fn_hess(j,k);
+	  }
+	}
+      }
+    }
+  }
+
+  // output response sets:
+  if (outputLevel == DEBUG_OUTPUT) {
+    if (coreMappings) Cout << "core_response:\n" << core_response;
+    Cout << "algebraic_response:\n" << algebraic_response
+	 << "total_response:\n"     << total_response << '\n';
+  }
+}
+
+
+int ApplicationInterface::algebraic_function_type(String functionTag)
+{
+#ifdef HAVE_AMPL
+  int i;
+  for (i=0; i<n_obj; i++)
+    if (strcontains(functionTag, obj_name(i)))
+      return i+1;
+  for (i=0; i<n_con; i++)
+    if (strcontains(functionTag, con_name(i)))
+      return -(i+1);
+
+  Cerr << "Error: No function type available for \'" << functionTag << "\' "
+       << "via algebraic_mappings interface." << std::endl;
+  abort_handler(INTERFACE_ERROR);
+  return 0; // does not get returned but quiets compiler warning
+#else
+  return 0;
+#endif // HAVE_AMPL
+}
+
+
 ParallelLibrary* ApplicationInterface::parallel_library_ptr() const
 {
   return (&parallelLib == &dummy_lib) ? nullptr : &parallelLib;
@@ -233,9 +702,25 @@ ApplicationInterface(const IRStore& interface_store,
   failAction(interface_store.get<String>("failure_capture.action")),
   failRetryLimit(interface_store.get<int>("failure_capture.retry_limit")),
   failRecoveryFnVals(
-    interface_store.get<RealVector>("failure_capture.recovery_fn_vals"))
+    interface_store.get<RealVector>("failure_capture.recovery_fn_vals")),
+  algebraicMappings(false), algebraicMappingsFile(""),
+  asl(NULL), amplBound(false), amplHessians(false), numAlgebraicResponses(0)
 {
   coreMappings = (numAnalysisDrivers > 0);
+
+  // Record algebraic_mappings filename if present in the store; do NOT parse.
+  const String ampl_file_name = interface_store.contains("algebraic_mappings")
+    ? interface_store.get<String>("algebraic_mappings") : String();
+  if (!ampl_file_name.empty()) {
+#ifndef HAVE_AMPL
+    Cerr << "\nError: algebraic_mappings not supported without the AMPL solver "
+         << "library provided with the Acro package." << std::endl;
+    abort_handler(-1);
+#endif
+    algebraicMappings = true;
+    algebraicMappingsFile = ampl_file_name;
+  }
+
   if (!coreMappings && !algebraicMappings && interfaceType > DEFAULT_INTERFACE) {
     Cerr << "\nError: no parameter to response mapping defined in "
          << "ApplicationInterface.\n" << std::endl;
@@ -606,8 +1091,12 @@ void ApplicationInterface::map(std::shared_ptr<Variables> vars, const ActiveSet&
   ActiveSet core_set;
 
   if (algebraicMappings) {
-    if (evalIdCntr == 1)
-      init_algebraic_mappings(*vars, response);
+    if (!amplBound) {
+      Cerr << "\nError: interface '" << interfaceId
+           << "' has algebraic_mappings but was not bound to a model before "
+           << "evaluation." << std::endl;
+      abort_handler(INTERFACE_ERROR);
+    }
 
     // Always allocate a separate algebraic_resp, even if no coreMappings.
     // Cannot share a rep with the incoming response, because even if only

@@ -14,12 +14,12 @@ Key mapping rule: `ProblemDescDB::get<T>("interface.X")` → `IRStore.get<T>("X"
 | `interfaceType` | Interface | `problem_db.get<unsigned short>("interface.type")` | `get_or_default<unsigned short>(store,"type",DEFAULT_INTERFACE)` | SAME (IR default = DEFAULT_INTERFACE) |
 | `interfaceId` | Interface | `problem_db.get<const String>("interface.id")` | `get_or_default<String>(store,"id","")` → auto-id if empty | SAME |
 | `analysisComponents` | Interface | `problem_db.get<const String2DArray>("interface.application.analysis_components")` | `get_or_default<String2DArray>(store,"application.analysis_components",{})` | SAME |
-| `algebraicMappings` | Interface | reads `interface.algebraic_mappings`; if non-empty, processes AMPL file and sets `algebraicMappings=true` | **not read at all**; always `false` | **MISSING** (IRStore ctor): AMPL block skipped entirely (DakotaInterface.cpp:184–202 vs 77–181) |
-| `asl` | Interface | set to allocated ASL pointer if `algebraic_mappings` specified | always `NULL` | **MISSING** (same as above) |
-| `algebraicVarTags` | Interface | populated from AMPL .col file | empty | **MISSING** |
-| `algebraicFnTags` | Interface | populated from AMPL .row file | empty | **MISSING** |
-| `algebraicFnTypes` | Interface | populated from AMPL .row file | empty | **MISSING** |
-| `algebraicConstraintWeights` | Interface | resized from AMPL n_con | empty | **MISSING** |
+| `algebraicMappings` | ApplicationInterface | reads `interface.algebraic_mappings`; sets `algebraicMappings=true` if non-empty; **does not parse** | reads `algebraic_mappings` from store; same logic | SAME (parsing deferred to `bind_algebraic_mappings()`) |
+| `algebraicMappingsFile` | ApplicationInterface | stores filename string | stores filename string | SAME |
+| `asl` | ApplicationInterface | `NULL` (parsing deferred) | `NULL` (parsing deferred) | SAME |
+| `amplBound` | ApplicationInterface | `false` (not yet bound) | `false` (not yet bound) | SAME |
+| `amplHessians` | ApplicationInterface | `false` (not yet bound) | `false` (not yet bound) | SAME |
+| `algebraicVarTags`, `algebraicFnTags`, `algebraicFnTypes`, `algebraicConstraintWeights` | ApplicationInterface | empty (populated at bind time) | empty (populated at bind time) | SAME |
 | `outputLevel` | Interface | **`method.output`** (cross-block read, block="method") | hard-coded `NORMAL_OUTPUT` | **DIFFERENT** (DakotaInterface.cpp:83 vs 191); differs whenever user specifies `output debug/verbose/quiet/silent` in method block |
 | `fineGrainEvalCounters` | Interface | `outputLevel > NORMAL_OUTPUT` (depends on method.output) | `NORMAL_OUTPUT > NORMAL_OUTPUT` = false | **DIFFERENT** (consequence of outputLevel); always false in IRStore path regardless of verbosity (DakotaInterface.cpp:84 vs 192) |
 | `currEvalId` | Interface | 0 | 0 | SAME |
@@ -93,17 +93,16 @@ Key mapping rule: `ProblemDescDB::get<T>("interface.X")` → `IRStore.get<T>("X"
 
 ## 2. Body Side Effects
 
-### Interface(ProblemDescDB) ctor body (DakotaInterface.cpp:91–181)
-- Opens and parses AMPL `.nl` file when `interface.algebraic_mappings` is non-empty; also opens `.col`/`.row` files. This can emit error messages (`Cerr`) and call `abort_handler(IO_ERROR)` if files are missing. Allocates an `ASL*` struct.
-- Sets `algebraicMappings = true`, populates `algebraicVarTags`, `algebraicFnTags`, `algebraicFnTypes`, `algebraicConstraintWeights`.
-- **None of this happens in the IRStore path.**
+### Interface(ProblemDescDB) ctor body
+- Assigns `interfaceId` auto-id if empty. No AMPL parsing (moved to `bind_algebraic_mappings()`).
 
-### Interface(IRStore) ctor body (DakotaInterface.cpp:197–202)
-- Only assigns `interfaceId` auto-id if empty. No AMPL handling, no error checks for algebraic_mappings.
+### Interface(IRStore) ctor body
+- Same as DB ctor body. No AMPL parsing.
 
 ### ApplicationInterface ctor bodies — identical on both sides
+- Both read `algebraic_mappings` filename, set `algebraicMappings`, initialize `asl=NULL`, `amplBound=false`. **No file parsing.**
 - Both set `coreMappings = (numAnalysisDrivers > 0)`.
-- Both emit `Cerr` / `abort_handler(-1)` if `!coreMappings && !algebraicMappings && interfaceType > DEFAULT_INTERFACE`. Note: since `algebraicMappings = false` on the IRStore path (AMPL block missing), if someone specifies an `interfaceType > DEFAULT_INTERFACE` with no analysis drivers and no AMPL, the IRStore path will abort the same as the DB path. With a valid SYSTEM_INTERFACE + drivers this check passes on both sides.
+- Both emit `Cerr` / `abort_handler(-1)` if `!coreMappings && !algebraicMappings && interfaceType > DEFAULT_INTERFACE`.
 - Both emit `Cerr` / `abort_handler(INTERFACE_ERROR)` if `batchEval && failAction == "continuation"`.
 
 ### ProcessApplicInterface ctor bodies — identical on both sides
@@ -123,7 +122,7 @@ These are `ProblemDescDB::get<T>` calls where the block prefix is NOT `"interfac
 | DB block.key | Used for member | IRStore status |
 |---|---|---|
 | `method.output` | `outputLevel` (Interface, DakotaInterface.cpp:83) | **MISSING** — IRStore path hard-codes `NORMAL_OUTPUT` (DakotaInterface.cpp:191) |
-| `responses.hessian_type` | `asl` allocation mode inside AMPL block (DakotaInterface.cpp:106) | **MISSING** — entire AMPL block is absent in IRStore path |
+| `responses.hessian_type` | Hessian mode for AMPL `asl` allocation | read from injected `Response` in `bind_algebraic_mappings()` — not a cross-block read |
 
 No other cross-block reads exist in the four constructor chains.
 
@@ -153,5 +152,5 @@ The `Interface::output_level(short level)` setter exists (DakotaInterface.cpp:23
 |---|------|---------------------|--------------------------|--------|
 | 1 | `outputLevel` DIFFERENT | DakotaInterface.cpp:83 (reads `method.output`) | DakotaInterface.cpp:191 (hard-codes NORMAL_OUTPUT) | Affects verbosity of all Cout/Cerr inside the interface at non-NORMAL output levels |
 | 2 | `fineGrainEvalCounters` DIFFERENT | DakotaInterface.cpp:84 | DakotaInterface.cpp:192 (always false) | Fine-grained per-function eval counters never activated in IRStore path |
-| 3 | AMPL block MISSING | DakotaInterface.cpp:100–180 | DakotaInterface.cpp:184–202 (omitted) | `algebraicMappings=false`, `asl=NULL`, tags/types/weights unpopulated; `interface.algebraic_mappings` silently ignored |
+| 3 | ~~AMPL block MISSING~~ | — | — | **RESOLVED**: AMPL state moved to `ApplicationInterface`; both ctors record filename; parsing deferred to `bind_algebraic_mappings()`. Both paths are equivalent. |
 | 4 | `sharedStudyServices` DIFFERENT | ApplicationInterface.cpp:86–146 (nullptr) | ApplicationInterface.cpp:183–244 (set) | Design difference; `parallelLib`/`runOptions` equivalently bound in both paths |

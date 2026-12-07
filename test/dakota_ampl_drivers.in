@@ -1,0 +1,106 @@
+#@ s*: Label=FastTest
+#@ *: DakotaConfig=HAVE_AMPL
+#@ s2: DakotaConfig=HAVE_OPTPP
+#@ *: ReqFiles=dakota_ampl_tb.unc.nl,dakota_ampl_tb.unc.col,dakota_ampl_tb.unc.row
+# dakota_ampl_drivers.in
+#
+# Tests for algebraic_mappings combined with analysis drivers.
+#
+# s0: direct interface + text_book (direct) driver + AMPL subset (unc.nl, obj
+#     only), synchronous vector_parameter_study; exercises the synchronous
+#     AMPL+driver merge in ApplicationInterface::map().
+#     NOTE: the merge is ADDITIVE (+=), so obj = AMPL_obj + driver_obj = 4e-4.
+# s1: fork interface + text_book (fork) driver + AMPL subset, asynchronous
+#     evaluation_concurrency = 2; exercises the AMPL merge in
+#     ApplicationInterface::synchronize() (beforeSynchAlgPRPQueue path).
+#     Same additive result as s0.
+# s2: hybrid_sequential; two models sharing one AMPL-only interface (unc.nl,
+#     id_interface = 'AMPL_I').  M1 uses no_gradients (VPS) then M2 uses
+#     analytic_gradients (optpp_q_newton).  Documents that one shared AMPL
+#     interface works across both models when variable and response labels match.
+#     (Renamed from s3 to s2 to avoid a gap in test numbering; s2 for the
+#     synchronize_nowait code path was omitted as efficient_global is too heavy
+#     for a "small and fast" test.)
+
+# environment block for s2 only
+# environment,                                                            #s2
+#   top_method_pointer = 'HS'                                             #s2
+
+# --- s0, s1 method: simple parameter study ---
+method,                                                                   #s0,#s1
+  vector_parameter_study                                                  #s0,#s1
+    step_vector = 0.1 0.1                                                 #s0,#s1
+    num_steps = 3                                                         #s0,#s1
+
+# --- s2 methods: hybrid sequential ---
+# method,                                                                 #s2
+#   id_method = 'HS'                                                      #s2
+#   hybrid_sequential                                                     #s2
+#     method_pointer_list = 'VPS' 'OPT'                                   #s2
+#
+# method,                                                                 #s2
+#   id_method = 'VPS'                                                     #s2
+#   vector_parameter_study                                                #s2
+#     step_vector = 0.1 0.1                                               #s2
+#     num_steps = 3                                                        #s2
+#   model_pointer = 'M1'                                                  #s2
+#
+# method,                                                                 #s2
+#   id_method = 'OPT'                                                     #s2
+#   optpp_q_newton                                                        #s2
+#     max_iterations = 10                                                 #s2
+#     convergence_tolerance = 1.0e-6                                      #s2
+#   model_pointer = 'M2'                                                  #s2
+
+# --- s2 models sharing AMPL interface ---
+# model,                                                                  #s2
+#   id_model = 'M1'                                                       #s2
+#   single                                                                #s2
+#   interface_pointer = 'AMPL_I'                                          #s2
+#   responses_pointer = 'R1'                                              #s2
+#
+# model,                                                                  #s2
+#   id_model = 'M2'                                                       #s2
+#   single                                                                #s2
+#   interface_pointer = 'AMPL_I'                                          #s2
+#   responses_pointer = 'R2'                                              #s2
+
+variables,
+  continuous_design = 2
+    initial_point  0.9  1.1
+    lower_bounds   0.5 -2.9
+    upper_bounds   5.8  2.9
+    descriptors    'x1'  'x2'
+
+interface,
+  direct                                                                  #s0
+# fork                                                                    #s1
+# asynchronous                                                            #s1
+#   evaluation_concurrency = 2                                            #s1
+  analysis_drivers = 'text_book'                                         #s0,#s1
+  algebraic_mappings = 'dakota_ampl_tb.unc.nl'
+# id_interface = 'AMPL_I'                                                 #s2
+
+# --- s0, s1 responses: obj (from AMPL unc.nl) + c1, c2 (from text_book) ---
+responses,                                                                #s0,#s1
+  objective_functions = 1                                                 #s0,#s1
+  nonlinear_inequality_constraints = 2                                    #s0,#s1
+  response_descriptors = 'obj' 'c1' 'c2'                                 #s0,#s1
+  no_gradients                                                            #s0,#s1
+  no_hessians                                                             #s0,#s1
+
+# --- s2 responses: R1 (no_gradients for VPS on M1) ---
+# responses,                                                              #s2
+#   id_responses = 'R1'                                                   #s2
+#   objective_functions = 1                                               #s2
+#   response_descriptors = 'obj'                                          #s2
+#   no_gradients                                                          #s2
+#   no_hessians                                                           #s2
+#
+# --- s2 responses: R2 (analytic_gradients for OPT on M2) ---
+# responses,                                                              #s2
+#   id_responses = 'R2'                                                   #s2
+#   objective_functions = 1                                               #s2
+#   response_descriptors = 'obj'                                          #s2
+#   analytic_gradients                                                    #s2
+#   no_hessians                                                           #s2

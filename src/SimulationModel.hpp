@@ -241,9 +241,6 @@ private:
 inline std::shared_ptr<Interface> SimulationModel::derived_interface()
 { return userDefinedInterface; }
 
-inline void SimulationModel::derived_interface(std::shared_ptr<Interface> di)
-{ userDefinedInterface = di; }
-
 
 /* There is a default solution level (nominal settings) even if no
    solution control is provided */

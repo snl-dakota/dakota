@@ -13,6 +13,7 @@
 #include "ParallelLibrary.hpp"
 #include "ProblemDescDB.hpp"
 #include "DakotaVariables.hpp"
+#include "DakotaResponse.hpp"
 #include "interface_builders.hpp"
 
 #include "SysCallApplicInterface.hpp"
@@ -42,14 +43,17 @@
 
 #include "ApproximationInterface.hpp"
 
-#ifdef HAVE_AMPL
-#undef NO // avoid name collision from UTILIB
-#include "external/ampl/asl.h"
-#endif // HAVE_AMPL
-
 
 namespace Dakota {
     namespace InterfaceUtils {
+
+        void bind_to_model(Interface& iface, const Variables& vars,
+                           const Response& response)
+        {
+          // ApplicationInterface.hpp is included above; this is the only cast site.
+          if (auto* app = dynamic_cast<ApplicationInterface*>(&iface))
+            app->bind_algebraic_mappings(vars, response);
+        }
 
         // Derived class factory (legacy path: no BuildContext, used when
         // Interface::get_interface() finds no registered BuildContext).
@@ -59,9 +63,7 @@ namespace Dakota {
 
           // In the case where a derived interface type has been selected for managing
           // analysis_drivers, then this determines the instantiation and any
-          // algebraic mappings are overlayed by ApplicationInterface.
-          const String& algebraic_map_file
-            = problem_db.get<const String>("interface.algebraic_mappings");
+          // algebraic mappings are recorded (and later bound) by ApplicationInterface.
           if (interface_type == SYSTEM_INTERFACE)
             return std::make_shared<SysCallApplicInterface>(problem_db, parallel_lib);
           else if (interface_type == FORK_INTERFACE) {
@@ -125,21 +127,14 @@ namespace Dakota {
           //else if (interface_type == APPROX_INTERFACE)
           //  return std::make_shared<ApproximationInterface>(problem_db, num_acv, num_fns);
 
-          // In the case where only algebraic mappings are used, then no derived map
-          // functionality is needed and ApplicationInterface is used
-          else if (!algebraic_map_file.empty()) {
-#ifdef DEBUG
-            Cout << ">>>>> new ApplicationInterface: " << algebraic_map_file
-                 << std::endl;
-#endif // DEBUG
-            return std::make_shared<ApplicationInterface>(problem_db, parallel_lib);
-          }
-
           // If the interface type is empty (e.g., from default interface materialization
-          // in ProblemDescDB::check_input()), then ApplicationInterface used
+          // in ProblemDescDB::check_input()), then ApplicationInterface used.
+          // AMPL-only interfaces (algebraic_mappings with no driver) also land
+          // here; they are expected, so no warning.
           else if (interface_type == DEFAULT_INTERFACE) {
-            Cerr << "Warning: empty interface type in Interface::get_interface()."
-                 << std::endl;
+            if (problem_db.get<const String>("interface.algebraic_mappings").empty())
+              Cerr << "Warning: empty interface type in Interface::get_interface()."
+                   << std::endl;
             return std::make_shared<ApplicationInterface>(problem_db, parallel_lib);
           }
 
@@ -249,16 +244,14 @@ namespace Dakota {
       // as a Cerr warning, not an error), then falls back to ApplicationInterface.
       m_factory.register_key(DEFAULT_INTERFACE,
         [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {
-          // Check for algebraic mappings first (always a legacy path)
-          const IRStore& s = ctx.store(ref);
-          const String algmap = s.contains("algebraic_mappings")
-                              ? s.get<String>("algebraic_mappings") : String();
-          if (!algmap.empty()) {
-            // AMPL: out of scope for builders (see builder_contract.md §8)
-            return legacy_db_ctor<ApplicationInterface>(ctx, ref);
-          }
-          Cerr << "Warning: empty interface type in Interface::get_interface()."
-               << std::endl;
+          // AMPL-only interfaces (algebraic_mappings with no driver) are an
+          // expected use of the default type: don't warn for them.
+          const IRStore& store = ctx.store(ref);
+          const bool ampl_only = store.contains("algebraic_mappings") &&
+            !store.get<String>("algebraic_mappings").empty();
+          if (!ampl_only)
+            Cerr << "Warning: empty interface type in Interface::get_interface()."
+                 << std::endl;
           return legacy_db_ctor<ApplicationInterface>(ctx, ref);
         });
     }

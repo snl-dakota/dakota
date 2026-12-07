@@ -49,7 +49,6 @@ ApproximationInterface(ProblemDescDB& problem_db, const Variables& am_vars,
   // Override these inherited settings.
   interfaceId = String("APPROX_INTERFACE_") + std::to_string(++approxIdNum);
   interfaceType = APPROX_INTERFACE;
-  algebraicMappings = false; // for now; *** TO DO ***
 
   // process approxFnIndices.  SizetSets are sorted and unique.  Error checking
   // is performed in SurrogateModel and does not need to be replicated here.
@@ -146,7 +145,6 @@ ApproximationInterface(const IRStore& model_store, const Variables& am_vars,
 {
   interfaceId = String("APPROX_INTERFACE_") + std::to_string(++approxIdNum);
   interfaceType = APPROX_INTERFACE;
-  algebraicMappings = false;
 
   const size_t num_fns = fn_labels.size();
   if (approxFnIndices.empty())
@@ -234,26 +232,11 @@ map(std::shared_ptr<Variables> vars, const ActiveSet& set, Response& response,
   //if (asvControlFlag) // else leave response ActiveSet as initialized
   response.active_set(set); // set the current ActiveSet within the response
 
-  // Subdivide set for algebraic_mappings() and derived_map()
-  Response algebraic_response, core_response; // empty handles
+  // Subdivide set for derived_map()
+  Response core_response; // empty handle
   ActiveSet core_set;
 
-  if (algebraicMappings) {
-    if (evalIdCntr == 1)
-      init_algebraic_mappings(*vars, response);
-    if (coreMappings) { // both mappings
-      ActiveSet algebraic_set;
-      asv_mapping(set, algebraic_set, core_set);
-      algebraic_response = Response(SIMULATION_RESPONSE, algebraic_set);
-      algebraic_mappings(*vars, algebraic_set, algebraic_response);
-      // separate core_response from response
-      core_response = response.copy();
-      core_response.active_set(core_set);
-    }
-    else // algebraic mappings only
-      algebraic_mappings(*vars, set, response);
-  }
-  else if (coreMappings) { // analysis_driver mappings only
+  if (coreMappings) { // analysis_driver mappings only
     core_set      = set;
     core_response = response; // shared rep
   }
@@ -364,9 +347,6 @@ map(std::shared_ptr<Variables> vars, const ActiveSet& set, Response& response,
       }
     }
   }
-
-  if (algebraicMappings && coreMappings)
-    response_mapping(algebraic_response, core_response, response);
 
   if (outputLevel > NORMAL_OUTPUT)
     Cout << "\nActive response data for approximate fn evaluation "

@@ -17,6 +17,9 @@
 #include "DakotaInterfaceEnums.hpp"
 #include <memory>
 
+// always declare ASL rather than have a conditionally included class member
+struct ASL;
+
 namespace Dakota {
 
 #define FALL_THROUGH 0
@@ -53,6 +56,11 @@ public:
   /// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
   DAKOTA_LEGACY_DB_CTOR ApplicationInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib); ///< constructor
   ~ApplicationInterface() override;                               ///< destructor
+
+  /// Bind AMPL algebraic mappings to the given model variables/response.
+  /// No-op if algebraicMappings is false.  First call parses the .nl/.col/.row
+  /// files and records binding; subsequent calls verify the binding matches.
+  void bind_algebraic_mappings(const Variables& vars, const Response& response);
 
 protected:
 
@@ -312,11 +320,83 @@ protected:
   const RealVector& failure_recovery_values() const
   { return failRecoveryFnVals; }
 
+  /// flag for the presence of algebraic_mappings (AMPL .nl file)
+  bool algebraicMappings;
+  /// filename of the AMPL .nl stub (without .nl extension may be present)
+  String algebraicMappingsFile;
+
+  // AMPL function/variable mapping data (populated by setup_ampl):
+
+  /// set of variable tags from AMPL stub.col
+  StringArray algebraicVarTags;
+  /// set of function tags from AMPL stub.row
+  StringArray algebraicFnTags;
+  /// function type: > 0 = objective, < 0 = constraint
+  IntArray algebraicFnTypes;
+  /// set of weights for computing Hessian matrices for algebraic constraints
+  RealArray algebraicConstraintWeights;
+  /// pointer to an AMPL solver library (ASL) object
+  ASL* asl;
+
+  // AMPL binding data (populated by bind_algebraic_mappings):
+
+  /// whether bind_algebraic_mappings has been called
+  bool amplBound;
+  /// whether the AMPL file was parsed with Hessian support
+  bool amplHessians;
+  /// continuous-variable labels recorded at first bind
+  StringArray boundACVLabels;
+  /// continuous-variable ids recorded at first bind
+  SizetArray boundACVIds;
+  /// function labels recorded at first bind
+  StringArray boundFnLabels;
+
+  // AMPL index arrays (populated by init_algebraic_mappings):
+
+  /// set of indices mapping AMPL algebraic variables to Dakota all cv's
+  SizetArray algebraicACVIndices;
+  /// set of ids mapping AMPL algebraic variables to Dakota all cv's
+  SizetArray algebraicACVIds;
+  /// set of indices mapping AMPL algebraic functions to Dakota response fns
+  SizetArray algebraicFnIndices;
+  /// number of algebraic responses (objectives+constraints)
+  int numAlgebraicResponses;
+
 private:
 
   //
   //- Heading: Member functions (evaluations)
   //
+
+  /// Parse the AMPL .nl/.col/.row files; called by bind_algebraic_mappings.
+  void setup_ampl(bool hessians_needed);
+
+  /// Define algebraicACVIndices, algebraicACVIds, and algebraicFnIndices
+  void init_algebraic_mappings(const Variables& vars, const Response& response);
+
+  /// define the evaluation requirements for algebraic_mappings()
+  /// (algebraic_set) and the core Application/Approximation mapping (core_set)
+  /// from the total Interface evaluation requirements (total_set)
+  void asv_mapping(const ActiveSet& total_set, ActiveSet& algebraic_set,
+		   ActiveSet& core_set);
+
+  /// map an algebraic ASV back to original total ordering for asynch recovery
+  void asv_mapping(const ActiveSet& algebraic_set, ActiveSet& total_set);
+
+  /// evaluate the algebraic_response using the AMPL solver library
+  void algebraic_mappings(const Variables& vars, const ActiveSet& algebraic_set,
+			  Response& algebraic_response);
+
+  /// combine the response from algebraic_mappings() with the response
+  /// from derived_map() to create the total response.
+  /// Note: response_mapping is additive by design — algebraic contributions
+  /// are added (+=) on top of core contributions.
+  void response_mapping(const Response& algebraic_response,
+			const Response& core_response,
+			Response& total_response);
+
+  /// Used by algebraic mappings to determine the correct AMPL function type
+  int algebraic_function_type(String functionTag);
 
   /// checks data_pairs and beforeSynchCorePRPQueue to see if the current
   /// evaluation request has already been performed or queued

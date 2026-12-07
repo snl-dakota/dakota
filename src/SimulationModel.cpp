@@ -13,6 +13,7 @@
 #include "LibraryRuntimeSupport.hpp"
 #include "ProblemDescDB.hpp"
 #include "MarginalsCorrDistribution.hpp"
+#include "interface_utils.hpp"
 
 static const char rcsId[]="@(#) $Id: SimulationModel.cpp 6492 2009-12-19 00:04:28Z briadam $";
 
@@ -42,6 +43,11 @@ SimulationModel::SimulationModel(ProblemDescDB& problem_db, ParallelLibrary& par
 
   initialize_solution_recovery(
     probDescDB.get<const String>("model.simulation.cost_recovery_metadata"));
+
+  // Bind AMPL algebraic mappings (no-op if no algebraic_mappings specified)
+  if (userDefinedInterface)
+    InterfaceUtils::bind_to_model(*userDefinedInterface, *currentVariables,
+                                  currentResponse);
 
   // Error checks can encompass a model ensemble at a higher level
   //if (solnCntlCostMap.empty() && costMetadataIndex == _NPOS)
@@ -74,6 +80,21 @@ SimulationModel::SimulationModel(const IRStore& model_store,
 
   initialize_solution_recovery(
     model_store.get<String>("simulation.cost_recovery_metadata"));
+
+  // Bind AMPL algebraic mappings (no-op if no algebraic_mappings specified)
+  if (userDefinedInterface)
+    InterfaceUtils::bind_to_model(*userDefinedInterface, *currentVariables,
+                                  currentResponse);
+}
+
+
+void SimulationModel::derived_interface(std::shared_ptr<Interface> di)
+{
+  userDefinedInterface = std::move(di);
+  // Bind AMPL algebraic mappings to the new interface (no-op if none)
+  if (userDefinedInterface)
+    InterfaceUtils::bind_to_model(*userDefinedInterface, *currentVariables,
+                                  currentResponse);
 }
 
 

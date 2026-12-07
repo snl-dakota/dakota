@@ -1,0 +1,111 @@
+#@ s*: Label=FastTest
+#@ *: DakotaConfig=HAVE_AMPL
+#@ *: ReqFiles=dakota_ampl_tb.unc.nl,dakota_ampl_tb.unc.col,dakota_ampl_tb.unc.row
+#@ s0: WillFail=true
+#@ s1: WillFail=true
+# dakota_ampl_binding.in
+#
+# Tests for bind_algebraic_mappings() mismatch detection (DP-1421).
+#
+# s0: Two models sharing one AMPL interface (id_interface = 'AMPL_I').
+#     MOD1 uses variables descriptors 'x1' 'x2' (match the .col file).
+#     MOD2 uses the same descriptors in the other order, 'x2' 'x1'. Both
+#     models share the one cached AMPL_I interface; before binding was
+#     checked, MOD2 would silently reuse MOD1's variable indices. Now the
+#     second bind detects the different layout and aborts at startup.
+#     WillFail=true: expects nonzero exit (abort).
+#
+# s1: Two models sharing one AMPL interface (id_interface = 'AMPL_I').
+#     MOD1 uses no_hessians (binds without Hessian support).
+#     MOD2 uses analytic_hessians (second bind detects Hessian mismatch).
+#     WillFail=true: expects nonzero exit (abort).
+
+environment,
+  top_method_pointer = 'HS'
+
+method,
+  id_method = 'HS'
+  hybrid_sequential
+    method_pointer_list = 'M1' 'M2'
+
+method,
+  id_method = 'M1'
+  vector_parameter_study
+    step_vector = 0.1 0.1
+    num_steps = 1
+  model_pointer = 'MOD1'
+
+method,
+  id_method = 'M2'
+  vector_parameter_study
+    step_vector = 0.1 0.1
+    num_steps = 1
+  model_pointer = 'MOD2'
+
+# s0: MOD1 uses V1 (x1, x2 — match AMPL .col), MOD2 uses V2 (y1, y2 — mismatch)
+model,                                            #s0
+  id_model = 'MOD1'                               #s0
+  single                                          #s0
+  interface_pointer = 'AMPL_I'                   #s0
+  variables_pointer = 'V1'                        #s0
+  responses_pointer = 'R1'                        #s0
+
+model,                                            #s0
+  id_model = 'MOD2'                               #s0
+  single                                          #s0
+  interface_pointer = 'AMPL_I'                   #s0
+  variables_pointer = 'V2'                        #s0
+  responses_pointer = 'R1'                        #s0
+
+# s1: Both models use V1; MOD1 has no_hessians, MOD2 has analytic_hessians
+model,                                            #s1
+  id_model = 'MOD1'                               #s1
+  single                                          #s1
+  interface_pointer = 'AMPL_I'                   #s1
+  variables_pointer = 'V1'                        #s1
+  responses_pointer = 'R1'                        #s1
+
+model,                                            #s1
+  id_model = 'MOD2'                               #s1
+  single                                          #s1
+  interface_pointer = 'AMPL_I'                   #s1
+  variables_pointer = 'V1'                        #s1
+  responses_pointer = 'R2'                        #s1
+
+interface,
+  id_interface = 'AMPL_I'
+  algebraic_mappings = 'dakota_ampl_tb.unc.nl'
+
+# V1: variable descriptors matching the AMPL .col file (used by both s0 and s1)
+variables,
+  id_variables = 'V1'
+  continuous_design = 2
+    initial_point  0.9  1.1
+    lower_bounds   0.5 -2.9
+    upper_bounds   5.8  2.9
+    descriptors    'x1'  'x2'
+
+# V2: same descriptors as V1, reordered — triggers the binding mismatch in s0
+variables,                                        #s0
+  id_variables = 'V2'                             #s0
+  continuous_design = 2                           #s0
+    initial_point  1.1  0.9                       #s0
+    lower_bounds  -2.9  0.5                       #s0
+    upper_bounds   2.9  5.8                       #s0
+    descriptors    'x2'  'x1'                     #s0
+
+# R1: no Hessians (used as first-bound response in both s0 and s1)
+responses,
+  id_responses = 'R1'
+  objective_functions = 1
+  response_descriptors = 'obj'
+  no_gradients
+  no_hessians
+
+# R2: analytic Hessians — triggers Hessian mismatch in s1
+responses,                                        #s1
+  id_responses = 'R2'                             #s1
+  objective_functions = 1                         #s1
+  response_descriptors = 'obj'                    #s1
+  analytic_gradients                              #s1
+  analytic_hessians                               #s1

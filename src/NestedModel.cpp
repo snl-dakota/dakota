@@ -19,6 +19,7 @@
 #include "LibraryRuntimeSupport.hpp"
 #include "DakotaAnalyzer.hpp"
 #include "DakotaMinimizer.hpp"
+#include "interface_utils.hpp"
 
 #include <stdexcept>
 
@@ -105,6 +106,11 @@ NestedModel::NestedModel(ProblemDescDB& problem_db, ParallelLibrary& parallel_li
   initialize_subordinate_study_state(nullptr, constructed_sub_model,
                                      subMethodPointer);
   initialize_variable_mappings(primary_var_mapping, secondary_var_mapping);
+
+  // Bind AMPL algebraic mappings (no-op if no algebraic_mappings specified)
+  if (optionalInterface)
+    InterfaceUtils::bind_to_model(*optionalInterface, *currentVariables,
+                                  optInterfaceResponse);
 }
 
 
@@ -154,8 +160,23 @@ NestedModel::NestedModel(const IRStore& model_store,
   secondaryVarMappingSpec
     = model_store.get<StringArray>("nested.secondary_variable_mapping");
   initialize_variable_mappings(primaryVarMappingSpec, secondaryVarMappingSpec);
+
+  // Bind AMPL algebraic mappings (no-op if no algebraic_mappings specified)
+  if (optionalInterface)
+    InterfaceUtils::bind_to_model(*optionalInterface, *currentVariables,
+                                  optInterfaceResponse);
 }
 
+
+
+void NestedModel::derived_interface(std::shared_ptr<Interface> di)
+{
+  optionalInterface = std::move(di);
+  // Bind AMPL algebraic mappings to the new interface (no-op if none)
+  if (optionalInterface)
+    InterfaceUtils::bind_to_model(*optionalInterface, *currentVariables,
+                                  optInterfaceResponse);
+}
 
 
 void NestedModel::initialize_runtime_execution_context(int iterator_servers,

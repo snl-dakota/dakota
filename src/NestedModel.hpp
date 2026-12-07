@@ -528,8 +528,7 @@ inline std::shared_ptr<Interface> NestedModel::derived_interface()
 { return optionalInterface; }
 
 
-inline void NestedModel::derived_interface(std::shared_ptr<Interface> di)
-{ optionalInterface = di; }
+// Non-inline: calls InterfaceUtils::bind_to_model (see NestedModel.cpp)
 
 
 inline const RealVector& NestedModel::error_estimates()

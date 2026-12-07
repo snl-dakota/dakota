@@ -17,9 +17,6 @@
 
 // forward declarations
 
-// always declare ASL rather than have a conditionally included class member
-struct ASL;
-
 namespace Pecos { class SurrogateData; class ActiveKey; }
 
 namespace Dakota {
@@ -355,29 +352,6 @@ protected:
   //- Heading: Convenience functions
   //
 
-  /// Define algebraicACVIndices, algebraicACVIds, and algebraicFnIndices
-  void init_algebraic_mappings(const Variables& vars, const Response& response);
-
-  /// define the evaluation requirements for algebraic_mappings()
-  /// (algebraic_set) and the core Application/Approximation mapping (core_set)
-  /// from the total Interface evaluation requirements (total_set)
-  void asv_mapping(const ActiveSet& total_set, ActiveSet& algebraic_set,
-		   ActiveSet& core_set);
-
-  /// map an algebraic ASV back to original total ordering for asynch recovery
-  void asv_mapping(const ActiveSet& algebraic_set, ActiveSet& total_set);
-
-  /// evaluate the algebraic_response using the AMPL solver library
-  /// and the data extracted from the algebraic_mappings file
-  void algebraic_mappings(const Variables& vars, const ActiveSet& algebraic_set,
-			  Response& algebraic_response);
-
-  /// combine the response from algebraic_mappings() with the response
-  /// from derived_map() to create the total response
-  void response_mapping(const Response& algebraic_response,
-			const Response& core_response,
-			Response& total_response);
-
   /// form and return the final evaluation ID tag, appending iface ID if needed
   virtual String final_eval_id_tag(int fn_eval_id);
 
@@ -390,9 +364,6 @@ protected:
   /// the interface specification identifier string from the DAKOTA input file
   String interfaceId;
 
-  /// flag for the presence of algebraic_mappings that define the subset of an
-  /// Interface's parameter to response mapping that is explicit and algebraic.
-  bool algebraicMappings;
   /// flag for the presence of non-algebraic mappings that define the core of an
   /// Interface's parameter to response mapping (using analysis_drivers for
   /// ApplicationInterface or functionSurfaces for ApproximationInterface).
@@ -471,10 +442,6 @@ private:
   //- Heading: Member functions
   //
 
-  /// Used by algebraic mappings to determine the correct AMPL function
-  /// evaluation call to make
-  int algebraic_function_type(String);
-
   /// return the next available interface ID for no-ID user methods
   static String user_auto_id();
 
@@ -488,31 +455,6 @@ private:
   /// the last used interface ID number for on-the-fly instantiations
   /// (increment before each use)
   static size_t noSpecIdNum;
-
-  /// set of variable tags from AMPL stub.col
-  StringArray algebraicVarTags;
-  /// set of indices mapping AMPL algebraic variables to DAKOTA all
-  /// continuous variables
-  SizetArray algebraicACVIndices;
-  /// set of ids mapping AMPL algebraic variables to DAKOTA all
-  /// continuous variables
-  SizetArray algebraicACVIds;
-  /// set of function tags from AMPL stub.row
-  StringArray algebraicFnTags;
-  /// function type: > 0 = objective, < 0 = constraint
-  /// |value|-1 is the objective (constraint) index when making
-  /// AMPL objval (conival) calls
-  IntArray algebraicFnTypes;
-  /// set of indices mapping AMPL algebraic objective functions to
-  /// DAKOTA response functions
-  SizetArray algebraicFnIndices;
-  /// set of weights for computing Hessian matrices for algebraic constraints;
-  RealArray algebraicConstraintWeights;
-  /// number of algebraic responses (objectives+constraints)
-  int numAlgebraicResponses;
-
-  /// pointer to an AMPL solver library (ASL) object
-  ASL *asl;
 };
 
 

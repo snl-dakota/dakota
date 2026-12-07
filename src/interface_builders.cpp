@@ -25,19 +25,9 @@ build_system_interface(BuildContext& ctx, IRBlockRef ref)
 {
   const IRStore& store = ctx.store(ref);
 
-  // AMPL algebraic_mappings: out of scope for builders (see builder_contract.md §8).
-  // The IRStore interface constructor does not support AMPL; delegate to the
-  // legacy ProblemDescDB constructor path instead.
-  // IRStore key: "algebraic_mappings" (block prefix "interface." is stripped).
-  const String algmap = store.contains("algebraic_mappings")
-                      ? store.get<String>("algebraic_mappings")
-                      : String();
-  if (!algmap.empty()) {
-    // AMPL: out of scope for builders (see builder_contract.md §8)
-    return legacy_db_ctor<SysCallApplicInterface>(ctx, ref);
-  }
-
   // Build via the IRStore constructor.
+  // algebraic_mappings (AMPL) is now supported in the IRStore ctor: the ctor
+  // records the filename and bind_algebraic_mappings() is called by the model.
   auto iface = std::make_shared<SysCallApplicInterface>(store, ctx.services());
 
   // TRANSITION(DP-1429): the legacy Interface(ProblemDescDB) ctor reads

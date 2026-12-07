@@ -20,11 +20,20 @@ namespace Dakota {
     class ProblemDescDB;
     class ParallelLibrary;
     class BuildContext;   // forward declaration — complete type in BuildContext.hpp
+    class Variables;
+    class Response;
 
     namespace InterfaceUtils {
         /// Used by the envelope to instantiate the correct letter class (legacy path).
         std::shared_ptr<Interface>
         get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib);
+
+        /// Bind AMPL algebraic mappings on iface (if it is an ApplicationInterface)
+        /// to the given model variables and response.  This is the ONLY place that
+        /// casts Interface to ApplicationInterface.  Models must NOT include
+        /// ApplicationInterface.hpp directly.
+        void bind_to_model(Interface& iface, const Variables& vars,
+                           const Response& response);
 
         template<typename T>
           // Use these when we update to c++17
