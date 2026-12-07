@@ -26,6 +26,14 @@ Xiaoshu Zeng
   <li> <a href="index.html#DevResponses">Responses</a>
   </ul>
 <li> <a href="index.html#DevServices">Services</a>
+<li> <a href="index.html#DevDesign">Design Notes</a>
+  <ul>
+  <li> <a href="RuntimeExecutionDesign.html">Runtime Execution Subsystem Design</a>
+  <li> <a href="StudyRuntimeDesign.html">StudyRuntime Design</a>
+  <li> <a href="IteratorExecutorDesign.html">IteratorExecutor Design</a>
+  <li> <a href="IteratorContextDesign.html">IteratorContext Design</a>
+  <li> <a href="di_builder_contract.html">DI Construction: Builder Contract</a>
+  </ul>
 <li> <a href="index.html#DevGuidance">Development Practices and Guidance</a>
 <li> <a href="index.html#DevAddtnl">Additional Resources</a>
 </ul>
@@ -559,6 +567,34 @@ specific development activities:
 \li \ref VarContainersViews - discussion of data storage for variables
     and explanation of active and inactive views of this data.
 \li \ref demotpl - a README for bringing a new Third-Party Library (TPL) into Dakota
+\li \ref di_conversion_guide "DI Construction: Builder Conversion Guide" -
+    step-by-step guide for converting one registry key from a legacy
+    `ProblemDescDB` entry to a builder; includes a worked example
+    (`SYSTEM_INTERFACE`), checklist, and testing instructions.
+
+
+\section DevDesign Design Notes
+
+Design notes for major subsystems and architectural decisions:
+
+\li \ref RuntimeExecutionDesign "Runtime Execution Subsystem Design" - design intent
+    for the subsystem that separates study construction from study execution;
+    covers communicator lifecycle, iterator partitioning, and the overall design
+    philosophy.
+\li \ref StudyRuntimeDesign "StudyRuntime Design" - design intent for
+    `StudyRuntime`, the top-level execution-facing abstraction for a constructed
+    Dakota study graph; covers its responsibilities and relationship to
+    `IteratorExecutor`.
+\li \ref IteratorExecutorDesign "IteratorExecutor Design" - design intent for
+    `IteratorExecutor`, the low-level engine for parallel iterator orchestration;
+    covers partitioning, scheduling, and communicator lifecycle mechanics.
+\li \ref IteratorContextDesign "IteratorContext Design" - design intent for
+    `IteratorContext`, the per-subordinate execution handle used by `NestedModel`
+    and meta-iterators to carry runtime state across communicator phases.
+\li \ref di_builder_contract "DI Construction: Builder Contract" -
+    builder and registry contract for dependency injection; defines
+    IRStore constructors, builders, `BuildContext`, IR access, error policy,
+    and strict mode.
 
 
 \section DevAddtnl Additional Resources

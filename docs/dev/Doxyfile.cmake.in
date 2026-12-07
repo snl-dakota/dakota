@@ -848,7 +848,13 @@ INPUT                  = @CMAKE_CURRENT_SOURCE_DIR@/Dev_Main.dox \
                          @CMAKE_CURRENT_SOURCE_DIR@/../../src \
                          @CMAKE_CURRENT_SOURCE_DIR@/../../src/util \
                          @CMAKE_CURRENT_SOURCE_DIR@/../../src/surrogates \
-                         @CMAKE_CURRENT_SOURCE_DIR@/../../packages/external/demo_tpl/README.md
+                         @CMAKE_CURRENT_SOURCE_DIR@/../../packages/external/demo_tpl/README.md \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/runtime_execution/Dev_RuntimeExecutionOverview.dox \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/runtime_execution/Dev_StudyRuntime.dox \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/runtime_execution/Dev_IteratorExecutor.dox \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/runtime_execution/Dev_IteratorContext.dox \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/di_construction/component_builder_contract.dox \
+                         @CMAKE_CURRENT_SOURCE_DIR@/design/di_construction/conversion_guide.dox
 ##                       @CMAKE_CURRENT_SOURCE_DIR@/../packages/external/rol/i
 
 # This tag can be used to specify the character encoding of the source files
