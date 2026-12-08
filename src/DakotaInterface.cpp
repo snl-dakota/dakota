@@ -10,7 +10,7 @@
 #include "dakota_data_types.hpp"
 #include "DakotaInterfaceEnums.hpp"
 #include "dakota_data_util.hpp"
-#include "interface_utils.hpp"
+#include "interface_utils.hpp"   // BuildTraits<Interface>
 #include "BuildContext.hpp"
 #include "DakotaInterface.hpp"
 #include "DakotaResponse.hpp"
@@ -49,7 +49,7 @@ Interface::get_interface(ProblemDescDB& problem_db, ParallelLibrary& parallel_li
   // This is the new DI path; all SYSTEM_INTERFACE specs go through build_system_interface.
   BuildContext* ctx = BuildContext::find(problem_db);
   if (ctx) {
-    return ctx->get_interface(problem_db.ir_active(IRBlockType::Interface));
+    return ctx->get<Interface>(problem_db.ir_active(IRBlockType::Interface));
   }
 
   // No context registered (e.g. code paths that bypass Environment::construct).
@@ -71,7 +71,7 @@ Interface::interface_cache(ProblemDescDB& problem_db)
   // BuildContext-based path
   BuildContext* ctx = BuildContext::find(problem_db);
   if (ctx)
-    return ctx->interface_cache();
+    return ctx->registry<Interface>().id_cache_map();
 
   // No context: return legacy cache for this study
   const ProblemDescDB* const study_ptr = problem_db.get_rep().get();

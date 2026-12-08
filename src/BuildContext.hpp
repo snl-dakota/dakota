@@ -11,11 +11,12 @@
 
 /// @file BuildContext.hpp
 /// BuildContext — per-study context for DI builder dispatch (§3 of
-/// docs/dev/design/di_construction/builder_contract.md).
+/// docs/dev/design/di_construction/component_builder_contract.md).
 
 #include "IRBlockRef.hpp"      // IRBlockRef, BuildError
 #include "ProblemDescDB.hpp"   // complete type for legacy_db_ctor<T> template
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -24,15 +25,27 @@
 
 namespace Dakota {
 
-class Interface;
 class ParallelLibrary;
 class OutputManager;
 class StudyServices;
 class IRStore;
-class InterfaceRegistry; // forward-declared; defined in interface_utils.hpp
 
 // ---------------------------------------------------------------------------
-// BuildContext  (§3 of builder_contract.md)
+// BuildTraits<T>  (§2 of component_builder_contract.md)
+// ---------------------------------------------------------------------------
+
+/// Primary template — intentionally left undefined.
+/// Each hierarchy specializes this in its own registry header, providing:
+///   static constexpr IRBlockType block_type;
+///   using Registry = <per-hierarchy registry type>;
+///   static std::shared_ptr<T> build(Registry&, BuildContext&, IRBlockRef);
+///   // Optional:
+///   static void post_build(Registry&, std::shared_ptr<T>);
+template <typename T>
+struct BuildTraits;
+
+// ---------------------------------------------------------------------------
+// BuildContext  (§3 of component_builder_contract.md)
 // ---------------------------------------------------------------------------
 
 /// One BuildContext per study (per ProblemDescDB rep), owned by Environment.
@@ -74,28 +87,26 @@ public:
   /// In strict mode (DAKOTA_DI_STRICT=1) this throws BuildError instead.
   void note_legacy(IRBlockRef ref);
 
-  // --- Interface builds (§3) --------------------------------------------
+  // --- Generic build dispatch (§3) --------------------------------------
 
-  /// Return a cached interface for `ref`, building it if needed.
-  /// Performs a cycle check and dispatches to the InterfaceRegistry.
-  std::shared_ptr<Interface> get_interface(IRBlockRef ref);
+  /// Return a cached object for `ref`, building it via BuildTraits<T> if needed.
+  /// Performs a cycle check and dispatches to BuildTraits<T>::build(registry<T>(), ...).
+  /// Requires BuildTraits<T> to be specialized (include the hierarchy header).
+  template <typename T>
+  std::shared_ptr<T> get(IRBlockRef ref);
+
+  /// Return (or lazily create) the per-context registry for hierarchy T.
+  /// Requires BuildTraits<T> to be specialized (include the hierarchy header).
+  template <typename T>
+  typename BuildTraits<T>::Registry& registry();
 
   /// Make a BuildError for `ref` whose message names the block type and id
   /// (or "<no id> #index" if the block has none), per §5.
   BuildError error(IRBlockRef ref, const std::string& reason) const;
 
-  /// The interface registry used by this context (test hook: see
-  /// InterfaceRegistry::replace_entry).
-  InterfaceRegistry& interface_registry() noexcept { return *interfaceRegistry; }
-
-  /// Call file_cleanup() on every cached interface.
+  /// Call file_cleanup() on every cached object in every registry that
+  /// supports it.
   void file_cleanup();
-
-  /// Return the interface cache keyed by interface-id string.
-  /// Provides backward-compatibility for Interface::interface_cache().
-  const std::unordered_map<std::string, std::shared_ptr<Interface>>&
-  interface_cache() const noexcept
-  { return m_id_cache; }
 
   // --- Static per-DB registry -------------------------------------------
 
@@ -111,13 +122,15 @@ private:
   ParallelLibrary& parallelLib;
   std::shared_ptr<StudyServices> sharedStudyServices;
 
-  /// Registry of interface builders and legacy entries.
-  std::unique_ptr<InterfaceRegistry> interfaceRegistry;
+  /// Generic cache keyed by IRBlockRef; values stored type-erased as void.
+  std::unordered_map<IRBlockRef, std::shared_ptr<void>> m_ref_cache;
 
-  /// Cache by IRBlockRef (lookup during builds).
-  std::unordered_map<IRBlockRef, std::shared_ptr<Interface>> m_ref_cache;
-  /// Cache by interface-id string (for interface_cache() compatibility).
-  std::unordered_map<std::string, std::shared_ptr<Interface>> m_id_cache;
+  /// Per-hierarchy registries stored type-erased, keyed by IRBlockType.
+  std::unordered_map<IRBlockType, std::shared_ptr<void>> m_registries;
+
+  /// Cleanup callbacks registered by registry<T>() for hierarchies that
+  /// declare Registry::file_cleanup().
+  std::unordered_map<IRBlockType, std::function<void()>> m_cleanup_callbacks;
 
   /// Refs currently being built (cycle detection).
   std::unordered_set<IRBlockRef> m_in_progress;
@@ -132,30 +145,94 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// legacy_db_ctor<T>  (§2 of builder_contract.md)
+// BuildContext::get<T>  (§3 of component_builder_contract.md)
+// ---------------------------------------------------------------------------
+
+template <typename T>
+std::shared_ptr<T> BuildContext::get(IRBlockRef ref)
+{
+  if (ref.type != BuildTraits<T>::block_type)
+    throw error(ref, "get<T>: ref block type does not match BuildTraits<T>");
+
+  // Cache hit: return existing object cast to T.
+  auto it = m_ref_cache.find(ref);
+  if (it != m_ref_cache.end())
+    return std::static_pointer_cast<T>(it->second);
+
+  // Cycle check.
+  if (m_in_progress.count(ref))
+    throw error(ref, "pointer cycle detected");
+
+  m_in_progress.insert(ref);
+
+  std::shared_ptr<T> obj;
+  try {
+    obj = BuildTraits<T>::build(registry<T>(), *this, ref);
+  } catch (...) {
+    m_in_progress.erase(ref);
+    throw;
+  }
+
+  m_in_progress.erase(ref);
+
+  if (obj) {
+    m_ref_cache[ref] = obj;   // shared_ptr<T> -> shared_ptr<void> is implicit
+    // Post-build hook (optional; specializations that need it define it).
+    if constexpr (requires {
+        BuildTraits<T>::post_build(
+            std::declval<typename BuildTraits<T>::Registry&>(),
+            std::declval<std::shared_ptr<T>>());
+    }) {
+      BuildTraits<T>::post_build(registry<T>(), obj);
+    }
+  }
+
+  return obj;
+}
+
+// ---------------------------------------------------------------------------
+// BuildContext::registry<T>  (§3 of component_builder_contract.md)
+// ---------------------------------------------------------------------------
+
+template <typename T>
+typename BuildTraits<T>::Registry& BuildContext::registry()
+{
+  constexpr IRBlockType bt = BuildTraits<T>::block_type;
+  auto it = m_registries.find(bt);
+  if (it == m_registries.end()) {
+    auto reg = std::make_shared<typename BuildTraits<T>::Registry>();
+
+    // Register a cleanup callback if the registry type has file_cleanup().
+    if constexpr (requires { reg->file_cleanup(); }) {
+      typename BuildTraits<T>::Registry* raw = reg.get();
+      m_cleanup_callbacks[bt] = [raw]() { raw->file_cleanup(); };
+    }
+
+    it = m_registries.emplace(bt, std::move(reg)).first;
+  }
+  return *std::static_pointer_cast<typename BuildTraits<T>::Registry>(it->second);
+}
+
+// ---------------------------------------------------------------------------
+// legacy_db_ctor<T>  (§2 of component_builder_contract.md)
 // ---------------------------------------------------------------------------
 
 /// Wrapper that makes a ProblemDescDB-constructor class participate in the
 /// new BuildContext-based registry.  Calls ctx.note_legacy(ref) (which throws
-/// in strict mode) then delegates to T(problem_db, parallel_lib).
+/// in strict mode), positions the DB cursor on ref using a ScopedCursor RAII
+/// guard, then delegates to T(problem_db, parallel_lib, extra...).
 ///
-/// A debug-mode assertion verifies that the DB cursor's active interface index
-/// matches ref.index — this is always true at the current call sites.
-template <typename T>
-std::shared_ptr<Interface> legacy_db_ctor(BuildContext& ctx, IRBlockRef ref)
+/// The cursor guard saves the full cursor state on entry and restores it on
+/// scope exit — including when an exception is thrown — so a caller whose
+/// cursor points at a different block is unaffected.
+template <typename T, typename... Extra>
+std::shared_ptr<T> legacy_db_ctor(BuildContext& ctx, IRBlockRef ref,
+                                   Extra&&... extra)
 {
   ctx.note_legacy(ref);
-#ifndef NDEBUG
-  if (ref.type == IRBlockType::Interface) {
-    int active = ctx.problem_db().get_active_interface_index();
-    if (static_cast<size_t>(active) != ref.index)
-      throw ctx.error(ref,
-        "legacy_db_ctor: DB cursor interface index (" +
-        std::to_string(active) + ") != ref.index (" +
-        std::to_string(ref.index) + ")");
-  }
-#endif
-  return std::make_shared<T>(ctx.problem_db(), ctx.parallel_library());
+  ProblemDescDB::ScopedCursor cursor(ctx.problem_db(), ref);
+  return std::make_shared<T>(ctx.problem_db(), ctx.parallel_library(),
+                              std::forward<Extra>(extra)...);
 }
 
 } // namespace Dakota

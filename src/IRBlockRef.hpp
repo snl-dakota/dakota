@@ -16,7 +16,7 @@
 namespace Dakota {
 
 // ---------------------------------------------------------------------------
-// IRBlockRef  (§2 of builder_contract.md)
+// IRBlockRef  (§2 of component_builder_contract.md)
 // ---------------------------------------------------------------------------
 
 /// Identity of one IR block: its type and resolved index within that type's list.
@@ -67,7 +67,7 @@ inline std::string ir_block_type_name(IRBlockType type)
 // BuildError  (§5)
 // ---------------------------------------------------------------------------
 
-/// Exception thrown when a builder fails (§5 of builder_contract.md).
+/// Exception thrown when a builder fails (§5 of component_builder_contract.md).
 /// Message format: "interface 'I1': <reason>"  or  "interface <no id> #2: <reason>".
 class BuildError : public std::runtime_error {
 public:

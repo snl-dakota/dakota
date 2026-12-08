@@ -357,7 +357,7 @@ void ProblemDescDB::check_input(const UserModes& user_modes)
 
 
 // ---------------------------------------------------------------------------
-// IR accessor implementations (§4 of builder_contract.md)
+// IR accessor implementations (§4 of component_builder_contract.md)
 // ---------------------------------------------------------------------------
 
 /// Helper: get the vector of IRStore for a given block type.
@@ -452,7 +452,80 @@ IRBlockRef ProblemDescDB::ir_pointer(IRBlockRef from,
   String id;
   if (from_store.contains(key))
     id = from_store.get<String>(key);
-  return ir_block(target, id);
+  try {
+    return ir_block(target, id);
+  } catch (const BuildError&) {
+    // Re-throw naming the source block, keyword, and missing target id.
+    String from_id;
+    try {
+      if (from_store.contains("id")) from_id = from_store.get<String>("id");
+    } catch (...) {}
+    throw BuildError(from.type, from.index, from_id,
+      key + " '" + id + "' is not a valid " +
+      ir_block_type_name(target) + " identifier string");
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// ScopedCursor
+// ---------------------------------------------------------------------------
+
+ProblemDescDB::ScopedCursor::ScopedCursor(ProblemDescDB& db, IRBlockRef ref)
+{
+  // Work on the letter rep when the envelope pattern is used.
+  rep_ = db.dbRep ? db.dbRep.get() : &db;
+
+  // Save full cursor state.
+  if (rep_->irState) saved_indices_ = rep_->irState->active;
+  saved_method_locked_    = rep_->methodDBLocked;
+  saved_model_locked_     = rep_->modelDBLocked;
+  saved_variables_locked_ = rep_->variablesDBLocked;
+  saved_interface_locked_ = rep_->interfaceDBLocked;
+  saved_responses_locked_ = rep_->responsesDBLocked;
+
+  if (!rep_->irState) return;   // nothing to position
+
+  // Position cursor — bypass id-string lookup for leaf types to avoid
+  // empty-id warnings; use the existing cascade functions for Model/Method.
+  switch (ref.type) {
+  case IRBlockType::Interface:
+    rep_->irState->active.interface = ref.index;
+    rep_->interfaceDBLocked = false;
+    break;
+  case IRBlockType::Variables:
+    rep_->irState->active.variables = ref.index;
+    rep_->variablesDBLocked = false;
+    break;
+  case IRBlockType::Responses:
+    rep_->irState->active.responses = ref.index;
+    rep_->responsesDBLocked = false;
+    break;
+  case IRBlockType::Model:
+    // Cascade: model → variables/interface/responses.
+    db.set_db_model_nodes(ref.index);
+    break;
+  case IRBlockType::Method:
+    // Full cascade: method → model → variables/interface/responses.
+    // Legacy iterator construction calls set_db_list_nodes before entering
+    // its ProblemDescDB constructor, so we match that behaviour here.
+    db.set_db_list_nodes(ref.index);
+    break;
+  case IRBlockType::Environment:
+    break;   // single block at index 0 — nothing to do
+  }
+}
+
+ProblemDescDB::ScopedCursor::~ScopedCursor() noexcept
+{
+  // Restore unconditionally — destructor runs even when an exception is
+  // in flight, so this also covers the error-path in legacy_db_ctor.
+  if (rep_->irState) rep_->irState->active = saved_indices_;
+  rep_->methodDBLocked    = saved_method_locked_;
+  rep_->modelDBLocked     = saved_model_locked_;
+  rep_->variablesDBLocked = saved_variables_locked_;
+  rep_->interfaceDBLocked = saved_interface_locked_;
+  rep_->responsesDBLocked = saved_responses_locked_;
 }
 
 

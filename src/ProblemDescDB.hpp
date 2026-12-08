@@ -217,7 +217,7 @@ public:
   /// @brief return the name of the currently selected interface
   std::string_view interface_id() const;
 
-  // --- IR accessors for DI builders (§4 of builder_contract.md) -----------
+  // --- IR accessors for DI builders (§4 of component_builder_contract.md) -
   // These are const and do not move the cursor.
 
   /// Return the IR store for the given block ref.
@@ -227,9 +227,43 @@ public:
   IRBlockRef ir_block(IRBlockType type, const String& id) const;
 
   /// Follow a pointer keyword from a source block to a target block.
-  /// Reads `key` from the `from` store (empty if absent) and resolves with ir_block.
+  /// Reads `key` from the `from` store (empty if absent) and resolves with
+  /// ir_block.  On failure throws BuildError naming the source block, keyword,
+  /// and missing target id (e.g. "model 'M1': interface_pointer 'X' is not a
+  /// valid interface identifier string").
   IRBlockRef ir_pointer(IRBlockRef from, const String& key,
                         IRBlockType target) const;
+
+  // --- Cursor RAII guard (used by legacy_db_ctor<T>) ----------------------
+
+  /// RAII guard that saves the full cursor state (active indices and all
+  /// *DBLocked flags), positions the DB cursor on `ref`, and restores the
+  /// saved state on destruction — including when an exception is thrown.
+  ///
+  /// Positioning rules per block type:
+  ///   Interface / Variables / Responses — sets the index directly (no id
+  ///     lookup, no warnings) and unlocks only that block.
+  ///   Model — calls set_db_model_nodes(index) which cascades to
+  ///     variables/interface/responses.
+  ///   Method — calls set_db_list_nodes(index) which does the full cascade
+  ///     (method → model → variables/interface/responses), matching what
+  ///     legacy iterator construction relies on.
+  ///   Environment — no-op (single block at index 0).
+  class ScopedCursor {
+  public:
+    ScopedCursor(ProblemDescDB& db, IRBlockRef ref);
+    ~ScopedCursor() noexcept;
+    ScopedCursor(const ScopedCursor&) = delete;
+    ScopedCursor& operator=(const ScopedCursor&) = delete;
+  private:
+    ProblemDescDB* rep_;              ///< letter rep (or &db if no envelope)
+    IRActiveSelection saved_indices_;
+    bool saved_method_locked_;
+    bool saved_model_locked_;
+    bool saved_variables_locked_;
+    bool saved_interface_locked_;
+    bool saved_responses_locked_;
+  };
 
   /// Return a ref to the cursor's currently active block of the given type.
   /// Throws BuildError if the block type is locked or IR state is unavailable.

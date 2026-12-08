@@ -9,17 +9,19 @@
 
 #pragma once
 #include "dakota_global_defs.hpp"
+#include "BuildContext.hpp"       // BuildContext, BuildTraits (primary template)
 #include "IRBlockRef.hpp"
+#include "DakotaInterfaceEnums.hpp"  // DEFAULT_INTERFACE, FORK_INTERFACE, etc.
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include "util/generic_factory.hpp"
 
 namespace Dakota {
     class Interface;
     class ProblemDescDB;
     class ParallelLibrary;
-    class BuildContext;   // forward declaration — complete type in BuildContext.hpp
     class Variables;
     class Response;
 
@@ -66,7 +68,8 @@ namespace Dakota {
 
     /// Registry of interface builders and legacy entries.
     /// Function type: std::shared_ptr<Interface>(BuildContext&, IRBlockRef).
-    /// The cache lives in BuildContext; this class is a pure dispatch table.
+    /// Dispatch table plus an id-keyed cache populated after each successful
+    /// build (via BuildTraits<Interface>::post_build).
     class InterfaceRegistry {
     public:
       /// Function type for all registry entries (builders and legacy wrappers).
@@ -85,9 +88,53 @@ namespace Dakota {
       void replace_entry(unsigned short interface_type,
                          std::function<registry_fun> entry);
 
+      /// Record a successfully built interface in the id-keyed cache.
+      /// Called by BuildTraits<Interface>::post_build after each build.
+      void cache_by_id(std::shared_ptr<Interface> iface);
+
+      /// Call file_cleanup() on every cached interface.
+      void file_cleanup();
+
+      /// Return the id-keyed cache (for Interface::interface_cache() compat).
+      const std::unordered_map<std::string, std::shared_ptr<Interface>>&
+      id_cache_map() const noexcept { return m_id_cache; }
+
      private:
       Util::GenericFactory<unsigned short, registry_fun,
                           InterfaceRegistryErrorPolicy>
           m_factory;
+
+      /// Cache keyed by interface-id string (for interface_cache() compat).
+      std::unordered_map<std::string, std::shared_ptr<Interface>> m_id_cache;
     };
-}
+
+    // -------------------------------------------------------------------------
+    // BuildTraits<Interface>  specialization
+    // -------------------------------------------------------------------------
+
+    /// BuildTraits specialization for the Interface hierarchy.
+    /// Registered in interface_utils.hpp so any TU that includes it and
+    /// BuildContext.hpp can call ctx.get<Interface>(ref) and
+    /// ctx.registry<Interface>().
+    template <>
+    struct BuildTraits<Interface> {
+      static constexpr IRBlockType block_type = IRBlockType::Interface;
+      using Registry = InterfaceRegistry;
+
+      /// Dispatch the right builder from the interface store's "type" key.
+      static std::shared_ptr<Interface>
+      build(Registry& reg, BuildContext& ctx, IRBlockRef ref)
+      {
+        const IRStore& s = ctx.store(ref);
+        unsigned short itype =
+          s.contains("type") ? s.get<unsigned short>("type")
+                             : static_cast<unsigned short>(DEFAULT_INTERFACE);
+        return reg.dispatch(itype, ctx, ref);
+      }
+
+      /// Add the freshly built interface to the id-keyed cache.
+      static void post_build(Registry& reg, std::shared_ptr<Interface> iface)
+      { reg.cache_by_id(std::move(iface)); }
+    };
+
+} // namespace Dakota

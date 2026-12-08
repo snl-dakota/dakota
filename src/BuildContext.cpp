@@ -8,13 +8,10 @@
     _______________________________________________________________________ */
 
 #include "BuildContext.hpp"
-#include "interface_utils.hpp"   // complete type for InterfaceRegistry
 #include "ProblemDescDB.hpp"
 #include "ParallelLibrary.hpp"
 #include "OutputManager.hpp"
 #include "StudyServices.hpp"
-#include "DakotaInterface.hpp"
-#include "interface_builders.hpp"
 
 #include <cstdlib>  // std::getenv
 
@@ -55,8 +52,7 @@ BuildContext::BuildContext(ProblemDescDB& problem_db,
 
   sharedStudyServices = std::make_shared<StudyServices>(pl_ptr, om_ptr, ro_ptr);
 
-  // --- Build the interface registry --------------------------------------
-  interfaceRegistry = std::make_unique<InterfaceRegistry>();
+  // Per-hierarchy registries are created lazily by registry<T>().
 
   // --- Register this context in the static map (keyed by DB rep) --------
   const ProblemDescDB* key = problem_db.get_rep().get();
@@ -67,7 +63,7 @@ BuildContext::BuildContext(ProblemDescDB& problem_db,
 BuildContext::~BuildContext()
 {
   // Unregister from the static map so that find() returns nullptr after
-  // this context is destroyed.  Interfaces may still hold shared_ptr<StudyServices>
+  // this context is destroyed.  Objects may still hold shared_ptr<StudyServices>
   // but those have no-op deleters and do not dangle.
   const ProblemDescDB* key = problemDescDB.get_rep().get();
   s_registry.erase(key);
@@ -107,51 +103,13 @@ BuildError BuildContext::error(IRBlockRef ref, const std::string& reason) const
 }
 
 // ---------------------------------------------------------------------------
-// Interface builds
+// File cleanup
 // ---------------------------------------------------------------------------
-
-std::shared_ptr<Interface> BuildContext::get_interface(IRBlockRef ref)
-{
-  // Cache hit
-  auto it = m_ref_cache.find(ref);
-  if (it != m_ref_cache.end())
-    return it->second;
-
-  // Cycle check
-  if (m_in_progress.count(ref))
-    throw error(ref, "pointer cycle detected");
-
-  m_in_progress.insert(ref);
-
-  std::shared_ptr<Interface> iface;
-  try {
-    // Dispatch via the InterfaceRegistry
-    const IRStore& s = store(ref);
-    unsigned short itype =
-      s.contains("type") ? s.get<unsigned short>("type")
-                         : static_cast<unsigned short>(DEFAULT_INTERFACE);
-    iface = interfaceRegistry->dispatch(itype, *this, ref);
-  } catch (...) {
-    m_in_progress.erase(ref);
-    throw;
-  }
-
-  m_in_progress.erase(ref);
-
-  if (iface) {
-    m_ref_cache[ref] = iface;
-    // Also index by interface id string for interface_cache() compatibility
-    m_id_cache[iface->interface_id()] = iface;
-  }
-
-  return iface;
-}
-
 
 void BuildContext::file_cleanup()
 {
-  for (auto& [_, iface] : m_ref_cache)
-    iface->file_cleanup();
+  for (auto& [_, cb] : m_cleanup_callbacks)
+    cb();
 }
 
 // ---------------------------------------------------------------------------

@@ -49,7 +49,7 @@ public:
   //- Heading: Constructors and destructor
   //
 
-  /// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
+  /// Legacy ProblemDescDB constructor (see component_builder_contract.md); remove in DP-1433.
   DAKOTA_LEGACY_DB_CTOR ProcessApplicInterface(const ProblemDescDB& problem_db, ParallelLibrary& parallel_lib);
   /// destructor
   ~ProcessApplicInterface() override;

@@ -17,7 +17,7 @@
 namespace Dakota {
 
 // ---------------------------------------------------------------------------
-// build_system_interface  (§7, §10.2 of builder_contract.md)
+// build_system_interface  (§7, §10.2 of component_builder_contract.md)
 // ---------------------------------------------------------------------------
 
 std::shared_ptr<Interface>

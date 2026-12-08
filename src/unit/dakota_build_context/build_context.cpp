@@ -9,8 +9,8 @@
 
 /// @file build_context.cpp
 /// Unit tests for BuildContext and the ProblemDescDB IR accessor methods
-/// introduced in DP-1421 (see docs/dev/design/di_construction/builder_contract.md
-/// §2–§6, §10).
+/// introduced in DP-1421 (see docs/dev/design/di_construction/
+/// component_builder_contract.md §2–§6, §10).
 ///
 /// Each gtest covers one numbered topic from the design document §10 "Unit tests".
 
@@ -231,7 +231,7 @@ TEST(BuildContextTests, ProblemDescDBAccessors)
 
 // ===========================================================================
 // TEST 2 (§10): Sharing by id
-//   • ctx.get_interface(ref) twice → same pointer
+//   • ctx.get<Interface>(ref) twice → same pointer
 //   • two different refs → different objects
 // System interfaces are used so the builder path is exercised.
 // ===========================================================================
@@ -249,15 +249,15 @@ TEST(BuildContextTests, SharingByIdReturnsSameObject)
   const IRBlockRef ref1 = db.ir_block(IRBlockType::Interface, "SYS1");
   const IRBlockRef ref2 = db.ir_block(IRBlockType::Interface, "SYS2");
 
-  auto a = ctx.get_interface(ref1);
-  auto b = ctx.get_interface(ref1);  // second call, same ref
-  ASSERT_TRUE(a) << "get_interface should return non-null";
-  ASSERT_TRUE(b) << "get_interface should return non-null on second call";
+  auto a = ctx.get<Interface>(ref1);
+  auto b = ctx.get<Interface>(ref1);  // second call, same ref
+  ASSERT_TRUE(a) << "get<Interface> should return non-null";
+  ASSERT_TRUE(b) << "get<Interface> should return non-null on second call";
   EXPECT_EQ(a.get(), b.get())
     << "Same ref called twice must return the same cached object";
 
-  auto c = ctx.get_interface(ref2);
-  ASSERT_TRUE(c) << "get_interface for a second ref should return non-null";
+  auto c = ctx.get<Interface>(ref2);
+  ASSERT_TRUE(c) << "get<Interface> for a second ref should return non-null";
   EXPECT_NE(a.get(), c.get())
     << "Different refs must return different objects";
 }
@@ -265,7 +265,7 @@ TEST(BuildContextTests, SharingByIdReturnsSameObject)
 // ===========================================================================
 // TEST 3 (§10): System interface built via IRStore ctor (strict mode on)
 //   • DAKOTA_DI_STRICT=1
-//   • get_interface on a system interface succeeds (no legacy path taken)
+//   • get<Interface> on a system interface succeeds (no legacy path taken)
 //   • result is a SysCallApplicInterface
 //   • interface_id() matches the JSON id
 //
@@ -289,10 +289,10 @@ TEST(BuildContextTests, SystemInterfaceBuiltViaIRStoreCtorInStrictMode)
 
   const IRBlockRef ref = db.ir_block(IRBlockType::Interface, "SYS1");
   std::shared_ptr<Interface> iface;
-  ASSERT_NO_THROW(iface = ctx.get_interface(ref))
+  ASSERT_NO_THROW(iface = ctx.get<Interface>(ref))
     << "System interface should build without error even in strict mode";
 
-  ASSERT_TRUE(iface) << "get_interface should return a non-null object";
+  ASSERT_TRUE(iface) << "get<Interface> should return a non-null object";
   EXPECT_TRUE(std::dynamic_pointer_cast<SysCallApplicInterface>(iface))
     << "Result should be a SysCallApplicInterface (IRStore-ctor path)";
   EXPECT_EQ(iface->interface_id(), String("SYS1"))
@@ -306,7 +306,7 @@ TEST(BuildContextTests, SystemInterfaceBuiltViaIRStoreCtorInStrictMode)
 // ===========================================================================
 // TEST 4 (§10): Strict mode on legacy fork
 //   • DAKOTA_DI_STRICT=1
-//   • get_interface on a fork interface throws BuildError
+//   • get<Interface> on a fork interface throws BuildError
 //   • message contains "strict mode" and the interface id
 // ===========================================================================
 
@@ -327,7 +327,7 @@ TEST(BuildContextTests, StrictModeLegacyForkThrowsBuildError)
 
   bool threw = false;
   try {
-    ctx.get_interface(ref);
+    ctx.get<Interface>(ref);
   } catch (const BuildError& e) {
     threw = true;
     const std::string msg(e.what());
@@ -336,17 +336,17 @@ TEST(BuildContextTests, StrictModeLegacyForkThrowsBuildError)
     EXPECT_NE(msg.find("FORK1"), std::string::npos)
       << "BuildError should mention the interface id 'FORK1'; got: " << msg;
   }
-  EXPECT_TRUE(threw) << "get_interface on fork in strict mode should throw BuildError";
+  EXPECT_TRUE(threw) << "get<Interface> on fork in strict mode should throw BuildError";
 }
 
 // ===========================================================================
 // TEST 5 (§10): Mixing builder and legacy in one context (strict off)
-//   • get_interface for SYS1  → SysCallApplicInterface (non-null, builder path)
-//   • get_interface for FORK1 → Fork/SpawnApplicInterface (non-null, legacy path)
+//   • get<Interface> for SYS1  → SysCallApplicInterface (non-null, builder path)
+//   • get<Interface> for FORK1 → Fork/SpawnApplicInterface (non-null, legacy path)
 //
 // Study layout: interface[0]=SYS1 (system), interface[1]=FORK1 (fork).
 // Model points to FORK1 so the interface cursor lands at index 1 after
-// set_db_list_nodes; the debug assertion in legacy_db_ctor requires this.
+// set_db_list_nodes; ScopedCursor in legacy_db_ctor restores after the build.
 // ===========================================================================
 
 TEST(BuildContextTests, MixingBuilderAndLegacyInOneContext)
@@ -366,14 +366,15 @@ TEST(BuildContextTests, MixingBuilderAndLegacyInOneContext)
 
   // Builder path (system): no cursor check, no note_legacy call
   std::shared_ptr<Interface> sys_iface;
-  ASSERT_NO_THROW(sys_iface = ctx.get_interface(sys_ref));
+  ASSERT_NO_THROW(sys_iface = ctx.get<Interface>(sys_ref));
   ASSERT_TRUE(sys_iface) << "System interface should be non-null";
   EXPECT_TRUE(std::dynamic_pointer_cast<SysCallApplicInterface>(sys_iface))
     << "System result should be SysCallApplicInterface";
 
-  // Legacy path (fork): cursor at index 1 satisfies debug assertion
+  // Legacy path (fork): ScopedCursor moves cursor to FORK1 (already at 1),
+  // builds, restores.
   std::shared_ptr<Interface> fork_iface;
-  ASSERT_NO_THROW(fork_iface = ctx.get_interface(fork_ref));
+  ASSERT_NO_THROW(fork_iface = ctx.get<Interface>(fork_ref));
   ASSERT_TRUE(fork_iface) << "Fork interface should be non-null";
 #ifndef _WIN32
   EXPECT_TRUE(std::dynamic_pointer_cast<ForkApplicInterface>(fork_iface))
@@ -390,7 +391,7 @@ TEST(BuildContextTests, MixingBuilderAndLegacyInOneContext)
 // Interfaces have no interface dependencies of their own, so these tests
 // install a test-only builder for FORK_INTERFACE through the registry's test
 // hook (InterfaceRegistry::replace_entry). The test builder requests another
-// interface through ctx.get_interface(), as a real builder requests its
+// interface through ctx.get<Interface>(), as a real builder requests its
 // dependencies.
 // ===========================================================================
 
@@ -407,22 +408,22 @@ TEST(BuildContextTests, RecursiveBuildThroughContextUsesCache)
   const IRBlockRef inner_ref = db.ir_block(IRBlockType::Interface, "INNER");
 
   // Build INNER first so the recursive request must hit the cache.
-  auto inner = ctx.get_interface(inner_ref);
+  auto inner = ctx.get<Interface>(inner_ref);
   ASSERT_TRUE(inner);
 
   std::shared_ptr<Interface> seen_by_builder;
-  ctx.interface_registry().replace_entry(FORK_INTERFACE,
+  ctx.registry<Interface>().replace_entry(FORK_INTERFACE,
     [&](BuildContext& c, IRBlockRef) -> std::shared_ptr<Interface> {
-      seen_by_builder = c.get_interface(inner_ref);   // recursive build
+      seen_by_builder = c.get<Interface>(inner_ref);   // recursive build
       return std::make_shared<SysCallApplicInterface>(
         c.store(outer_ref), c.services());
     });
 
-  auto outer = ctx.get_interface(outer_ref);
+  auto outer = ctx.get<Interface>(outer_ref);
   ASSERT_TRUE(outer);
   EXPECT_EQ(seen_by_builder.get(), inner.get())
     << "A dependency requested through the context should be the cached object";
-  EXPECT_EQ(ctx.get_interface(outer_ref).get(), outer.get())
+  EXPECT_EQ(ctx.get<Interface>(outer_ref).get(), outer.get())
     << "The recursively built object should itself be cached";
 }
 
@@ -438,14 +439,14 @@ TEST(BuildContextTests, PointerCycleThrowsBuildError)
   const IRBlockRef loop_ref = db.ir_block(IRBlockType::Interface, "LOOP");
 
   // A builder that depends on itself.
-  ctx.interface_registry().replace_entry(FORK_INTERFACE,
+  ctx.registry<Interface>().replace_entry(FORK_INTERFACE,
     [&](BuildContext& c, IRBlockRef ref) -> std::shared_ptr<Interface> {
-      return c.get_interface(ref);
+      return c.get<Interface>(ref);
     });
 
   bool threw = false;
   try {
-    ctx.get_interface(loop_ref);
+    ctx.get<Interface>(loop_ref);
   } catch (const BuildError& e) {
     threw = true;
     const std::string msg(e.what());
@@ -455,17 +456,17 @@ TEST(BuildContextTests, PointerCycleThrowsBuildError)
   EXPECT_TRUE(threw) << "A self-dependent build should throw BuildError";
 
   // The failed build must not leave the ref marked in progress or cached.
-  ctx.interface_registry().replace_entry(FORK_INTERFACE,
+  ctx.registry<Interface>().replace_entry(FORK_INTERFACE,
     [&](BuildContext& c, IRBlockRef ref) -> std::shared_ptr<Interface> {
       return std::make_shared<SysCallApplicInterface>(c.store(ref), c.services());
     });
-  EXPECT_NO_THROW(ctx.get_interface(loop_ref));
+  EXPECT_NO_THROW(ctx.get<Interface>(loop_ref));
 }
 
 // ===========================================================================
 // TEST 7 (§10): Disabled interface type throws BuildError
 //   • DAKOTA_MATLAB is OFF in this build (CMakeCache.txt: DAKOTA_MATLAB=OFF)
-//   • get_interface on a matlab interface block throws BuildError
+//   • get<Interface> on a matlab interface block throws BuildError
 //   • message contains the original "not enabled in this Dakota executable"
 //     wording and the interface id
 // ===========================================================================
@@ -490,7 +491,7 @@ TEST(BuildContextTests, DisabledInterfaceTypeThrowsBuildError)
 
   bool threw = false;
   try {
-    ctx.get_interface(ref);
+    ctx.get<Interface>(ref);
   } catch (const BuildError& e) {
     threw = true;
     const std::string msg(e.what());
@@ -500,7 +501,208 @@ TEST(BuildContextTests, DisabledInterfaceTypeThrowsBuildError)
       << "BuildError should name the interface id 'MAT1'; got: " << msg;
   }
   EXPECT_TRUE(threw)
-    << "get_interface on a disabled (MATLAB) interface type should throw BuildError";
+    << "get<Interface> on a disabled (MATLAB) interface type should throw BuildError";
+}
+
+// ===========================================================================
+// TEST 8: Fallback rule — legacy dependency built while cursor points elsewhere
+//
+// A builder installed via replace_entry requests a dependency served by a
+// LEGACY entry (fork interface) while the DB cursor points at a DIFFERENT
+// interface block.  ScopedCursor in legacy_db_ctor must move the cursor to
+// the dependency, build it, and restore the cursor so the caller's cursor
+// is unchanged.
+// ===========================================================================
+
+TEST(BuildContextTests, FallbackRuleLegacyCursorRestored)
+{
+  Fixture fix;
+
+  // interfaces[0] = FORK1 (index 0, legacy fork)
+  // interfaces[1] = SYS1  (index 1, system; model points here)
+  ProblemDescDB db(1, 0);
+  db.enable_json_input(
+    make_study({fork_block("FORK1"), sys_block("SYS1")},
+               /*iface_ptr=*/"SYS1"));   // model → SYS1 (index 1)
+  db.set_db_list_nodes("M1");            // cursor at SYS1 (index 1)
+
+  BuildContext ctx(db, fix.parallel_lib(), fix.output_mgr());
+  const IRBlockRef fork_ref = db.ir_block(IRBlockType::Interface, "FORK1");
+  const IRBlockRef sys_ref  = db.ir_block(IRBlockType::Interface, "SYS1");
+
+  // Confirm cursor starts at SYS1 (index 1).
+  ASSERT_EQ(db.ir_active(IRBlockType::Interface), sys_ref);
+
+  // Track the active interface id seen inside the SYS1 builder after the
+  // legacy fork dependency has been built.
+  std::string cursor_id_after_legacy;
+
+  ctx.registry<Interface>().replace_entry(SYSTEM_INTERFACE,
+    [&](BuildContext& c, IRBlockRef ref) -> std::shared_ptr<Interface> {
+      // Request FORK1 (served by legacy_db_ctor) while cursor is at SYS1.
+      auto fork = c.get<Interface>(fork_ref);
+      // ScopedCursor's dtor should have restored cursor to SYS1 by now.
+      cursor_id_after_legacy = std::string(c.problem_db().interface_id());
+      return std::make_shared<SysCallApplicInterface>(c.store(ref), c.services());
+    });
+
+  auto sys = ctx.get<Interface>(sys_ref);
+  ASSERT_TRUE(sys);
+
+  // The fork dependency was built with the right block.
+  auto fork = ctx.get<Interface>(fork_ref);  // from cache
+  ASSERT_TRUE(fork);
+  EXPECT_EQ(fork->interface_id(), String("FORK1"))
+    << "Legacy dependency should have id FORK1";
+
+  // Cursor was restored to SYS1 when the legacy build returned.
+  EXPECT_EQ(cursor_id_after_legacy, "SYS1")
+    << "Cursor should be restored to SYS1 after legacy_db_ctor scope exits";
+
+  // Cursor is still at SYS1 after the whole build.
+  EXPECT_EQ(db.ir_active(IRBlockType::Interface), sys_ref)
+    << "DB cursor should still be at SYS1 after all builds";
+}
+
+// ===========================================================================
+// TEST 9: Unknown registry key throws BuildError naming the block / id
+//
+// Dispatching an unregistered interface type key via registry<Interface>()
+// causes InterfaceRegistryErrorPolicy::on_unknown_key to throw BuildError.
+// ===========================================================================
+
+TEST(BuildContextTests, UnknownRegistryKeyThrowsBuildError)
+{
+  Fixture fix;
+
+  ProblemDescDB db(1, 0);
+  db.enable_json_input({{"interface", json::array({sys_block("I1")})}});
+
+  BuildContext ctx(db, fix.parallel_lib(), fix.output_mgr());
+  const IRBlockRef ref = db.ir_block(IRBlockType::Interface, "I1");
+
+  // 999 is not a registered interface type key; on_unknown_key should throw
+  // BuildError naming the block.
+  constexpr unsigned short unknown_key = 999;
+  bool threw = false;
+  try {
+    ctx.registry<Interface>().dispatch(unknown_key, ctx, ref);
+  } catch (const BuildError& e) {
+    threw = true;
+    const std::string msg(e.what());
+    // Error format: "interface 'I1': unknown interface type 999"
+    EXPECT_NE(msg.find("interface"), std::string::npos)
+      << "BuildError should mention 'interface'; got: " << msg;
+    EXPECT_NE(msg.find("I1"), std::string::npos)
+      << "BuildError should name the block id 'I1'; got: " << msg;
+    EXPECT_NE(msg.find("999"), std::string::npos)
+      << "BuildError should include the unknown key '999'; got: " << msg;
+  }
+  EXPECT_TRUE(threw) << "Dispatch with unknown key should throw BuildError";
+}
+
+// ===========================================================================
+// TEST 10: ir_pointer with missing target throws BuildError naming source block
+//
+// ir_pointer from a model whose interface_pointer names a nonexistent id must
+// throw BuildError whose message contains the model id, the keyword, and the
+// missing interface id.
+// ===========================================================================
+
+TEST(BuildContextTests, IrPointerMissingTargetNamesSourceBlock)
+{
+  ProblemDescDB db(1, 0);
+  db.enable_json_input({
+    {"model", {{{"single", {
+      {"id_model",          "MODEL1"},
+      {"interface_pointer", "NOPE"}
+    }}}}},
+    {"interface", json::array({sys_block("I1")})},
+    {"variables",  {json::object()}},
+    {"responses",  {json::object()}}
+  });
+
+  const IRBlockRef model_ref = db.ir_block(IRBlockType::Model, "MODEL1");
+
+  bool threw = false;
+  try {
+    db.ir_pointer(model_ref, "interface_pointer", IRBlockType::Interface);
+  } catch (const BuildError& e) {
+    threw = true;
+    const std::string msg(e.what());
+    EXPECT_NE(msg.find("MODEL1"), std::string::npos)
+      << "BuildError should name the source model id; got: " << msg;
+    EXPECT_NE(msg.find("interface_pointer"), std::string::npos)
+      << "BuildError should name the keyword; got: " << msg;
+    EXPECT_NE(msg.find("NOPE"), std::string::npos)
+      << "BuildError should name the missing target id; got: " << msg;
+  }
+  EXPECT_TRUE(threw) << "ir_pointer with missing target should throw BuildError";
+}
+
+// ===========================================================================
+// TEST 11: ScopedCursor restores indices and lock flags after scope exit,
+//          including when an exception is thrown inside the scope.
+// ===========================================================================
+
+TEST(BuildContextTests, ScopedCursorRestoresStateOnScopeExit)
+{
+  ProblemDescDB db(1, 0);
+  // interfaces[0]=SYS1, interfaces[1]=FORK1; model → SYS1 so cursor at index 0.
+  db.enable_json_input(make_study({sys_block("SYS1"), fork_block("FORK1")}));
+  db.set_db_list_nodes("M1");   // cursor → SYS1 (index 0)
+
+  ASSERT_EQ(db.get_active_interface_index(), 0);
+  ASSERT_FALSE(db.interface_locked());
+
+  const IRBlockRef ref1 = db.ir_block(IRBlockType::Interface, "FORK1");  // index 1
+
+  // Normal scope exit.
+  {
+    ProblemDescDB::ScopedCursor cursor(db, ref1);
+    EXPECT_EQ(db.get_active_interface_index(), 1);
+    EXPECT_FALSE(db.interface_locked());
+  }
+  EXPECT_EQ(db.get_active_interface_index(), 0)
+    << "ScopedCursor should restore interface index to 0 on normal exit";
+  EXPECT_FALSE(db.interface_locked())
+    << "ScopedCursor should restore unlocked state on normal exit";
+
+  // Exception-path: destructor must still restore.
+  try {
+    ProblemDescDB::ScopedCursor cursor(db, ref1);
+    EXPECT_EQ(db.get_active_interface_index(), 1);
+    throw std::runtime_error("test exception inside ScopedCursor");
+  } catch (const std::runtime_error&) {
+    // expected
+  }
+  EXPECT_EQ(db.get_active_interface_index(), 0)
+    << "ScopedCursor should restore interface index to 0 after exception";
+  EXPECT_FALSE(db.interface_locked())
+    << "ScopedCursor should restore unlocked state after exception";
+}
+
+TEST(BuildContextTests, ScopedCursorRestoresLockFlags)
+{
+  // Verify that lock flags are saved and restored correctly.
+  ProblemDescDB db(1, 0);
+  db.enable_json_input(make_study({sys_block("SYS1"), fork_block("FORK1")}));
+  db.set_db_list_nodes("M1");
+
+  // Lock the interface DB manually to test lock-flag restoration.
+  db.lock_interface_db();
+  ASSERT_TRUE(db.interface_locked());
+
+  const IRBlockRef ref1 = db.ir_block(IRBlockType::Interface, "FORK1");
+  {
+    ProblemDescDB::ScopedCursor cursor(db, ref1);
+    // ScopedCursor should have unlocked interface to position on FORK1.
+    EXPECT_FALSE(db.interface_locked());
+  }
+  // Lock flag should be restored to true.
+  EXPECT_TRUE(db.interface_locked())
+    << "ScopedCursor should restore interfaceDBLocked=true";
+  db.unlock_interface_db();  // clean up
 }
 
 } // namespace

@@ -10,7 +10,7 @@
 #pragma once
 
 /// @file interface_builders.hpp
-/// Interface builder functions (§9 of builder_contract.md).
+/// Interface builder functions (§9 of component_builder_contract.md).
 /// One builder per registry key; registered in InterfaceRegistry::InterfaceRegistry().
 
 #include "IRBlockRef.hpp"
@@ -21,9 +21,9 @@ namespace Dakota {
 class Interface;
 class BuildContext;
 
-/// Builder for SYSTEM_INTERFACE (§10.2 of builder_contract.md).
-/// Constructs a SysCallApplicInterface via the IRStore constructor unless the
-/// spec contains algebraic_mappings (which are AMPL and out of scope; see §8).
+/// Builder for SYSTEM_INTERFACE (§10 of component_builder_contract.md).
+/// Constructs a SysCallApplicInterface via the IRStore constructor.
+/// AMPL is fully supported in the IRStore ctor (§8); no special-casing needed.
 std::shared_ptr<Interface> build_system_interface(BuildContext& ctx, IRBlockRef ref);
 
 } // namespace Dakota

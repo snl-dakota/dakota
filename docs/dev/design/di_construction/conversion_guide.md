@@ -1,7 +1,7 @@
 # DI construction: builder conversion guide (DP-1421)
 
-Companion to `builder_contract.md` (the "why") and `inventory.md` (what
-exists). This guide walks you through converting one registry key from a
+Companion to `component_builder_contract.md` (the "why") and `inventory.md`
+(what exists). This guide walks you through converting one registry key from a
 legacy `ProblemDescDB` entry to a builder. The worked example is
 `SYSTEM_INTERFACE` / `SysCallApplicInterface`.
 
@@ -42,7 +42,7 @@ Verdict guide:
 
 - **SAME** — no action needed.
 - **DIFFERENT (cross-block read)** — the IRStore ctor cannot read another
-  block's data directly ([builder_contract.md §7](builder_contract.md#7-values-from-other-blocks)).
+  block's data directly (see §7 of `component_builder_contract.md`).
   Apply one of:
   - Inject the owning object (already built) and read the value from it.
   - Have the owner call a setter after construction (the `output_level`
@@ -53,8 +53,7 @@ Verdict guide:
     `method.output` handling in `interface_builders.cpp`).
 - **MISSING (feature gap)** — fix the IRStore ctor by extracting a helper
   shared by both ctors, OR fall back to `legacy_db_ctor<T>(ctx, ref)` with a
-  comment naming the follow-up story. The pilot falls back for `algebraic_mappings`
-  (see `build_system_interface`).
+  comment naming the follow-up story.
 
 Verify every IRStore key name against the generated IR tables
 (`generated_ir_interface.cpp` etc.). Strip the block prefix (`"interface."`)
@@ -91,7 +90,7 @@ build_fork_interface(BuildContext& ctx, IRBlockRef ref)
   // "interface_pointer"), resolve and build it here, then pass it to the ctor:
   //   IRBlockRef dep = ctx.problem_db().ir_pointer(ref, "interface_pointer",
   //                                                IRBlockType::Interface);
-  //   auto dep_iface = ctx.get_interface(dep);
+  //   auto dep_iface = ctx.get<Interface>(dep);
 
   auto iface = std::make_shared<ForkApplicInterface>(store, ctx.services());
 
@@ -111,10 +110,10 @@ Key rules:
 - Call `ctx.store(ref)` to obtain the `IRStore`; never construct an `IRStore`
   directly in a builder.
 - Call `ctx.services()` to pass `StudyServices` to the IRStore ctor.
-- Build dependencies through `ctx.get_interface(dep_ref)` (not through
+- Build dependencies through `ctx.get<Interface>(dep_ref)` (not through
   `Interface::get_interface(problem_db, parallel_lib)`). For other hierarchies,
-  the equivalent `ctx.get_model()` / `ctx.get_iterator()` methods are
-  not yet available; note that in the builder and fall back to legacy if needed.
+  use `ctx.get<Model>(dep_ref)` / `ctx.get<Iterator>(dep_ref)` once their
+  `BuildTraits` specializations exist; fall back to `legacy_db_ctor` if needed.
 - Throw errors via `ctx.error(ref, "...")`, keeping the user-visible wording
   that regression tests may compare (see §5 of contract).
 
@@ -172,7 +171,7 @@ add `DAKOTA_LEGACY_DB_CTOR` and a one-line comment:
 
 ```cpp
 // In SomeInterface.hpp:
-/// Legacy ProblemDescDB constructor (see builder_contract.md); remove in DP-1433.
+/// Legacy ProblemDescDB constructor (see component_builder_contract.md); remove in DP-1433.
 DAKOTA_LEGACY_DB_CTOR SomeInterface(const ProblemDescDB& problem_db,
                                      ParallelLibrary& parallel_lib);
 ```
@@ -208,10 +207,10 @@ are converted. A `BuildError` naming your block means the builder isn't
 being reached (check the registration and the key value); one naming a
 different block just means that block isn't converted yet.
 
-**Regression suite.** Compare against a failure list from the commit your
-branch starts from, not against zero: the suite has pre-existing failures
-(70 of 702 on 2026-12-03). In the build directory, for both the baseline
-build and your build:
+**Regression suite.** Run on the reference platform used for regression
+baselines; other platforms have platform-specific failures. Compare against a failure list from the
+commit your branch starts from, not against zero. In the build directory, for
+both the baseline build and your build:
 ```sh
 ctest -j 8 > ctest.log 2>&1
 sed -n '/The following tests FAILED/,$p' ctest.log \

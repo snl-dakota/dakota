@@ -157,11 +157,29 @@ namespace Dakota {
                                                   BuildContext& ctx,
                                                   IRBlockRef ref) const
     {
+      // interface_enum_to_string aborts for unregistered keys, so format
+      // the key as a string directly here.
       throw ctx.error(ref,
-        "Invalid interface: " + interface_enum_to_string(key));
+        "unknown interface type " + std::to_string(key));
       return {};  // unreachable; silences compiler warnings
     }
 
+
+    // ---------------------------------------------------------------------------
+    // InterfaceRegistry cache and cleanup helpers
+    // ---------------------------------------------------------------------------
+
+    void InterfaceRegistry::cache_by_id(std::shared_ptr<Interface> iface)
+    {
+      if (iface)
+        m_id_cache[iface->interface_id()] = std::move(iface);
+    }
+
+    void InterfaceRegistry::file_cleanup()
+    {
+      for (auto& [_, iface] : m_id_cache)
+        if (iface) iface->file_cleanup();
+    }
 
     // ---------------------------------------------------------------------------
     // InterfaceRegistry constructor — register all entries
@@ -169,13 +187,13 @@ namespace Dakota {
 
     InterfaceRegistry::InterfaceRegistry()
     {
-      // SYSTEM_INTERFACE: pilot builder (§10 of builder_contract.md)
+      // SYSTEM_INTERFACE: pilot builder (§10 of component_builder_contract.md)
       m_factory.register_key(SYSTEM_INTERFACE, &build_system_interface);
 
       // All other keys: legacy entries that call the ProblemDescDB constructor.
       // Each entry calls ctx.note_legacy(ref) (via legacy_db_ctor<T>) and then
-      // constructs via the ProblemDescDB constructor.  The DB cursor must already
-      // point at ref.index — true at every current call site.
+      // constructs via the ProblemDescDB constructor under a ScopedCursor that
+      // positions the DB on ref and restores the saved cursor on scope exit.
 
       m_factory.register_key(FORK_INTERFACE,
         [](BuildContext& ctx, IRBlockRef ref) -> std::shared_ptr<Interface> {

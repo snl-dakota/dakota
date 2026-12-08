@@ -161,10 +161,12 @@ protected:
   /// tool for Dakota usage tracking (this is a thin wrapper class)
   UsageTracker usageTracker;
 
-  /// Per-study DI build context (§3 of builder_contract.md); created before
-  /// topLevelIterator in construct(), destroyed after topLevelIterator in dtor.
-  /// Declared last so it is destroyed first; interfaces hold shared_ptr<StudyServices>
-  /// (non-owning ptrs to parallelLib/outputManager) which outlives the context safely.
+  /// Per-study DI build context (§3 of component_builder_contract.md); created
+  /// before topLevelIterator in construct().  Declared last in this struct so
+  /// it is destroyed FIRST when the Environment is destroyed — before
+  /// topLevelIterator.  Cached objects survive because they hold
+  /// shared_ptr<StudyServices>; after the context is gone, abort-time
+  /// file_cleanup_all() no longer reaches them.
   std::unique_ptr<BuildContext> buildContext;
 
 private:

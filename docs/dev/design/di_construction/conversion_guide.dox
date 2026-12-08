@@ -48,8 +48,7 @@ Verdict guide:
     `method.output` handling in `interface_builders.cpp`).
 - **MISSING (feature gap)** — fix the IRStore ctor by extracting a helper
   shared by both ctors, OR fall back to `legacy_db_ctor<T>(ctx, ref)` with a
-  comment referencing the follow-up work. See `build_system_interface` for
-  the AMPL fallback example.
+  comment referencing the follow-up work.
 
 Verify every IRStore key name against the generated IR tables
 (`generated_ir_interface.cpp` etc.). Strip the block prefix (`"interface."`)
@@ -84,7 +83,7 @@ build_fork_interface(BuildContext& ctx, IRBlockRef ref)
   // "interface_pointer"), resolve and build it here, then pass it to the ctor:
   //   IRBlockRef dep = ctx.problem_db().ir_pointer(ref, "interface_pointer",
   //                                                IRBlockType::Interface);
-  //   auto dep_iface = ctx.get_interface(dep);
+  //   auto dep_iface = ctx.get<Interface>(dep);
 
   auto iface = std::make_shared<ForkApplicInterface>(store, ctx.services());
 
@@ -104,10 +103,10 @@ Key rules:
 - Call `ctx.store(ref)` to obtain the `IRStore`; never construct an `IRStore`
   directly in a builder.
 - Call `ctx.services()` to pass `StudyServices` to the IRStore ctor.
-- Build dependencies through `ctx.get_interface(dep_ref)` (not through
+- Build dependencies through `ctx.get<Interface>(dep_ref)` (not through
   `Interface::get_interface(problem_db, parallel_lib)`). For other hierarchies,
-  the equivalent `ctx.get_model()` / `ctx.get_iterator()` methods are
-  not yet available; note that in the builder and fall back to legacy if needed.
+  use `ctx.get<Model>(dep_ref)` / `ctx.get<Iterator>(dep_ref)` once their
+  `BuildTraits` specializations exist; fall back to `legacy_db_ctor` if needed.
 - Throw errors via `ctx.error(ref, "...")`, keeping the user-visible wording
   that regression tests may compare (see @ref di_bc_error_policy "§5 of contract").
 
@@ -192,9 +191,10 @@ are converted. A `BuildError` naming your block means the builder isn't
 being reached (check the registration and the key value); one naming a
 different block just means that block isn't converted yet.
 
-**Regression suite.** Compare against a failure list from the commit your
-branch starts from, not against zero (the suite has pre-existing failures).
-In the build directory, for both the baseline build and your build:
+**Regression suite.** Run on the reference platform used for regression
+baselines; other platforms have platform-specific failures. Compare against a failure list from the
+commit your branch starts from, not against zero. In the build directory, for
+both the baseline build and your build:
 @code{.sh}
 ctest -j 8 > ctest.log 2>&1
 sed -n '/The following tests FAILED/,$p' ctest.log \

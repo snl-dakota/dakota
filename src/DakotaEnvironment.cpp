@@ -446,7 +446,7 @@ void Environment::construct()
   // (w_pl does not induce a tag)
   parallelLib.push_output_tag(*w_pl_iter);// from init_serial_iterators
 
-  // Create the per-study build context (§3 of builder_contract.md).
+  // Create the per-study build context (§3 of component_builder_contract.md).
   // Must be created BEFORE the top-level iterator so that Interface::get_interface()
   // can find it via BuildContext::find(probDescDB).
   // outputManager comes from the Environment (not from parallelLib), per §3.
