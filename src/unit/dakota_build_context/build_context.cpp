@@ -31,7 +31,7 @@
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
-#include <cstdlib>   // setenv / unsetenv
+#include <cstdlib>   // setenv / unsetenv (POSIX); _putenv_s (Windows)
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -40,6 +40,28 @@ using json = nlohmann::json;
 
 namespace Dakota {
 namespace {
+
+// ---------------------------------------------------------------------------
+// Portable env helpers (setenv/unsetenv are POSIX-only; MSVC uses _putenv_s)
+// ---------------------------------------------------------------------------
+
+static void test_setenv(const char* name, const char* value)
+{
+#ifdef _WIN32
+  _putenv_s(name, value);
+#else
+  ::setenv(name, value, /*overwrite=*/1);
+#endif
+}
+
+static void test_unsetenv(const char* name)
+{
+#ifdef _WIN32
+  _putenv_s(name, "");
+#else
+  ::unsetenv(name);
+#endif
+}
 
 // ---------------------------------------------------------------------------
 // Helpers: JSON builders for interface blocks
@@ -281,9 +303,9 @@ TEST(BuildContextTests, SystemInterfaceBuiltViaIRStoreCtorInStrictMode)
   db.set_db_list_nodes("M1");
 
   // BuildContext reads DAKOTA_DI_STRICT in its constructor.
-  setenv("DAKOTA_DI_STRICT", "1", 1);
+  test_setenv("DAKOTA_DI_STRICT", "1");
   BuildContext ctx(db, fix.parallel_lib(), fix.output_mgr());
-  unsetenv("DAKOTA_DI_STRICT");   // env unset; ctx.strictMode is already set
+  test_unsetenv("DAKOTA_DI_STRICT");   // env unset; ctx.strictMode is already set
 
   EXPECT_TRUE(ctx.strict()) << "BuildContext should be in strict mode";
 
@@ -319,9 +341,9 @@ TEST(BuildContextTests, StrictModeLegacyForkThrowsBuildError)
   db.enable_json_input(make_study({fork_block("FORK1")}));
   db.set_db_list_nodes("M1");
 
-  setenv("DAKOTA_DI_STRICT", "1", 1);
+  test_setenv("DAKOTA_DI_STRICT", "1");
   BuildContext ctx(db, fix.parallel_lib(), fix.output_mgr());
-  unsetenv("DAKOTA_DI_STRICT");
+  test_unsetenv("DAKOTA_DI_STRICT");
 
   const IRBlockRef ref = db.ir_block(IRBlockType::Interface, "FORK1");
 
