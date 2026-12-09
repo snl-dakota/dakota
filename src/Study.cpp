@@ -183,6 +183,31 @@ IRStore validate_and_materialize_selected_model(const json& model_json,
     irgen::BlockType::Model);
 }
 
+/// Whether this rank sets up graphics/tabular output for the top-level
+/// iterator; mirrors Environment::execute(). MetaIterators with PARALLEL_BIT
+/// delegate graphics initialization to their sub-iterators.
+bool manages_top_level_output(const ParallelLibrary& parallel_lib,
+                              const Iterator& iterator)
+{
+  return parallel_lib.world_rank() == 0 &&
+         (iterator.method_name() & PARALLEL_BIT) == 0;
+}
+
+/// Open plotting and data tabulation for a run. Each run overwrites the
+/// tabular file: any stream left by a prior run is closed so it is reopened
+/// (truncated), and the evaluation counter restarts.
+void open_top_level_output(OutputManager& output_mgr, Iterator& iterator)
+{
+  output_mgr.close_tabular_datastream();
+  output_mgr.graphics_counter(1);
+  iterator.initialize_graphics(); // default to server_id = 1
+}
+
+/// Flush and close tabular output so the file is complete once the run
+/// returns, rather than when the Study is destroyed.
+void close_top_level_output(OutputManager& output_mgr)
+{ output_mgr.close_tabular_datastream(); }
+
 } // namespace
 
 Study::Study(const StudyConfig& config):
@@ -325,7 +350,15 @@ Study::ModelFactory Study::model() const
 { return ModelFactory(*this); }
 
 void Study::run(Iterator& iterator) const
-{ studyRuntime->execute_iterator(iterator); }
+{
+  if(manages_top_level_output(*parallelLibrary, iterator)) {
+    open_top_level_output(*outputManager, iterator);
+    studyRuntime->execute_iterator(iterator);
+    close_top_level_output(*outputManager);
+  } else {
+    studyRuntime->execute_iterator(iterator);
+  }
+}
 
 void Study::run(const std::shared_ptr<Iterator>& iterator) const
 {
