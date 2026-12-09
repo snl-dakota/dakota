@@ -36,10 +36,10 @@ struct StudyOutputConfig
 
   ///< Enable graphics when the selected build and execution mode support it.
   bool graphics{false};
-  ///< Enable tabular graphics-data output.
-  bool tabularGraphicsData{false};
-  ///< Destination for tabular graphics data.
-  String tabularGraphicsFile{"dakota_tabular.dat"};
+  ///< Enable tabular data output (input keyword tabular_data).
+  bool tabularData{false};
+  ///< Destination for tabular data (input keyword tabular_data_file).
+  String tabularDataFile{"dakota_tabular.dat"};
   ///< Dakota tabular format enumeration; defaults to annotated output.
   unsigned short tabularFormat{TABULAR_ANNOTATED};
 

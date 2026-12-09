@@ -358,8 +358,8 @@ void OutputManager::parse(const ProgramOptions& prog_opts,
 void OutputManager::apply(const StudyOutputConfig& output_config)
 {
   graph2DFlag = output_config.graphics;
-  tabularDataFlag = output_config.tabularGraphicsData;
-  tabularDataFile = output_config.tabularGraphicsFile;
+  tabularDataFlag = output_config.tabularData;
+  tabularDataFile = output_config.tabularDataFile;
   resultsOutputFlag = output_config.resultsOutput;
   resultsOutputFile = output_config.resultsOutputFile;
   modelEvalsSelection = output_config.modelEvalsSelection;

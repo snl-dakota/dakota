@@ -31,12 +31,12 @@ void bind_study_config(py::module_& m)
                    "Restart file to write during execution.")
     .def_readwrite("graphics", &StudyOutputConfig::graphics,
                    "Enable Dakota graphics output when supported.")
-    .def_readwrite("tabular_graphics_data",
-                   &StudyOutputConfig::tabularGraphicsData,
-                   "Enable tabular graphics-data output.")
-    .def_readwrite("tabular_graphics_file",
-                   &StudyOutputConfig::tabularGraphicsFile,
-                   "Destination for tabular graphics data.")
+    .def_readwrite("tabular_data",
+                   &StudyOutputConfig::tabularData,
+                   "Enable tabular data output.")
+    .def_readwrite("tabular_data_file",
+                   &StudyOutputConfig::tabularDataFile,
+                   "Destination for tabular data.")
     .def_readwrite("tabular_format", &StudyOutputConfig::tabularFormat,
                    "Dakota tabular-format enumeration value.")
     .def_readwrite("precision", &StudyOutputConfig::precision,
