@@ -2313,16 +2313,6 @@
           }
         ]
       },
-      "mesh_adaptive_search.initial_delta": {
-        "key": "method.mesh_adaptive_search.initial_delta",
-        "candidates": [
-          {
-            "value": 1.0,
-            "value_type": "Real",
-            "enum_scope": ""
-          }
-        ]
-      },
       "mesh_adaptive_search.neighbor_order": {
         "key": "method.mesh_adaptive_search.neighbor_order",
         "candidates": [
@@ -2338,16 +2328,6 @@
         "candidates": [
           {
             "value": 0.0,
-            "value_type": "Real",
-            "enum_scope": ""
-          }
-        ]
-      },
-      "mesh_adaptive_search.variable_tolerance": {
-        "key": "method.mesh_adaptive_search.variable_tolerance",
-        "candidates": [
-          {
-            "value": 1e-06,
             "value_type": "Real",
             "enum_scope": ""
           }

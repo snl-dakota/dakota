@@ -32,11 +32,9 @@ namespace Dakota {
 NomadOptimizer::NomadOptimizer(ProblemDescDB& problem_db, ParallelLibrary& parallel_lib, std::shared_ptr<Model> model):
   Optimizer(problem_db, parallel_lib, model, std::shared_ptr<TraitsBase>(new NomadTraits()))
 {
-  // Set initial mesh size
-  initMesh = probDescDB.get<const Real>("method.mesh_adaptive_search.initial_delta");
-
-  // Set minimum mesh size
-  minMesh = probDescDB.get<const Real>("method.mesh_adaptive_search.variable_tolerance");
+  // Initial and minimum poll (step) sizes; 0.0 = unspecified (NOMAD default)
+  initPollSize = probDescDB.get<const Real>("method.mesh_adaptive_search.initial_delta");
+  minPollSize = probDescDB.get<const Real>("method.mesh_adaptive_search.variable_tolerance");
 
   // Set Rnd Seed
   randomSeed = probDescDB.get<int>("method.random_seed");
@@ -52,10 +50,6 @@ NomadOptimizer::NomadOptimizer(ProblemDescDB& problem_db, ParallelLibrary& paral
   // Outputs, instead of just improvements
   displayAll =
     probDescDB.get<bool>("method.mesh_adaptive_search.display_all_evaluations");
-
-  // Expected precision of the function.  Any differences less than
-  // this are noise.
-  epsilon = probDescDB.get<const Real>("method.function_precision");
 
   // Maximum number of iterations.
   //maxIterations = probDescDB.get<size_t>("method.max_iterations");
@@ -108,11 +102,9 @@ NomadOptimizer::NomadOptimizer(const IRStore& method_store, std::shared_ptr<Mode
     abort_handler(-1);
   }
 
-  // Set initial mesh size
-  initMesh = method_store.get<Real>("mesh_adaptive_search.initial_delta");
-
-  // Set minimum mesh size
-  minMesh = method_store.get<Real>("mesh_adaptive_search.variable_tolerance");
+  // Initial and minimum poll (step) sizes; 0.0 = unspecified (NOMAD default)
+  initPollSize = method_store.get<Real>("mesh_adaptive_search.initial_delta");
+  minPollSize = method_store.get<Real>("mesh_adaptive_search.variable_tolerance");
 
   // Set Rnd Seed
   randomSeed = method_store.get<int>("random_seed");
@@ -128,10 +120,6 @@ NomadOptimizer::NomadOptimizer(const IRStore& method_store, std::shared_ptr<Mode
   // Outputs, instead of just improvements
   displayAll =
     method_store.get<bool>("mesh_adaptive_search.display_all_evaluations");
-
-  // Expected precision of the function.  Any differences less than
-  // this are noise.
-  epsilon = method_store.get<Real>("function_precision");
 
   // Maximum number of iterations.
   //maxIterations = method_store.get<size_t>("max_iterations");
@@ -186,8 +174,40 @@ NomadOptimizer::NomadOptimizer(std::shared_ptr<Model> model):
 
 void NomadOptimizer::core_run()
 {
+  // NOMAD output goes to std::cout's buffer through a separate ostream so it
+  // has its own format flags.  NOMAD::Double::display() sets std::ios::fixed
+  // without clearing std::ios::scientific; if the shared stream is left in
+  // scientific mode by Dakota, fixed|scientific selects hexfloat output.
+  std::ostream nomad_os(std::cout.rdbuf());
+
+  try {
+    run_mads(nomad_os);
+  }
+  catch (const NOMAD::Exception& e) {
+    nomad_os.flush();
+    Cerr << "\nError: NOMAD (mesh_adaptive_search) threw an exception:\n  "
+	 << e.what() << std::endl;
+    abort_handler(METHOD_ERROR);
+  }
+}
+
+void NomadOptimizer::run_mads(std::ostream& nomad_os)
+{
+  // Validate step size controls (0.0 means unspecified -> NOMAD default)
+  if (initPollSize < 0.0 || minPollSize < 0.0) {
+    Cerr << "\nError: mesh_adaptive_search initial_delta and "
+	 << "variable_tolerance must be positive." << std::endl;
+    abort_handler(METHOD_ERROR);
+  }
+  if (initPollSize > 0.0 && minPollSize > 0.0 && minPollSize > initPollSize) {
+    Cerr << "\nError: mesh_adaptive_search variable_tolerance ("
+	 << minPollSize << ") must not exceed initial_delta (" << initPollSize
+	 << ")." << std::endl;
+    abort_handler(METHOD_ERROR);
+  }
+
   // Set up Output (NOMAD::Display)
-  NOMAD::Display out (std::cout);
+  NOMAD::Display out (nomad_os);
   out.precision (NOMAD::DISPLAY_PRECISION_STD);
 
   // This is only used when using NOMAD with MPI
@@ -281,9 +301,17 @@ void NomadOptimizer::core_run()
   p.set_DISPLAY_ALL_EVAL(displayAll);
 
   // Set method control parameters.
-  p.set_INITIAL_MESH_SIZE(initMesh);
-  p.set_MIN_MESH_SIZE(minMesh);
-  p.set_EPSILON(epsilon);
+  // initial_delta and variable_tolerance are step lengths, which correspond
+  // to NOMAD's poll size (Delta), not its mesh size (delta).  When not
+  // specified, leave NOMAD's defaults in place (initial poll size of 10% of
+  // each variable's range when bounded; no minimum poll size).
+  // Note: function_precision is intentionally NOT mapped to NOMAD's EPSILON;
+  // EPSILON is the global tolerance NOMAD uses for all floating point
+  // comparisons, not an estimate of function noise.
+  if (initPollSize > 0.0)
+    p.set_INITIAL_POLL_SIZE(NOMAD::Double(initPollSize));
+  if (minPollSize > 0.0)
+    p.set_MIN_POLL_SIZE(NOMAD::Double(minPollSize));
   p.set_MAX_ITERATIONS(maxIterations);
   p.set_SEED(randomSeed);
 

@@ -63,8 +63,8 @@ class MeshAdaptiveSearchConfig(
 ):
     "Finds optimal variable values using adaptive mesh-based search"
 
-    initial_delta: DakotaFloat = DakotaField(
-        default=1.0,
+    initial_delta: DakotaFloat | None = DakotaField(
+        default=None,
         description="Initial step size for derivative-free optimizers",
         dakota={
             "materialization": [
@@ -76,8 +76,8 @@ class MeshAdaptiveSearchConfig(
             ]
         },
     )
-    variable_tolerance: DakotaFloat = DakotaField(
-        default=1.0e-6,
+    variable_tolerance: DakotaFloat | None = DakotaField(
+        default=None,
         description="Step length-based stopping criteria for derivative-free optimizers",
         dakota={
             "materialization": [

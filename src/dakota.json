@@ -41287,10 +41287,17 @@
                     ]
                 },
                 "initial_delta": {
-                    "default": 1.0,
+                    "anyOf": [
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": null,
                     "description": "Initial step size for derivative-free optimizers",
                     "title": "Initial Delta",
-                    "type": "number",
                     "x-materialization": [
                         {
                             "ir_key": "method.mesh_adaptive_search.initial_delta",
@@ -41300,10 +41307,17 @@
                     ]
                 },
                 "variable_tolerance": {
-                    "default": 1e-06,
+                    "anyOf": [
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": null,
                     "description": "Step length-based stopping criteria for derivative-free optimizers",
                     "title": "Variable Tolerance",
-                    "type": "number",
                     "x-materialization": [
                         {
                             "ir_key": "method.mesh_adaptive_search.variable_tolerance",

@@ -7,9 +7,14 @@ in derivative-free optimization methods, specifically
 ``coliny_solis_wets``, and ``mesh_adaptive_search``.  It is applied in an
 absolute sense to all search directions.
 
+For ``mesh_adaptive_search``, ``initial_delta`` sets NOMAD's initial
+poll size, i.e., the initial step length in each variable.
+
 *Default Behavior*
 
-The default value is 1.0.
+The default value is 1.0, except for ``mesh_adaptive_search``, which
+by default uses NOMAD's initial poll size of 10% of each bounded
+variable's range.
 
 *Usage Tips*
 

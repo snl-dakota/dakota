@@ -44,8 +44,10 @@ namespace Dakota {
 	  
        The NomadOptimizer is a wrapper for the NOMAD library. It
        features the following attributes: \c max_function_evaluations,
-       \c display_format, \c display_all_evaluations, \c function_precision,
-       \c max_iterations.
+       \c display_format, \c display_all_evaluations, \c max_iterations,
+       \c initial_delta (initial poll size), \c variable_tolerance (minimum
+       poll size).  When \c initial_delta or \c variable_tolerance is not
+       specified (IR value 0.0), NOMAD's own defaults are used.
   */
 
 /**
@@ -133,6 +135,10 @@ private:
   */
   void load_parameters(Model &model, NOMAD::Parameters &p);
 
+  /// Configure and run NOMAD; called by core_run(), which handles
+  /// NOMAD exceptions
+  void run_mads(std::ostream& nomad_os);
+
   /// Total across all types of variables
   int numTotalVars;
 
@@ -142,7 +148,10 @@ private:
 	       
   /// Algorithm control parameters passed to NOMAD
   int randomSeed;//, maxBlackBoxEvals, maxIterations;
-  NOMAD::Double initMesh, minMesh, epsilon, vns;
+  /// initPollSize (initial_delta) and minPollSize (variable_tolerance)
+  /// are 0.0 when not specified by the user, meaning use NOMAD defaults
+  Real initPollSize, minPollSize;
+  NOMAD::Double vns;
 
   /// Output control parameters passed to NOMAD
   std::string outputFormat, historyFile;

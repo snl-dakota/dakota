@@ -16,7 +16,10 @@ The default value varies according to method as follows:
 - ``coliny_cobyla``:  1.0e-4
 - ``coliny_pattern_search``:  1.0e-5
 - ``coliny_solis_wets``:  1.0e-6
-- ``mesh_adaptive_search``:  1.0e-6
+- ``mesh_adaptive_search``:  no minimum step length; the method stops
+  when NOMAD's internal mesh refinement limit or another stopping
+  criterion (e.g., ``max_function_evaluations``) is reached.  When
+  specified, ``variable_tolerance`` sets NOMAD's minimum poll size.
 
 *Usage Tips*
 
