@@ -1791,7 +1791,7 @@ void NonDLocalReliability::update_limit_state_surrogate()
 		  mppSearchType == SUBMETHOD_QMEA_X);
 
   // construct local Variables object
-  auto mpp_vars = Variables::temp_create(iteratedModel->current_variables()->shared_data());
+  auto mpp_vars = Variables::create(iteratedModel->current_variables()->shared_data());
   if (x_space) mpp_vars->continuous_variables(mostProbPointX);
   else         mpp_vars->continuous_variables(mostProbPointU);
 

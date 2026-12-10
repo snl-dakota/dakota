@@ -38,7 +38,7 @@ PRPArray generate_minimal_prps(const int num_evals, RestartWriter &rst_writer)
   vc_totals[0] = 1;
   std::pair<short, short> view(MIXED_ALL, EMPTY_VIEW);
   SharedVariablesData svd(view, vc_totals);
-  auto vars = Variables::temp_create(svd);
+  auto vars = Variables::create(svd);
 
   // Mock up a single response
   // active set with 1 var / 1 resp
@@ -71,7 +71,7 @@ PRPArray generate_and_write_prps(const int num_evals, RestartWriter &rst_writer)
     vc_totals.assign(NUM_VC_TOTALS, 1);
     std::pair<short, short> view(MIXED_ALL, EMPTY_VIEW);
     SharedVariablesData svd(view, vc_totals);
-    auto vars = Variables::temp_create(svd);
+    auto vars = Variables::create(svd);
     for (size_t i=0; i<vars->acv(); ++i)
       vars->all_continuous_variable(M_LOG2E + (Real) i, i);
     for (size_t i=0; i<vars->adiv(); ++i)

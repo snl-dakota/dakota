@@ -227,8 +227,8 @@ private:
 
 
 inline SurrBasedLevelData::SurrBasedLevelData():
-  varsStar(Variables::temp_create()),
-  varsCenter(Variables::temp_create()),
+  varsStar(Variables::create()),
+  varsCenter(Variables::create()),
   trustRegionFactor(1.), trustRegionStatus(NEW_CENTER | NEW_TR_FACTOR),
   softConvCount(0)
 { responseStarTruthCorrected.first = responseCenterTruthCorrected.first = 0; }

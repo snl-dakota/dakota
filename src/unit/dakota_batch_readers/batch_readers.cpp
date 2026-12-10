@@ -40,7 +40,7 @@ static std::shared_ptr<Variables> make_variables()
     vc_totals[0] = 1; // one continuous design variable
     ShortShortPair view(MIXED_ALL, EMPTY_VIEW);
     SharedVariablesData svd(view, vc_totals);
-    return Variables::temp_create(svd);
+    return Variables::create(svd);
 }
 
 /// Build a Response with num_fns scalar function values, ASV all 1.

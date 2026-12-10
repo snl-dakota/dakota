@@ -34,7 +34,7 @@ namespace {
     SizetArray mock_vars_comps_totals(NUM_VC_TOTALS, 0);
     mock_vars_comps_totals[TOTAL_CSV] = NUM_CONFIG_VARS;
     SharedVariablesData mock_svd(mock_vars_view, mock_vars_comps_totals);
-    auto mock_vars = Variables::temp_create(mock_svd);
+    auto mock_vars = Variables::create(mock_svd);
     return mock_vars;
   }
 

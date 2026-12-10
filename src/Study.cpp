@@ -267,7 +267,7 @@ std::shared_ptr<RunOptions> Study::run_options() const
 
 std::shared_ptr<Variables> Study::variables(const IRStore& variables_store) const
 {
-  return Variables::temp_create(variables_store);
+  return Variables::create(variables_store);
 }
 
 Response Study::responses(const IRStore& responses_store,
@@ -278,7 +278,7 @@ Response Study::responses(const IRStore& responses_store,
 
 std::shared_ptr<Variables> Study::variables(const nlohmann::json& variables_json) const
 {
-  return Variables::temp_create(validate_and_materialize_variables(variables_json));
+  return Variables::create(validate_and_materialize_variables(variables_json));
 }
 
 Response Study::responses(const nlohmann::json& responses_json,
