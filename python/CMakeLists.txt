@@ -59,6 +59,7 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/dakota/"
   PATTERN "__pycache__" EXCLUDE
   PATTERN "*.py[cdo]" EXCLUDE
   PATTERN "environment/__init__.py" EXCLUDE
+  PATTERN "version/__init__.py" EXCLUDE
 )
 
 set(_dakota_python_install_root "${CMAKE_INSTALL_PREFIX}/share/dakota/Python")

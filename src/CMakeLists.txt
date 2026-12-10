@@ -1253,6 +1253,42 @@ message(STATUS "Dakota_LIBRARIES: ${Dakota_LIBRARIES}")
 message(STATUS "Dakota_TPL_LIBRARIES: ${Dakota_TPL_LIBRARIES}")
 
 
+# dakota.version Python module
+if(DAKOTA_PYTHON_STUDY OR DAKOTA_PYTHON_WRAPPER)
+  pybind11_add_module(version python/version/DakotaVersionPython.cpp)
+  add_dependencies(version dakota_python_package)
+  target_link_libraries(version PRIVATE dakota_src)
+  target_link_libraries(version PRIVATE ${DAKOTA_PKG_LIBS} ${DAKOTA_EXTPROJ_LIBS})
+  target_link_libraries(version PRIVATE ${Dakota_TPL_LIBRARIES})
+
+  set(_dakota_python_version_dir
+    "${DAKOTA_PYTHON_PATH}/dakota/version")
+  set_target_properties(version PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "${_dakota_python_version_dir}"
+    RUNTIME_OUTPUT_DIRECTORY "${_dakota_python_version_dir}"
+    ARCHIVE_OUTPUT_DIRECTORY "${_dakota_python_version_dir}")
+  foreach(_dakota_cfg ${CMAKE_CONFIGURATION_TYPES})
+    string(TOUPPER "${_dakota_cfg}" _dakota_cfg_upper)
+    set_target_properties(version PROPERTIES
+      "LIBRARY_OUTPUT_DIRECTORY_${_dakota_cfg_upper}" "${_dakota_python_version_dir}"
+      "RUNTIME_OUTPUT_DIRECTORY_${_dakota_cfg_upper}" "${_dakota_python_version_dir}"
+      "ARCHIVE_OUTPUT_DIRECTORY_${_dakota_cfg_upper}" "${_dakota_python_version_dir}")
+  endforeach()
+
+  if(APPLE)
+    set_target_properties(version PROPERTIES
+      LINK_FLAGS "-undefined dynamic_lookup"
+      INSTALL_RPATH "@loader_path;@loader_path/../../../../../lib;@loader_path/../../../../../lib64;@loader_path/../../../../../bin")
+  elseif(UNIX)
+    set_target_properties(version PROPERTIES INSTALL_RPATH
+      "\$ORIGIN;\$ORIGIN/../../../../../lib;\$ORIGIN/../../../../../lib64;\$ORIGIN/../../../../../bin")
+  endif()
+  install(TARGETS version EXPORT ${ExportTarget}
+    DESTINATION share/dakota/Python/dakota/version/)
+  install(FILES ${Dakota_SOURCE_DIR}/python/dakota/version/__init__.py
+    DESTINATION share/dakota/Python/dakota/version)
+endif()
+
 # Top-level dakota.environment Python module
 if(DAKOTA_PYTHON_WRAPPER)
   # NOTE: Library name "environment" is really generic due to overly

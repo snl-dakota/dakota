@@ -140,3 +140,14 @@ constructed independently through the public Python API.
 
 .. autoclass:: dakota.study.NonDLHSSampling
    :members:
+
+Version and build information
+-----------------------------
+
+.. autofunction:: dakota.version.version
+
+.. autofunction:: dakota.version.revision
+
+.. autofunction:: dakota.version.build_info
+
+.. autofunction:: dakota.version.print_version

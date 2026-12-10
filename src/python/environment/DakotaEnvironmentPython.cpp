@@ -15,7 +15,6 @@
 
 #include "ExecutableEnvironment.hpp"
 #include "LibraryEnvironment.hpp"
-#include "DakotaBuildInfo.hpp"
 #include "Pybind11Interface.hpp"
 
 #include "dakota_data_types.hpp"
@@ -37,13 +36,6 @@ namespace py = pybind11;
 namespace Dakota {
 
 namespace python {
-
-  // demonstrate a little wrapper to get Dakota version info without
-  // making an Environment
-  void print_version(const String& query) {
-    OutputManager out_mgr;
-    out_mgr.output_version(query);
-  }
 
   // Eigen::VectorXd final_response(const Environment& dakenv) {
   // const Response& resp = dakenv.response_results();
@@ -130,29 +122,6 @@ namespace python {
 /// Module name is really generic due to overly simple Python
 ///  packaging scheme we're using
 PYBIND11_MODULE(environment, m) {
-
-  // demo a module-level function
-  m.def("print_version",
-  py::overload_cast<const Dakota::String&>(&Dakota::python::print_version),
-  "Print Dakota version to console",
-  py::arg("query") = ""
-  );
-
-  m.def("version",
-  &Dakota::DakotaBuildInfo::get_release_num,
-  "Return Dakota version as string"
-  );
-
-  m.def("revision",
-  &Dakota::DakotaBuildInfo::get_rev_number,
-  "Return Dakota repository revision number as string"
-  );
-
-  m.def("build_info",
-  py::overload_cast<std::string>(&Dakota::DakotaBuildInfo::get_build_config),
-  "Return build information related to `query' as a string",
-  py::arg("query") = "CXX"
-  );
 
   // demo a Dakota command-line wrapper
   // probably don't need this at all, but demoing...

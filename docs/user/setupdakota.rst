@@ -241,6 +241,7 @@ Dakota's pre-built binaries include several compiled Python extension modules:
 
 - ``dakota.environment`` — Run Dakota studies using an input file
 - ``dakota.study`` — Full :ref:`Python API <library-api>`
+- ``dakota.version`` — Version and build configuration information
 - ``dakota.surrogates`` — Python interface to the surrogates module
 - ``dakota.ext_method`` — external Python method support
 

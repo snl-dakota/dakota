@@ -20,6 +20,7 @@ import os
 #   import dakota.environment as dakenv
 print("importing")
 import dakota.environment as dakenv
+import dakota.version as dakver
 
 # DTS: changed input variable dictionary name from kwargs to params
 # because it is a dict that contains the contents of the Dakota
@@ -273,7 +274,7 @@ def test_lib_restart():
 if __name__ == "__main__":
 
     print("\n+++ Dakota version:\n")
-    dakenv.version()
+    dakver.print_version()
 
     # TODO: these encapsulate the objects so timing info is printed
     # with each test case; better manage destructors.

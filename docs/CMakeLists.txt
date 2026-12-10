@@ -173,6 +173,12 @@ if(TARGET _study)
   add_dependencies(docs-user-increm _study dakota_python_package)
 endif()
 
+if(TARGET version)
+  add_dependencies(docs-user version)
+  add_dependencies(docs-user-fast version)
+  add_dependencies(docs-user-increm version)
+endif()
+
 
 add_custom_target(docs-user-clean
   COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/user-html"
