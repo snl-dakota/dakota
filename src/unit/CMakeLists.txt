@@ -252,6 +252,9 @@ if(DAKOTA_PYTHON_STUDY)
   endif()
   set_property(TEST dakota_python_study_factories APPEND PROPERTY
     ENVIRONMENT "DAKOTA_REQUIRE_STUDY=1")
+  # Forked-driver tests look for the text_book test driver here.
+  set_property(TEST dakota_python_study_factories APPEND PROPERTY
+    ENVIRONMENT "DAKOTA_TEXT_BOOK=$<TARGET_FILE:text_book>")
 endif()
 
 if(DAKOTA_PYTHON_STUDY)

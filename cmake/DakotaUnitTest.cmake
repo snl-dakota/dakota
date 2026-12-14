@@ -108,7 +108,9 @@ function(dakota_add_unit_test)
 
   # TODO: support dependencies directly in this call with DEPENDS
   #add_dependencies(${exe_target} ${DAUT_DEPENDS})
-  add_test(${DAUT_NAME} ${exe_target})
+  # NAME/COMMAND form so generator expressions in test properties (e.g.
+  # ENVIRONMENT "X=$<TARGET_FILE:...>") are evaluated.
+  add_test(NAME ${DAUT_NAME} COMMAND ${exe_target})
   set_property(TEST ${DAUT_NAME} PROPERTY LABELS Unit ${DAUT_LABELS})
 endfunction()
 

@@ -61,10 +61,9 @@ int main()
             }
           }
         }
-      },
-      {"deactivate", {"restart_file", true}},
-
-    }}
+      }
+    }},
+    {"deactivate", {{"restart_file", true}}}
   };
 
   const json model_json = json::object();

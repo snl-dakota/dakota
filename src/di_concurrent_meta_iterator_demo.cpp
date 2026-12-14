@@ -76,9 +76,9 @@ int main()
           {"results_file", "results.out"},
           {"file_save", true}
         }}}
-      },
-      {"deactivate", {{"restart_file", true}}}
+      }
     }},
+    {"deactivate", {{"restart_file", true}}},
     {"failure_capture", {{"abort", true}}}
   };
 

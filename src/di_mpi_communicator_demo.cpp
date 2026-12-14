@@ -102,9 +102,9 @@ int main(int argc, char** argv)
           {"results_file", "results.out"},
           {"file_save", true},
           {"file_tag", true}
-        }}}},
-        {"deactivate", {{"restart_file", true}}}
-      }}
+        }}}}
+      }},
+      {"deactivate", {{"restart_file", true}}}
     };
 
     const json model_json = json::object();

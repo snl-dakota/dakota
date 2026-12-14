@@ -59,24 +59,18 @@ int main()
 
   const json inner_variables_json = {
     {"active", {{"uncertain", true}}}, // necessary because can't be inferred from ProblemDescDB.
+    // Bounds are omitted: both variable types default to unbounded.
     {"continuous_state", {
       {"count", 2},
       {"descriptors", {"s1", "s2"}},
-      {"initial_state", {0.0, 0.0}},
-      {"lower_bounds", {"-inf", "-inf"}},
-      {"upper_bounds", {"inf", "inf"}}
+      {"initial_state", {0.0, 0.0}}
     }},
     {"normal_uncertain", {
       {"count", 2},
       {"descriptors", {"nuv_1", "nuv_2"}},
       {"means", {0.0, 0.0}},
       {"std_deviations", {1.0, 1.0}},
-      {"initial_point", {0.0, 0.0}},
-      {"lower_bounds", {"-inf", "-inf"}},
-      {"upper_bounds", {"inf", "inf"}},
-      {"inferred_lower_bounds", {-3.0, -3.0}},
-      {"inferred_upper_bounds", {3.0, 3.0}},
-      {"initial_point_user_provided", false}
+      {"initial_point", {0.0, 0.0}}
     }}
   };
 
@@ -110,18 +104,17 @@ int main()
             }
           }
         }
-      },
-      {"deactivate", {"restart_file", true}}
-    }}
+      }
+    }},
+    {"deactivate", {{"restart_file", true}}}
   };
 
+  // ModelFactory::nested() supplies the "nested" wrapper itself.
   const json nested_model_json = {
-    {"nested", {
-      {"sub_method_pointer", {
-        {"pointer", "inner_method"},
-        {"identity_response_mapping", true},
-        {"primary_variable_mapping", {"s1", "s2"}}
-      }}
+    {"sub_method_pointer", {
+      {"pointer", "inner_method"},
+      {"identity_response_mapping", true},
+      {"primary_variable_mapping", {"s1", "s2"}}
     }}
   };
 
