@@ -9,13 +9,13 @@
 	url = ../surfpack.git
 [submodule "packages/local/DOT"]
 	path = packages/local/DOT
-	url = git@gitlab-ex.sandia.gov:dakota/SNL/DOT
+	url = ../SNL/DOT
 [submodule "packages/local/NPSOL"]
 	path = packages/local/NPSOL
-	url = git@gitlab-ex.sandia.gov:dakota/SNL/NPSOL
+	url = ../SNL/NPSOL
 [submodule "packages/local/NLPQL"]
 	path = packages/local/NLPQL
-	url = git@gitlab-ex.sandia.gov:dakota/SNL/NLPQL
+	url = ../SNL/NLPQL
 [submodule "local"]
 	path = local
 	url = git@cee-gitlab.sandia.gov:dakota/dakota
