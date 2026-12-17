@@ -1311,7 +1311,10 @@ inline json validate_definition(const std::string& def_name, json instance,
                               << "." << field_name << " = " << func_name << "()\\n";
                 }
                 try {
-                    instance[field_name] = registry.compute(instance, func_name);
+                    if (field_meta.contains("args") && !field_meta["args"].is_null())
+                        instance[field_name] = registry.compute(instance, func_name, field_meta["args"]);
+                    else
+                        instance[field_name] = registry.compute(instance, func_name);
                 } catch (const std::exception& e) {
                     if (g_validation_debug) {
                         std::cerr << "[VAL_DEBUG] computed_field FAILED: "

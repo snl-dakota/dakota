@@ -30,71 +30,7 @@ from .validation.variable_rules import (
     UncertainCorrelationMatrixSize,
 )
 from math import inf
-from pydantic import computed_field
-from .base import ComputedFieldSpec
-from .validation.computed_fields import (
-    BetaUncertainInitialPoint,
-    BinomialBounds,
-    BinomialUncertainInitialPoint,
-    ContinuousDesignBounds,
-    ContinuousDesignInitialPoint,
-    ContinuousIntervalBounds,
-    ContinuousIntervalUncertainInitialPoint,
-    ContinuousStateBounds,
-    ContinuousStateInitialState,
-    DiscreteDesignRangeBounds,
-    DiscreteDesignRangeInitialPoint,
-    DiscreteDesignSetIntInitialPoint,
-    DiscreteDesignSetRealInitialPoint,
-    DiscreteDesignSetStrInitialPoint,
-    DiscreteIntervalBounds,
-    DiscreteIntervalUncertainInitialPoint,
-    DiscreteSetIntBounds,
-    DiscreteSetRealBounds,
-    DiscreteSetStrBounds,
-    DiscreteStateRangeBounds,
-    DiscreteStateRangeInitialState,
-    DiscreteStateSetIntInitialState,
-    DiscreteStateSetRealInitialState,
-    DiscreteStateSetStrInitialState,
-    DiscreteUncertainSetIntInitialPoint,
-    DiscreteUncertainSetRealInitialPoint,
-    DiscreteUncertainSetStrInitialPoint,
-    ExponentialBounds,
-    ExponentialUncertainInitialPoint,
-    FrechetBounds,
-    FrechetUncertainInitialPoint,
-    GammaBounds,
-    GammaUncertainInitialPoint,
-    GeometricBounds,
-    GeometricUncertainInitialPoint,
-    GumbelBounds,
-    GumbelUncertainInitialPoint,
-    HistogramBinBounds,
-    HistogramBinUncertainInitialPoint,
-    HistogramPointIntBounds,
-    HistogramPointIntUncertainInitialPoint,
-    HistogramPointRealBounds,
-    HistogramPointRealUncertainInitialPoint,
-    HistogramPointStrBounds,
-    HistogramPointStrUncertainInitialPoint,
-    HypergeometricBounds,
-    HypergeometricUncertainInitialPoint,
-    LognormalUncertainBoundsComputed,
-    LognormalUncertainInitialPoint,
-    LoguniformUncertainInitialPoint,
-    NegativeBinomialBounds,
-    NegativeBinomialUncertainInitialPoint,
-    NormalUncertainBoundsComputed,
-    NormalUncertainInitialPoint,
-    PoissonBounds,
-    PoissonUncertainInitialPoint,
-    TriangularUncertainInitialPoint,
-    UniformUncertainInitialPoint,
-    VariableDescriptors,
-    WeibullBounds,
-    WeibullUncertainInitialPoint,
-)
+from .validation.computed_fields import cpp_computed_field_decl
 
 
 class ActiveAll(DakotaBaseModel):
@@ -372,81 +308,54 @@ class ContinuousDesign(DakotaBaseModel):
             "aliases": ["cdv_descriptors"],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="continuous_design_lower_bounds",
-            description="Effective lower bounds: user value or -inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_design.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="continuous_design_upper_bounds",
-            description="Effective upper bounds: user value or +inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_design.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="continuous_design_initial_point",
-            description="Effective initial point: user value clamped to bounds, or midpoint",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_design.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="continuous_design_descriptors",
-            description="Effective descriptors: user value or cdv_1, cdv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_design.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_design.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or -inf"""
-        return ContinuousDesignBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or +inf",
+        args={"field": "upper_bounds", "default": "inf"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_design.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or +inf"""
-        return ContinuousDesignBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "continuous_design_initial_point", List[DakotaFloat],
+        description="Effective initial point: user value clamped to bounds, or midpoint",
+        materialization=[
+            {
+                "ir_key": "variables.continuous_design.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial point: user value clamped to bounds, or midpoint"""
-        return ContinuousDesignInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or cdv_1, cdv_2, ..."""
-        return VariableDescriptors.compute(self, "continuous_design_descriptors", "cdv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or cdv_1, cdv_2, ...",
+        args={"prefix": "cdv_"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_design.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteDesignRange(DakotaBaseModel):
@@ -534,81 +443,54 @@ class DiscreteDesignRange(DakotaBaseModel):
             "aliases": ["ddv_descriptors"],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_design_range_lower_bounds",
-            description="Effective lower bounds: user value or INT32_MIN",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_range.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_design_range_upper_bounds",
-            description="Effective upper bounds: user value or INT32_MAX",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_range.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_design_range_initial_point",
-            description="Effective initial point: user value clamped to bounds, or midpoint",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_range.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_design_range_descriptors",
-            description="Effective descriptors: user value or ddriv_1, ddriv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_range.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_int_bound", List[int],
+        description="Effective lower bounds: user value or INT32_MIN",
+        args={"field": "lower_bounds", "default": "INT32_MIN"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_range.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Effective lower bounds: user value or INT32_MIN"""
-        return DiscreteDesignRangeBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_int_bound", List[int],
+        description="Effective upper bounds: user value or INT32_MAX",
+        args={"field": "upper_bounds", "default": "INT32_MAX"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_range.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Effective upper bounds: user value or INT32_MAX"""
-        return DiscreteDesignRangeBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "discrete_design_range_initial_point", List[int],
+        description="Effective initial point: user value clamped to bounds, or midpoint",
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_range.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial point: user value clamped to bounds, or midpoint"""
-        return DiscreteDesignRangeInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or ddriv_1, ddriv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_design_range_descriptors", "ddriv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or ddriv_1, ddriv_2, ...",
+        args={"prefix": "ddriv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_range.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class IntegerCategorical(DakotaBaseModel):
@@ -754,81 +636,55 @@ class DiscreteDesignSetString(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_str_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_string.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_str_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_string.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_design_set_str_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_string.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_design_set_string_descriptors",
-            description="Effective descriptors: user value or ddssv_1, ddssv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_string.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Lower bounds: min element per variable",
+        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_string.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[str]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetStrBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Upper bounds: max element per variable",
+        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_string.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[str]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetStrBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[str],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "str", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_string.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[str]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteDesignSetStrInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or ddssv_1, ddssv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_design_set_string_descriptors", "ddssv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or ddssv_1, ddssv_2, ...",
+        args={"prefix": "ddssv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_string.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class RealCategorical(DakotaBaseModel):
@@ -994,119 +850,74 @@ class NormalUncertain(DakotaBaseModel):
             "aliases": ["nuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="normal_uncertain_lower_bounds",
-            description="Effective lower bounds: user value or -inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="normal_uncertain_upper_bounds",
-            description="Effective upper bounds: user value or +inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_inferred_lower_bounds": ComputedFieldSpec(
-            function="normal_uncertain_inferred_lower_bounds",
-            description="Inferred lower bounds: user value or mean-3sigma",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.inferred_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_inferred_upper_bounds": ComputedFieldSpec(
-            function="normal_uncertain_inferred_upper_bounds",
-            description="Inferred upper bounds: user value or mean+3sigma",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.inferred_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="normal_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="normal_uncertain_descriptors",
-            description="Effective descriptors: user value or nuv_1, nuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.normal_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "normal_uncertain_lower_bounds", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or -inf"""
-        return NormalUncertainBoundsComputed.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "normal_uncertain_upper_bounds", List[DakotaFloat],
+        description="Effective upper bounds: user value or +inf",
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or +inf"""
-        return NormalUncertainBoundsComputed.upper_bounds(self)
+    _computed_inferred_lower_bounds = cpp_computed_field_decl(
+        "normal_uncertain_inferred_lower_bounds", List[DakotaFloat],
+        description="Inferred lower bounds: user value or mean-3sigma",
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.inferred_lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_lower_bounds(self) -> List[DakotaFloat]:
-        """Inferred lower bounds: user value or mean-3sigma"""
-        return NormalUncertainBoundsComputed.inferred_lower_bounds(self)
+    _computed_inferred_upper_bounds = cpp_computed_field_decl(
+        "normal_uncertain_inferred_upper_bounds", List[DakotaFloat],
+        description="Inferred upper bounds: user value or mean+3sigma",
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.inferred_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_upper_bounds(self) -> List[DakotaFloat]:
-        """Inferred upper bounds: user value or mean+3sigma"""
-        return NormalUncertainBoundsComputed.inferred_upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "normal_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return NormalUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or nuv_1, nuv_2, ..."""
-        return VariableDescriptors.compute(self, "normal_uncertain_descriptors", "nuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or nuv_1, nuv_2, ...",
+        args={"prefix": "nuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.normal_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class Option1Config(DakotaBaseModel):
@@ -1328,47 +1139,30 @@ class UniformUncertain(DakotaBaseModel):
             "aliases": ["uuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_initial_point": ComputedFieldSpec(
-            function="uniform_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.uniform_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="uniform_uncertain_descriptors",
-            description="Effective descriptors: user value or uuv_1, uuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.uniform_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_initial_point = cpp_computed_field_decl(
+        "uniform_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.uniform_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return UniformUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or uuv_1, uuv_2, ..."""
-        return VariableDescriptors.compute(self, "uniform_uncertain_descriptors", "uuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or uuv_1, uuv_2, ...",
+        args={"prefix": "uuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.uniform_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class LoguniformUncertain(DakotaBaseModel):
@@ -1485,47 +1279,30 @@ class LoguniformUncertain(DakotaBaseModel):
             "aliases": ["luuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_initial_point": ComputedFieldSpec(
-            function="loguniform_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.loguniform_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="loguniform_uncertain_descriptors",
-            description="Effective descriptors: user value or luuv_1, luuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.loguniform_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_initial_point = cpp_computed_field_decl(
+        "loguniform_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.loguniform_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return LoguniformUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or luuv_1, luuv_2, ..."""
-        return VariableDescriptors.compute(self, "loguniform_uncertain_descriptors", "luuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or luuv_1, luuv_2, ...",
+        args={"prefix": "luuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.loguniform_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class TriangularUncertain(DakotaBaseModel):
@@ -1658,47 +1435,30 @@ class TriangularUncertain(DakotaBaseModel):
             "aliases": ["tuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_initial_point": ComputedFieldSpec(
-            function="triangular_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.triangular_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="triangular_uncertain_descriptors",
-            description="Effective descriptors: user value or tuv_1, tuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.triangular_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_initial_point = cpp_computed_field_decl(
+        "triangular_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.triangular_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return TriangularUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or tuv_1, tuv_2, ..."""
-        return VariableDescriptors.compute(self, "triangular_uncertain_descriptors", "tuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or tuv_1, tuv_2, ...",
+        args={"prefix": "tuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.triangular_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class ExponentialUncertain(DakotaBaseModel):
@@ -1791,83 +1551,52 @@ class ExponentialUncertain(DakotaBaseModel):
             "aliases": ["euv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="exponential_lower_bounds",
-            description="Lower bounds (always 0 for exponential)",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.exponential_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="exponential_upper_bounds",
-            description="Upper bounds: mean + 3*stdev from beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.exponential_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="exponential_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.exponential_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="exponential_uncertain_descriptors",
-            description="Effective descriptors: user value or euv_1, euv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.exponential_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "exponential_lower_bounds", List[DakotaFloat],
+        description="Lower bounds (always 0 for exponential)",
+        materialization=[
+            {
+                "ir_key": "variables.exponential_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds (always 0 for exponential)"""
-        return ExponentialBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "exponential_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: mean + 3*stdev from beta",
+        materialization=[
+            {
+                "ir_key": "variables.exponential_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: mean + 3*stdev from beta"""
-        return ExponentialBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "exponential_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.exponential_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return ExponentialUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or euv_1, euv_2, ..."""
-        return VariableDescriptors.compute(self, "exponential_uncertain_descriptors", "euv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or euv_1, euv_2, ...",
+        args={"prefix": "euv_"},
+        materialization=[
+            {
+                "ir_key": "variables.exponential_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class BetaUncertain(DakotaBaseModel):
@@ -2008,47 +1737,30 @@ class BetaUncertain(DakotaBaseModel):
             "aliases": ["buv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_initial_point": ComputedFieldSpec(
-            function="beta_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.beta_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="beta_uncertain_descriptors",
-            description="Effective descriptors: user value or beuv_1, beuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.beta_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_initial_point = cpp_computed_field_decl(
+        "beta_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.beta_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return BetaUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or beuv_1, beuv_2, ..."""
-        return VariableDescriptors.compute(self, "beta_uncertain_descriptors", "beuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or beuv_1, beuv_2, ...",
+        args={"prefix": "beuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.beta_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class GammaUncertain(DakotaBaseModel):
@@ -2156,83 +1868,52 @@ class GammaUncertain(DakotaBaseModel):
             "aliases": ["gauv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="gamma_lower_bounds",
-            description="Lower bounds (always 0 for gamma)",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gamma_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="gamma_upper_bounds",
-            description="Upper bounds: mean + 3*stdev from alpha, beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gamma_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="gamma_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gamma_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="gamma_uncertain_descriptors",
-            description="Effective descriptors: user value or gauv_1, gauv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.gamma_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "gamma_lower_bounds", List[DakotaFloat],
+        description="Lower bounds (always 0 for gamma)",
+        materialization=[
+            {
+                "ir_key": "variables.gamma_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds (always 0 for gamma)"""
-        return GammaBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "gamma_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: mean + 3*stdev from alpha, beta",
+        materialization=[
+            {
+                "ir_key": "variables.gamma_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: mean + 3*stdev from alpha, beta"""
-        return GammaBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "gamma_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.gamma_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return GammaUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or gauv_1, gauv_2, ..."""
-        return VariableDescriptors.compute(self, "gamma_uncertain_descriptors", "gauv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or gauv_1, gauv_2, ...",
+        args={"prefix": "gauv_"},
+        materialization=[
+            {
+                "ir_key": "variables.gamma_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class GumbelUncertain(DakotaBaseModel):
@@ -2337,83 +2018,52 @@ class GumbelUncertain(DakotaBaseModel):
             "aliases": ["guuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="gumbel_lower_bounds",
-            description="Lower bounds: mean - 3*stdev from alpha, beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gumbel_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="gumbel_upper_bounds",
-            description="Upper bounds: mean + 3*stdev from alpha, beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gumbel_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="gumbel_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.gumbel_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="gumbel_uncertain_descriptors",
-            description="Effective descriptors: user value or guuv_1, guuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.gumbel_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "gumbel_lower_bounds", List[DakotaFloat],
+        description="Lower bounds: mean - 3*stdev from alpha, beta",
+        materialization=[
+            {
+                "ir_key": "variables.gumbel_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: mean - 3*stdev from alpha, beta"""
-        return GumbelBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "gumbel_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: mean + 3*stdev from alpha, beta",
+        materialization=[
+            {
+                "ir_key": "variables.gumbel_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: mean + 3*stdev from alpha, beta"""
-        return GumbelBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "gumbel_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.gumbel_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return GumbelUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or guuv_1, guuv_2, ..."""
-        return VariableDescriptors.compute(self, "gumbel_uncertain_descriptors", "guuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or guuv_1, guuv_2, ...",
+        args={"prefix": "guuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.gumbel_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class FrechetUncertain(DakotaBaseModel):
@@ -2520,83 +2170,52 @@ class FrechetUncertain(DakotaBaseModel):
             "aliases": ["fuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="frechet_lower_bounds",
-            description="Lower bounds (always 0 for Frechet)",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.frechet_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="frechet_upper_bounds",
-            description="Upper bounds: mean + 3*stdev from alpha, beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.frechet_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="frechet_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.frechet_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="frechet_uncertain_descriptors",
-            description="Effective descriptors: user value or fuv_1, fuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.frechet_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "frechet_lower_bounds", List[DakotaFloat],
+        description="Lower bounds (always 0 for Frechet)",
+        materialization=[
+            {
+                "ir_key": "variables.frechet_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds (always 0 for Frechet)"""
-        return FrechetBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "frechet_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: mean + 3*stdev from alpha, beta",
+        materialization=[
+            {
+                "ir_key": "variables.frechet_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: mean + 3*stdev from alpha, beta"""
-        return FrechetBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "frechet_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.frechet_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return FrechetUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or fuv_1, fuv_2, ..."""
-        return VariableDescriptors.compute(self, "frechet_uncertain_descriptors", "fuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or fuv_1, fuv_2, ...",
+        args={"prefix": "fuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.frechet_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class WeibullUncertain(DakotaBaseModel):
@@ -2706,83 +2325,52 @@ class WeibullUncertain(DakotaBaseModel):
             "aliases": ["wuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="weibull_lower_bounds",
-            description="Lower bounds (always 0 for Weibull)",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.weibull_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="weibull_upper_bounds",
-            description="Upper bounds: mean + 3*stdev from alpha, beta",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.weibull_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="weibull_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.weibull_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="weibull_uncertain_descriptors",
-            description="Effective descriptors: user value or wuv_1, wuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.weibull_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "weibull_lower_bounds", List[DakotaFloat],
+        description="Lower bounds (always 0 for Weibull)",
+        materialization=[
+            {
+                "ir_key": "variables.weibull_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds (always 0 for Weibull)"""
-        return WeibullBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "weibull_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: mean + 3*stdev from alpha, beta",
+        materialization=[
+            {
+                "ir_key": "variables.weibull_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: mean + 3*stdev from alpha, beta"""
-        return WeibullBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "weibull_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.weibull_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return WeibullUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or wuv_1, wuv_2, ..."""
-        return VariableDescriptors.compute(self, "weibull_uncertain_descriptors", "wuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or wuv_1, wuv_2, ...",
+        args={"prefix": "wuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.weibull_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class Ordinates(DakotaBaseModel):
@@ -2888,83 +2476,52 @@ class PoissonUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="poisson_lower_bounds",
-            description="Lower bounds (always 0 for Poisson)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.poisson_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="poisson_upper_bounds",
-            description="Upper bounds: ceil(lambda + 3*sqrt(lambda))",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.poisson_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="poisson_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.poisson_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="poisson_uncertain_descriptors",
-            description="Effective descriptors: user value or puv_1, puv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.poisson_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "poisson_lower_bounds", List[int],
+        description="Lower bounds (always 0 for Poisson)",
+        materialization=[
+            {
+                "ir_key": "variables.poisson_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds (always 0 for Poisson)"""
-        return PoissonBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "poisson_upper_bounds", List[int],
+        description="Upper bounds: ceil(lambda + 3*sqrt(lambda))",
+        materialization=[
+            {
+                "ir_key": "variables.poisson_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: ceil(lambda + 3*sqrt(lambda))"""
-        return PoissonBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "poisson_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.poisson_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return PoissonUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or puv_1, puv_2, ..."""
-        return VariableDescriptors.compute(self, "poisson_uncertain_descriptors", "puv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or puv_1, puv_2, ...",
+        args={"prefix": "puv_"},
+        materialization=[
+            {
+                "ir_key": "variables.poisson_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class BinomialUncertain(DakotaBaseModel):
@@ -3070,83 +2627,52 @@ class BinomialUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="binomial_lower_bounds",
-            description="Lower bounds (always 0 for binomial)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.binomial_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="binomial_upper_bounds",
-            description="Upper bounds (equals num_trials)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.binomial_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="binomial_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.binomial_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="binomial_uncertain_descriptors",
-            description="Effective descriptors: user value or biuv_1, biuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.binomial_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "binomial_lower_bounds", List[int],
+        description="Lower bounds (always 0 for binomial)",
+        materialization=[
+            {
+                "ir_key": "variables.binomial_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds (always 0 for binomial)"""
-        return BinomialBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "binomial_upper_bounds", List[int],
+        description="Upper bounds (equals num_trials)",
+        materialization=[
+            {
+                "ir_key": "variables.binomial_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds (equals num_trials)"""
-        return BinomialBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "binomial_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.binomial_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return BinomialUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or biuv_1, biuv_2, ..."""
-        return VariableDescriptors.compute(self, "binomial_uncertain_descriptors", "biuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or biuv_1, biuv_2, ...",
+        args={"prefix": "biuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.binomial_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class NegativeBinomialUncertain(DakotaBaseModel):
@@ -3260,83 +2786,52 @@ class NegativeBinomialUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="negative_binomial_lower_bounds",
-            description="Lower bounds (equals num_trials)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.negative_binomial_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="negative_binomial_upper_bounds",
-            description="Upper bounds: ceil(mean + 3*stdev)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.negative_binomial_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="negative_binomial_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.negative_binomial_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="negative_binomial_uncertain_descriptors",
-            description="Effective descriptors: user value or nbuv_1, nbuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.negative_binomial_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "negative_binomial_lower_bounds", List[int],
+        description="Lower bounds (equals num_trials)",
+        materialization=[
+            {
+                "ir_key": "variables.negative_binomial_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds (equals num_trials)"""
-        return NegativeBinomialBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "negative_binomial_upper_bounds", List[int],
+        description="Upper bounds: ceil(mean + 3*stdev)",
+        materialization=[
+            {
+                "ir_key": "variables.negative_binomial_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: ceil(mean + 3*stdev)"""
-        return NegativeBinomialBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "negative_binomial_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.negative_binomial_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return NegativeBinomialUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or nbuv_1, nbuv_2, ..."""
-        return VariableDescriptors.compute(self, "negative_binomial_uncertain_descriptors", "nbuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or nbuv_1, nbuv_2, ...",
+        args={"prefix": "nbuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.negative_binomial_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class GeometricUncertain(DakotaBaseModel):
@@ -3426,83 +2921,52 @@ class GeometricUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="geometric_lower_bounds",
-            description="Lower bounds (always 0 for geometric)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.geometric_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="geometric_upper_bounds",
-            description="Upper bounds: ceil(mean + 3*stdev)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.geometric_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="geometric_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.geometric_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="geometric_uncertain_descriptors",
-            description="Effective descriptors: user value or geuv_1, geuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.geometric_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "geometric_lower_bounds", List[int],
+        description="Lower bounds (always 0 for geometric)",
+        materialization=[
+            {
+                "ir_key": "variables.geometric_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds (always 0 for geometric)"""
-        return GeometricBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "geometric_upper_bounds", List[int],
+        description="Upper bounds: ceil(mean + 3*stdev)",
+        materialization=[
+            {
+                "ir_key": "variables.geometric_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: ceil(mean + 3*stdev)"""
-        return GeometricBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "geometric_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.geometric_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return GeometricUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or geuv_1, geuv_2, ..."""
-        return VariableDescriptors.compute(self, "geometric_uncertain_descriptors", "geuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or geuv_1, geuv_2, ...",
+        args={"prefix": "geuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.geometric_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class HypergeometricUncertain(DakotaBaseModel):
@@ -3640,83 +3104,52 @@ class HypergeometricUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="hypergeometric_lower_bounds",
-            description="Lower bounds (always 0 for hypergeometric)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.hypergeometric_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="hypergeometric_upper_bounds",
-            description="Upper bounds: min(num_drawn, selected_population)",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.hypergeometric_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="hypergeometric_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.hypergeometric_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="hypergeometric_uncertain_descriptors",
-            description="Effective descriptors: user value or hguv_1, hguv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.hypergeometric_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "hypergeometric_lower_bounds", List[int],
+        description="Lower bounds (always 0 for hypergeometric)",
+        materialization=[
+            {
+                "ir_key": "variables.hypergeometric_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds (always 0 for hypergeometric)"""
-        return HypergeometricBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "hypergeometric_upper_bounds", List[int],
+        description="Upper bounds: min(num_drawn, selected_population)",
+        materialization=[
+            {
+                "ir_key": "variables.hypergeometric_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: min(num_drawn, selected_population)"""
-        return HypergeometricBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "hypergeometric_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.hypergeometric_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return HypergeometricUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or hguv_1, hguv_2, ..."""
-        return VariableDescriptors.compute(self, "hypergeometric_uncertain_descriptors", "hguv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or hguv_1, hguv_2, ...",
+        args={"prefix": "hguv_"},
+        materialization=[
+            {
+                "ir_key": "variables.hypergeometric_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class HistogramPointUncertainInteger(DakotaBaseModel):
@@ -3815,83 +3248,54 @@ class HistogramPointUncertainInteger(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="histogram_point_int_lower_bounds",
-            description="Lower bounds: min abscissa per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_int.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="histogram_point_int_upper_bounds",
-            description="Upper bounds: max abscissa per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_int.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="histogram_point_int_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_int.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="histogram_point_integer_descriptors",
-            description="Effective descriptors: user value or hpiuv_1, hpiuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_int.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Lower bounds: min abscissa per variable",
+        args={"type": "int", "direction": "min", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_int.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds: min abscissa per variable"""
-        return HistogramPointIntBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Upper bounds: max abscissa per variable",
+        args={"type": "int", "direction": "max", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_int.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: max abscissa per variable"""
-        return HistogramPointIntBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "histogram_point_int_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_int.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return HistogramPointIntUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or hpiuv_1, hpiuv_2, ..."""
-        return VariableDescriptors.compute(self, "histogram_point_integer_descriptors", "hpiuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or hpiuv_1, hpiuv_2, ...",
+        args={"prefix": "hpiuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_int.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class HistogramPointUncertainString(DakotaBaseModel):
@@ -3990,83 +3394,54 @@ class HistogramPointUncertainString(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="histogram_point_str_lower_bounds",
-            description="Lower bounds: min abscissa per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_string.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="histogram_point_str_upper_bounds",
-            description="Upper bounds: max abscissa per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_string.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="histogram_point_str_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_string.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="histogram_point_string_descriptors",
-            description="Effective descriptors: user value or hpsuv_1, hpsuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_string.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Lower bounds: min abscissa per variable",
+        args={"type": "str", "direction": "min", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_string.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[str]:
-        """Lower bounds: min abscissa per variable"""
-        return HistogramPointStrBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Upper bounds: max abscissa per variable",
+        args={"type": "str", "direction": "max", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_string.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[str]:
-        """Upper bounds: max abscissa per variable"""
-        return HistogramPointStrBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "histogram_point_str_uncertain_initial_point", List[str],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_string.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[str]:
-        """Effective initial_point: user value or computed default"""
-        return HistogramPointStrUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or hpsuv_1, hpsuv_2, ..."""
-        return VariableDescriptors.compute(self, "histogram_point_string_descriptors", "hpsuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or hpsuv_1, hpsuv_2, ...",
+        args={"prefix": "hpsuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_string.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class HistogramPointUncertainReal(DakotaBaseModel):
@@ -4165,83 +3540,54 @@ class HistogramPointUncertainReal(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="histogram_point_real_lower_bounds",
-            description="Lower bounds: min abscissa per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_real.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="histogram_point_real_upper_bounds",
-            description="Upper bounds: max abscissa per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_real.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="histogram_point_real_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_real.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="histogram_point_real_descriptors",
-            description="Effective descriptors: user value or hpruv_1, hpruv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_uncertain.point_real.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Lower bounds: min abscissa per variable",
+        args={"type": "real", "direction": "min", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_real.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: min abscissa per variable"""
-        return HistogramPointRealBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Upper bounds: max abscissa per variable",
+        args={"type": "real", "direction": "max", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_real.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: max abscissa per variable"""
-        return HistogramPointRealBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "histogram_point_real_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_real.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return HistogramPointRealUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or hpruv_1, hpruv_2, ..."""
-        return VariableDescriptors.compute(self, "histogram_point_real_descriptors", "hpruv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or hpruv_1, hpruv_2, ...",
+        args={"prefix": "hpruv_"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_uncertain.point_real.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class ContinuousIntervalUncertain(DakotaBaseModel):
@@ -4344,83 +3690,52 @@ class ContinuousIntervalUncertain(DakotaBaseModel):
             "aliases": ["iuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_inferred_lower_bounds": ComputedFieldSpec(
-            function="continuous_interval_inferred_lower_bounds",
-            description="Inferred lower bounds: min lower_bound across intervals per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_interval_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_inferred_upper_bounds": ComputedFieldSpec(
-            function="continuous_interval_inferred_upper_bounds",
-            description="Inferred upper bounds: max upper_bound across intervals per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_interval_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="continuous_interval_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_interval_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="continuous_interval_uncertain_descriptors",
-            description="Effective descriptors: user value or ciuv_1, ciuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_interval_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_inferred_lower_bounds = cpp_computed_field_decl(
+        "continuous_interval_inferred_lower_bounds", List[DakotaFloat],
+        description="Inferred lower bounds: min lower_bound across intervals per variable",
+        materialization=[
+            {
+                "ir_key": "variables.continuous_interval_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_lower_bounds(self) -> List[DakotaFloat]:
-        """Inferred lower bounds: min lower_bound across intervals per variable"""
-        return ContinuousIntervalBounds.inferred_lower_bounds(self)
+    _computed_inferred_upper_bounds = cpp_computed_field_decl(
+        "continuous_interval_inferred_upper_bounds", List[DakotaFloat],
+        description="Inferred upper bounds: max upper_bound across intervals per variable",
+        materialization=[
+            {
+                "ir_key": "variables.continuous_interval_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_upper_bounds(self) -> List[DakotaFloat]:
-        """Inferred upper bounds: max upper_bound across intervals per variable"""
-        return ContinuousIntervalBounds.inferred_upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "continuous_interval_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.continuous_interval_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return ContinuousIntervalUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or ciuv_1, ciuv_2, ..."""
-        return VariableDescriptors.compute(self, "continuous_interval_uncertain_descriptors", "ciuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or ciuv_1, ciuv_2, ...",
+        args={"prefix": "ciuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_interval_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteIntervalUncertain(DakotaBaseModel):
@@ -4519,83 +3834,52 @@ class DiscreteIntervalUncertain(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_inferred_lower_bounds": ComputedFieldSpec(
-            function="discrete_interval_inferred_lower_bounds",
-            description="Inferred lower bounds: min lower_bound across intervals per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_interval_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_inferred_upper_bounds": ComputedFieldSpec(
-            function="discrete_interval_inferred_upper_bounds",
-            description="Inferred upper bounds: max upper_bound across intervals per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_interval_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_interval_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_interval_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_interval_uncertain_descriptors",
-            description="Effective descriptors: user value or diuv_1, diuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_interval_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_inferred_lower_bounds = cpp_computed_field_decl(
+        "discrete_interval_inferred_lower_bounds", List[int],
+        description="Inferred lower bounds: min lower_bound across intervals per variable",
+        materialization=[
+            {
+                "ir_key": "variables.discrete_interval_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_lower_bounds(self) -> List[int]:
-        """Inferred lower bounds: min lower_bound across intervals per variable"""
-        return DiscreteIntervalBounds.inferred_lower_bounds(self)
+    _computed_inferred_upper_bounds = cpp_computed_field_decl(
+        "discrete_interval_inferred_upper_bounds", List[int],
+        description="Inferred upper bounds: max upper_bound across intervals per variable",
+        materialization=[
+            {
+                "ir_key": "variables.discrete_interval_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_upper_bounds(self) -> List[int]:
-        """Inferred upper bounds: max upper_bound across intervals per variable"""
-        return DiscreteIntervalBounds.inferred_upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "discrete_interval_uncertain_initial_point", List[int],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.discrete_interval_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteIntervalUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or diuv_1, diuv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_interval_uncertain_descriptors", "diuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or diuv_1, diuv_2, ...",
+        args={"prefix": "diuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_interval_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteUncertainSetInteger(DakotaBaseModel):
@@ -4719,83 +4003,55 @@ class DiscreteUncertainSetInteger(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_int_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_int.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_int_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_int.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_uncertain_set_int_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_int.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_uncertain_set_integer_descriptors",
-            description="Effective descriptors: user value or dusiv_1, dusiv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_int.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Lower bounds: min element per variable",
+        args={"type": "int", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_int.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetIntBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Upper bounds: max element per variable",
+        args={"type": "int", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_int.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetIntBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[int],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "int", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_int.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteUncertainSetIntInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dusiv_1, dusiv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_uncertain_set_integer_descriptors", "dusiv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dusiv_1, dusiv_2, ...",
+        args={"prefix": "dusiv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_int.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteUncertainSetString(DakotaBaseModel):
@@ -4896,83 +4152,55 @@ class DiscreteUncertainSetString(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_str_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_string.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_str_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_string.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_uncertain_set_str_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_string.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_uncertain_set_string_descriptors",
-            description="Effective descriptors: user value or dussv_1, dussv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_string.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Lower bounds: min element per variable",
+        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_string.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[str]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetStrBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Upper bounds: max element per variable",
+        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_string.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[str]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetStrBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[str],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "str", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_string.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[str]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteUncertainSetStrInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dussv_1, dussv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_uncertain_set_string_descriptors", "dussv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dussv_1, dussv_2, ...",
+        args={"prefix": "dussv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_string.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteUncertainSetReal(DakotaBaseModel):
@@ -5096,83 +4324,55 @@ class DiscreteUncertainSetReal(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_real_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_real.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_real_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_real.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_uncertain_set_real_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_real.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_uncertain_set_real_descriptors",
-            description="Effective descriptors: user value or dusrv_1, dusrv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_uncertain_set_real.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Lower bounds: min element per variable",
+        args={"type": "real", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_real.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetRealBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Upper bounds: max element per variable",
+        args={"type": "real", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_real.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetRealBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "real", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_real.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteUncertainSetRealInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dusrv_1, dusrv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_uncertain_set_real_descriptors", "dusrv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dusrv_1, dusrv_2, ...",
+        args={"prefix": "dusrv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_uncertain_set_real.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class ContinuousState(DakotaBaseModel):
@@ -5252,81 +4452,54 @@ class ContinuousState(DakotaBaseModel):
             "aliases": ["csv_descriptors"],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="continuous_state_lower_bounds",
-            description="Effective lower bounds: user value or -inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_state.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="continuous_state_upper_bounds",
-            description="Effective upper bounds: user value or +inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_state.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_state": ComputedFieldSpec(
-            function="continuous_state_initial_state",
-            description="Effective initial state: user value clamped to bounds, or midpoint",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_state.initial_state",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="continuous_state_descriptors",
-            description="Effective descriptors: user value or csv_1, csv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.continuous_state.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_state.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or -inf"""
-        return ContinuousStateBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or +inf",
+        args={"field": "upper_bounds", "default": "inf"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_state.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or +inf"""
-        return ContinuousStateBounds.upper_bounds(self)
+    _computed_initial_state = cpp_computed_field_decl(
+        "continuous_state_initial_state", List[DakotaFloat],
+        description="Effective initial state: user value clamped to bounds, or midpoint",
+        materialization=[
+            {
+                "ir_key": "variables.continuous_state.initial_state",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_state(self) -> List[DakotaFloat]:
-        """Effective initial state: user value clamped to bounds, or midpoint"""
-        return ContinuousStateInitialState.initial_state(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or csv_1, csv_2, ..."""
-        return VariableDescriptors.compute(self, "continuous_state_descriptors", "csv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or csv_1, csv_2, ...",
+        args={"prefix": "csv_"},
+        materialization=[
+            {
+                "ir_key": "variables.continuous_state.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteStateRange(DakotaBaseModel):
@@ -5414,81 +4587,54 @@ class DiscreteStateRange(DakotaBaseModel):
             "aliases": ["dsv_descriptors"],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_state_range_lower_bounds",
-            description="Effective lower bounds: user value or INT32_MIN",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_range.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_state_range_upper_bounds",
-            description="Effective upper bounds: user value or INT32_MAX",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_range.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_state": ComputedFieldSpec(
-            function="discrete_state_range_initial_state",
-            description="Effective initial state: user value clamped to bounds, or midpoint",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_range.initial_state",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_state_range_descriptors",
-            description="Effective descriptors: user value or dsriv_1, dsriv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_range.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_int_bound", List[int],
+        description="Effective lower bounds: user value or INT32_MIN",
+        args={"field": "lower_bounds", "default": "INT32_MIN"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_range.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Effective lower bounds: user value or INT32_MIN"""
-        return DiscreteStateRangeBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_int_bound", List[int],
+        description="Effective upper bounds: user value or INT32_MAX",
+        args={"field": "upper_bounds", "default": "INT32_MAX"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_range.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Effective upper bounds: user value or INT32_MAX"""
-        return DiscreteStateRangeBounds.upper_bounds(self)
+    _computed_initial_state = cpp_computed_field_decl(
+        "discrete_state_range_initial_state", List[int],
+        description="Effective initial state: user value clamped to bounds, or midpoint",
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_range.initial_state",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_state(self) -> List[int]:
-        """Effective initial state: user value clamped to bounds, or midpoint"""
-        return DiscreteStateRangeInitialState.initial_state(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dsriv_1, dsriv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_state_range_descriptors", "dsriv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dsriv_1, dsriv_2, ...",
+        args={"prefix": "dsriv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_range.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteStateSetInteger(DakotaBaseModel):
@@ -5598,81 +4744,55 @@ class DiscreteStateSetInteger(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_int_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_int.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_int_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_int.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_state": ComputedFieldSpec(
-            function="discrete_state_set_int_initial_state",
-            description="Effective initial_state: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_int.initial_state",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_state_set_integer_descriptors",
-            description="Effective descriptors: user value or dssiv_1, dssiv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_int.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Lower bounds: min element per variable",
+        args={"type": "int", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_int.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetIntBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Upper bounds: max element per variable",
+        args={"type": "int", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_int.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetIntBounds.upper_bounds(self)
+    _computed_initial_state = cpp_computed_field_decl(
+        "set_initial_from_elements", List[int],
+        description="Effective initial_state: user value or computed default",
+        args={"type": "int", "field": "initial_state"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_int.initial_state",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_state(self) -> List[int]:
-        """Effective initial_state: user value or computed default"""
-        return DiscreteStateSetIntInitialState.initial_state(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dssiv_1, dssiv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_state_set_integer_descriptors", "dssiv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dssiv_1, dssiv_2, ...",
+        args={"prefix": "dssiv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_int.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteStateSetString(DakotaBaseModel):
@@ -5759,81 +4879,55 @@ class DiscreteStateSetString(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_str_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_string.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_str_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_string.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_initial_state": ComputedFieldSpec(
-            function="discrete_state_set_str_initial_state",
-            description="Effective initial_state: user value or computed default",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_string.initial_state",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_state_set_string_descriptors",
-            description="Effective descriptors: user value or dsssv_1, dsssv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_string.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Lower bounds: min element per variable",
+        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_string.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[str]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetStrBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[str],
+        description="Upper bounds: max element per variable",
+        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_string.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[str]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetStrBounds.upper_bounds(self)
+    _computed_initial_state = cpp_computed_field_decl(
+        "set_initial_from_elements", List[str],
+        description="Effective initial_state: user value or computed default",
+        args={"type": "str", "field": "initial_state"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_string.initial_state",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_state(self) -> List[str]:
-        """Effective initial_state: user value or computed default"""
-        return DiscreteStateSetStrInitialState.initial_state(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dsssv_1, dsssv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_state_set_string_descriptors", "dsssv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dsssv_1, dsssv_2, ...",
+        args={"prefix": "dsssv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_string.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteStateSetReal(DakotaBaseModel):
@@ -5943,81 +5037,55 @@ class DiscreteStateSetReal(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_real_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_real.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_real_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_real.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_state": ComputedFieldSpec(
-            function="discrete_state_set_real_initial_state",
-            description="Effective initial_state: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_real.initial_state",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_state_set_real_descriptors",
-            description="Effective descriptors: user value or dssrv_1, dssrv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_state_set_real.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Lower bounds: min element per variable",
+        args={"type": "real", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_real.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetRealBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Upper bounds: max element per variable",
+        args={"type": "real", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_real.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetRealBounds.upper_bounds(self)
+    _computed_initial_state = cpp_computed_field_decl(
+        "set_initial_from_elements", List[DakotaFloat],
+        description="Effective initial_state: user value or computed default",
+        args={"type": "real", "field": "initial_state"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_real.initial_state",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_state(self) -> List[DakotaFloat]:
-        """Effective initial_state: user value or computed default"""
-        return DiscreteStateSetRealInitialState.initial_state(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or dssrv_1, dssrv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_state_set_real_descriptors", "dssrv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or dssrv_1, dssrv_2, ...",
+        args={"prefix": "dssrv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_state_set_real.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteDesignSetInteger(DakotaBaseModel):
@@ -6122,81 +5190,55 @@ class DiscreteDesignSetInteger(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_int_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_int.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_int_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_int.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_design_set_int_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[int],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_int.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "IntVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_design_set_integer_descriptors",
-            description="Effective descriptors: user value or ddsiv_1, ddsiv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_int.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Lower bounds: min element per variable",
+        args={"type": "int", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_int.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[int]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetIntBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[int],
+        description="Upper bounds: max element per variable",
+        args={"type": "int", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_int.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[int]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetIntBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[int],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "int", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_int.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "IntVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[int]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteDesignSetIntInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or ddsiv_1, ddsiv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_design_set_integer_descriptors", "ddsiv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or ddsiv_1, ddsiv_2, ...",
+        args={"prefix": "ddsiv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_int.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class DiscreteDesignSetReal(DakotaBaseModel):
@@ -6301,81 +5343,55 @@ class DiscreteDesignSetReal(DakotaBaseModel):
         description="Labels for the variables",
         dakota={},
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="discrete_set_real_lower_bounds",
-            description="Lower bounds: min element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_real.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="discrete_set_real_upper_bounds",
-            description="Upper bounds: max element per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_real.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="discrete_design_set_real_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_real.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="discrete_design_set_real_descriptors",
-            description="Effective descriptors: user value or ddsrv_1, ddsrv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.discrete_design_set_real.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Lower bounds: min element per variable",
+        args={"type": "real", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_real.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: min element per variable"""
-        return DiscreteSetRealBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "partitioned_min_max", List[DakotaFloat],
+        description="Upper bounds: max element per variable",
+        args={"type": "real", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_real.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: max element per variable"""
-        return DiscreteSetRealBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "set_initial_from_elements", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        args={"type": "real", "field": "initial_point"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_real.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return DiscreteDesignSetRealInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or ddsrv_1, ddsrv_2, ..."""
-        return VariableDescriptors.compute(self, "discrete_design_set_real_descriptors", "ddsrv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or ddsrv_1, ddsrv_2, ...",
+        args={"prefix": "ddsrv_"},
+        materialization=[
+            {
+                "ir_key": "variables.discrete_design_set_real.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class Option1(DakotaBaseModel):
@@ -6512,83 +5528,52 @@ class HistogramBinUncertain(DakotaBaseModel):
             "aliases": ["huv_bin_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="histogram_bin_lower_bounds",
-            description="Lower bounds: first abscissa per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_bin_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="histogram_bin_upper_bounds",
-            description="Upper bounds: last abscissa per variable",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_bin_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="histogram_bin_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_bin_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="histogram_bin_uncertain_descriptors",
-            description="Effective descriptors: user value or hbuv_1, hbuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.histogram_bin_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "histogram_bin_lower_bounds", List[DakotaFloat],
+        description="Lower bounds: first abscissa per variable",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_bin_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Lower bounds: first abscissa per variable"""
-        return HistogramBinBounds.lower_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "histogram_bin_upper_bounds", List[DakotaFloat],
+        description="Upper bounds: last abscissa per variable",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_bin_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Upper bounds: last abscissa per variable"""
-        return HistogramBinBounds.upper_bounds(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "histogram_bin_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.histogram_bin_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return HistogramBinUncertainInitialPoint.initial_point(self)
-
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or hbuv_1, hbuv_2, ..."""
-        return VariableDescriptors.compute(self, "histogram_bin_uncertain_descriptors", "hbuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or hbuv_1, hbuv_2, ...",
+        args={"prefix": "hbuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.histogram_bin_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class HistogramPointUncertain(DakotaBaseModel):
@@ -6921,100 +5906,63 @@ class LognormalUncertain(DakotaBaseModel):
             "aliases": ["lnuv_descriptors"],
         },
     )
-
     # Extra fields (not derived from XML grammar)
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="lognormal_uncertain_lower_bounds",
-            description="Effective lower bounds: user value or 0",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.lognormal_uncertain.lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="lognormal_uncertain_upper_bounds",
-            description="Effective upper bounds: user value or +inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.lognormal_uncertain.upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_inferred_upper_bounds": ComputedFieldSpec(
-            function="lognormal_uncertain_inferred_upper_bounds",
-            description="Inferred upper bounds: user value or mean+3sigma",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.lognormal_uncertain.inferred_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_initial_point": ComputedFieldSpec(
-            function="lognormal_uncertain_initial_point",
-            description="Effective initial_point: user value or computed default",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "variables.lognormal_uncertain.initial_point",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_descriptors": ComputedFieldSpec(
-            function="lognormal_uncertain_descriptors",
-            description="Effective descriptors: user value or lnuv_1, lnuv_2, ...",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "variables.lognormal_uncertain.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or 0"""
-        return LognormalUncertainBoundsComputed.lower_bounds(self)
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "lognormal_uncertain_lower_bounds", List[DakotaFloat],
+        description="Effective lower bounds: user value or 0",
+        materialization=[
+            {
+                "ir_key": "variables.lognormal_uncertain.lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or +inf"""
-        return LognormalUncertainBoundsComputed.upper_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "lognormal_uncertain_upper_bounds", List[DakotaFloat],
+        description="Effective upper bounds: user value or +inf",
+        materialization=[
+            {
+                "ir_key": "variables.lognormal_uncertain.upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_inferred_upper_bounds(self) -> List[DakotaFloat]:
-        """Inferred upper bounds: user value or mean+3sigma"""
-        return LognormalUncertainBoundsComputed.inferred_upper_bounds(self)
+    _computed_inferred_upper_bounds = cpp_computed_field_decl(
+        "lognormal_uncertain_inferred_upper_bounds", List[DakotaFloat],
+        description="Inferred upper bounds: user value or mean+3sigma",
+        materialization=[
+            {
+                "ir_key": "variables.lognormal_uncertain.inferred_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_initial_point(self) -> List[DakotaFloat]:
-        """Effective initial_point: user value or computed default"""
-        return LognormalUncertainInitialPoint.initial_point(self)
+    _computed_initial_point = cpp_computed_field_decl(
+        "lognormal_uncertain_initial_point", List[DakotaFloat],
+        description="Effective initial_point: user value or computed default",
+        materialization=[
+            {
+                "ir_key": "variables.lognormal_uncertain.initial_point",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or lnuv_1, lnuv_2, ..."""
-        return VariableDescriptors.compute(self, "lognormal_uncertain_descriptors", "lnuv_")
+    _computed_descriptors = cpp_computed_field_decl(
+        "make_descriptors", List[str],
+        description="Effective descriptors: user value or lnuv_1, lnuv_2, ...",
+        args={"prefix": "lnuv_"},
+        materialization=[
+            {
+                "ir_key": "variables.lognormal_uncertain.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
 
 class VariablesConfig(DakotaBaseModel):

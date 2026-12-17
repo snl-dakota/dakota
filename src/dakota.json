@@ -4017,8 +4017,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "beuv_"
+                    },
                     "description": "Effective descriptors: user value or beuv_1, beuv_2, ...",
-                    "function": "beta_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -4344,8 +4347,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "biuv_"
+                    },
                     "description": "Effective descriptors: user value or biuv_1, biuv_2, ...",
-                    "function": "binomial_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -5569,8 +5575,12 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_targets": {
+                    "args": {
+                        "default": 0.0,
+                        "field": "targets"
+                    },
                     "description": "Effective targets: user value or 0.0",
-                    "function": "nln_equality_targets",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -5756,8 +5766,12 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "-inf",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or -inf",
-                    "function": "nln_inequality_lower_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -5771,8 +5785,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": 0.0,
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or 0.0",
-                    "function": "nln_inequality_upper_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -9244,8 +9262,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "cdv_"
+                    },
                     "description": "Effective descriptors: user value or cdv_1, cdv_2, ...",
-                    "function": "continuous_design_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -9274,8 +9295,12 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "-inf",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or -inf",
-                    "function": "continuous_design_lower_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -9289,8 +9314,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": "inf",
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or +inf",
-                    "function": "continuous_design_upper_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -9560,8 +9589,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "ciuv_"
+                    },
                     "description": "Effective descriptors: user value or ciuv_1, ciuv_2, ...",
-                    "function": "continuous_interval_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -9807,8 +9839,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "csv_"
+                    },
                     "description": "Effective descriptors: user value or csv_1, csv_2, ...",
-                    "function": "continuous_state_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -9837,8 +9872,12 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "-inf",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or -inf",
-                    "function": "continuous_state_lower_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -9852,8 +9891,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": "inf",
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or +inf",
-                    "function": "continuous_state_upper_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -12256,8 +12299,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "ddriv_"
+                    },
                     "description": "Effective descriptors: user value or ddriv_1, ddriv_2, ...",
-                    "function": "discrete_design_range_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -12286,8 +12332,12 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "INT32_MIN",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or INT32_MIN",
-                    "function": "discrete_design_range_lower_bounds",
+                    "function": "constant_int_bound",
                     "items": {
                         "type": "integer"
                     },
@@ -12301,8 +12351,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": "INT32_MAX",
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or INT32_MAX",
-                    "function": "discrete_design_range_upper_bounds",
+                    "function": "constant_int_bound",
                     "items": {
                         "type": "integer"
                     },
@@ -12575,8 +12629,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "ddsiv_"
+                    },
                     "description": "Effective descriptors: user value or ddsiv_1, ddsiv_2, ...",
-                    "function": "discrete_design_set_integer_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -12590,8 +12647,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "int"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_design_set_int_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "integer"
                     },
@@ -12605,8 +12666,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_int_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -12620,8 +12687,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_int_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -12853,8 +12926,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "ddsrv_"
+                    },
                     "description": "Effective descriptors: user value or ddsrv_1, ddsrv_2, ...",
-                    "function": "discrete_design_set_real_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -12868,8 +12944,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "real"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_design_set_real_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "number"
                     },
@@ -12883,8 +12963,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_real_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -12898,8 +12984,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_real_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -13141,8 +13233,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "ddssv_"
+                    },
                     "description": "Effective descriptors: user value or ddssv_1, ddssv_2, ...",
-                    "function": "discrete_design_set_string_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -13156,8 +13251,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "str"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_design_set_str_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "string"
                     },
@@ -13171,8 +13270,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_str_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -13186,8 +13291,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_str_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -13425,8 +13536,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "diuv_"
+                    },
                     "description": "Effective descriptors: user value or diuv_1, diuv_2, ...",
-                    "function": "discrete_interval_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -13672,8 +13786,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dsriv_"
+                    },
                     "description": "Effective descriptors: user value or dsriv_1, dsriv_2, ...",
-                    "function": "discrete_state_range_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -13702,8 +13819,12 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "INT32_MIN",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or INT32_MIN",
-                    "function": "discrete_state_range_lower_bounds",
+                    "function": "constant_int_bound",
                     "items": {
                         "type": "integer"
                     },
@@ -13717,8 +13838,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": "INT32_MAX",
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or INT32_MAX",
-                    "function": "discrete_state_range_upper_bounds",
+                    "function": "constant_int_bound",
                     "items": {
                         "type": "integer"
                     },
@@ -14001,8 +14126,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dssiv_"
+                    },
                     "description": "Effective descriptors: user value or dssiv_1, dssiv_2, ...",
-                    "function": "discrete_state_set_integer_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -14016,8 +14144,12 @@
                     ]
                 },
                 "_computed_initial_state": {
+                    "args": {
+                        "field": "initial_state",
+                        "type": "int"
+                    },
                     "description": "Effective initial_state: user value or computed default",
-                    "function": "discrete_state_set_int_initial_state",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "integer"
                     },
@@ -14031,8 +14163,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_int_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -14046,8 +14184,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_int_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -14294,8 +14438,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dssrv_"
+                    },
                     "description": "Effective descriptors: user value or dssrv_1, dssrv_2, ...",
-                    "function": "discrete_state_set_real_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -14309,8 +14456,12 @@
                     ]
                 },
                 "_computed_initial_state": {
+                    "args": {
+                        "field": "initial_state",
+                        "type": "real"
+                    },
                     "description": "Effective initial_state: user value or computed default",
-                    "function": "discrete_state_set_real_initial_state",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "number"
                     },
@@ -14324,8 +14475,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_real_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -14339,8 +14496,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_real_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -14564,8 +14727,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dsssv_"
+                    },
                     "description": "Effective descriptors: user value or dsssv_1, dsssv_2, ...",
-                    "function": "discrete_state_set_string_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -14579,8 +14745,12 @@
                     ]
                 },
                 "_computed_initial_state": {
+                    "args": {
+                        "field": "initial_state",
+                        "type": "str"
+                    },
                     "description": "Effective initial_state: user value or computed default",
-                    "function": "discrete_state_set_str_initial_state",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "string"
                     },
@@ -14594,8 +14764,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_str_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -14609,8 +14785,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_str_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -14921,8 +15103,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dusiv_"
+                    },
                     "description": "Effective descriptors: user value or dusiv_1, dusiv_2, ...",
-                    "function": "discrete_uncertain_set_integer_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -14936,8 +15121,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "int"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_uncertain_set_int_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "integer"
                     },
@@ -14951,8 +15140,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_int_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -14966,8 +15161,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "int"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_int_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -15260,8 +15461,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dusrv_"
+                    },
                     "description": "Effective descriptors: user value or dusrv_1, dusrv_2, ...",
-                    "function": "discrete_uncertain_set_real_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -15275,8 +15479,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "real"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_uncertain_set_real_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "number"
                     },
@@ -15290,8 +15498,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_real_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -15305,8 +15519,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "real"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_real_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -15576,8 +15796,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "dussv_"
+                    },
                     "description": "Effective descriptors: user value or dussv_1, dussv_2, ...",
-                    "function": "discrete_uncertain_set_string_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -15591,8 +15814,12 @@
                     ]
                 },
                 "_computed_initial_point": {
+                    "args": {
+                        "field": "initial_point",
+                        "type": "str"
+                    },
                     "description": "Effective initial_point: user value or computed default",
-                    "function": "discrete_uncertain_set_str_initial_point",
+                    "function": "set_initial_from_elements",
                     "items": {
                         "type": "string"
                     },
@@ -15606,8 +15833,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Lower bounds: min element per variable",
-                    "function": "discrete_set_str_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -15621,8 +15854,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "elements",
+                        "per_var_key": "elements_per_variable",
+                        "type": "str"
+                    },
                     "description": "Upper bounds: max element per variable",
-                    "function": "discrete_set_str_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -24470,8 +24709,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "euv_"
+                    },
                     "description": "Effective descriptors: user value or euv_1, euv_2, ...",
-                    "function": "exponential_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -26606,8 +26848,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "fuv_"
+                    },
                     "description": "Effective descriptors: user value or fuv_1, fuv_2, ...",
-                    "function": "frechet_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -28868,8 +29113,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "gauv_"
+                    },
                     "description": "Effective descriptors: user value or gauv_1, gauv_2, ...",
-                    "function": "gamma_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -29753,8 +30001,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "geuv_"
+                    },
                     "description": "Effective descriptors: user value or geuv_1, geuv_2, ...",
-                    "function": "geometric_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -33009,8 +33260,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "guuv_"
+                    },
                     "description": "Effective descriptors: user value or guuv_1, guuv_2, ...",
-                    "function": "gumbel_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -33419,8 +33673,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "hbuv_"
+                    },
                     "description": "Effective descriptors: user value or hbuv_1, hbuv_2, ...",
-                    "function": "histogram_bin_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -33760,8 +34017,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "hpiuv_"
+                    },
                     "description": "Effective descriptors: user value or hpiuv_1, hpiuv_2, ...",
-                    "function": "histogram_point_integer_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -33790,8 +34050,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "int"
+                    },
                     "description": "Lower bounds: min abscissa per variable",
-                    "function": "histogram_point_int_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -33805,8 +34071,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "int"
+                    },
                     "description": "Upper bounds: max abscissa per variable",
-                    "function": "histogram_point_int_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "integer"
                     },
@@ -34023,8 +34295,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "hpruv_"
+                    },
                     "description": "Effective descriptors: user value or hpruv_1, hpruv_2, ...",
-                    "function": "histogram_point_real_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -34053,8 +34328,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "real"
+                    },
                     "description": "Lower bounds: min abscissa per variable",
-                    "function": "histogram_point_real_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -34068,8 +34349,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "real"
+                    },
                     "description": "Upper bounds: max abscissa per variable",
-                    "function": "histogram_point_real_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "number"
                     },
@@ -34286,8 +34573,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "hpsuv_"
+                    },
                     "description": "Effective descriptors: user value or hpsuv_1, hpsuv_2, ...",
-                    "function": "histogram_point_string_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -34316,8 +34606,14 @@
                     ]
                 },
                 "_computed_lower_bounds": {
+                    "args": {
+                        "direction": "min",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "str"
+                    },
                     "description": "Lower bounds: min abscissa per variable",
-                    "function": "histogram_point_str_lower_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -34331,8 +34627,14 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "direction": "max",
+                        "flat_key": "abscissas",
+                        "per_var_key": "pairs_per_variable",
+                        "type": "str"
+                    },
                     "description": "Upper bounds: max abscissa per variable",
-                    "function": "histogram_point_str_upper_bounds",
+                    "function": "partitioned_min_max",
                     "items": {
                         "type": "string"
                     },
@@ -34735,8 +35037,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "hguv_"
+                    },
                     "description": "Effective descriptors: user value or hguv_1, hguv_2, ...",
-                    "function": "hypergeometric_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -39890,8 +40195,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "lnuv_"
+                    },
                     "description": "Effective descriptors: user value or lnuv_1, lnuv_2, ...",
-                    "function": "lognormal_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -40242,8 +40550,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "luuv_"
+                    },
                     "description": "Effective descriptors: user value or luuv_1, luuv_2, ...",
-                    "function": "loguniform_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -58403,8 +58714,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "nbuv_"
+                    },
                     "description": "Effective descriptors: user value or nbuv_1, nbuv_2, ...",
-                    "function": "negative_binomial_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -60051,8 +60365,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "nuv_"
+                    },
                     "description": "Effective descriptors: user value or nuv_1, nuv_2, ...",
-                    "function": "normal_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -61851,8 +62168,12 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_targets": {
+                    "args": {
+                        "default": 0.0,
+                        "field": "targets"
+                    },
                     "description": "Effective targets: user value or 0.0",
-                    "function": "nln_equality_targets",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -62038,8 +62359,12 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_lower_bounds": {
+                    "args": {
+                        "default": "-inf",
+                        "field": "lower_bounds"
+                    },
                     "description": "Effective lower bounds: user value or -inf",
-                    "function": "nln_inequality_lower_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -62053,8 +62378,12 @@
                     ]
                 },
                 "_computed_upper_bounds": {
+                    "args": {
+                        "default": 0.0,
+                        "field": "upper_bounds"
+                    },
                     "description": "Effective upper bounds: user value or 0.0",
-                    "function": "nln_inequality_upper_bounds",
+                    "function": "constant_real_bound",
                     "items": {
                         "type": "number"
                     },
@@ -68836,8 +69165,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "puv_"
+                    },
                     "description": "Effective descriptors: user value or puv_1, puv_2, ...",
-                    "function": "poisson_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -79176,8 +79508,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "tuv_"
+                    },
                     "description": "Effective descriptors: user value or tuv_1, tuv_2, ...",
-                    "function": "triangular_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -79899,8 +80234,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "uuv_"
+                    },
                     "description": "Effective descriptors: user value or uuv_1, uuv_2, ...",
-                    "function": "uniform_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },
@@ -81555,8 +81893,11 @@
             "type": "object",
             "x-computed-fields": {
                 "_computed_descriptors": {
+                    "args": {
+                        "prefix": "wuv_"
+                    },
                     "description": "Effective descriptors: user value or wuv_1, wuv_2, ...",
-                    "function": "weibull_uncertain_descriptors",
+                    "function": "make_descriptors",
                     "items": {
                         "type": "string"
                     },

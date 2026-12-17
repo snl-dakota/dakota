@@ -168,6 +168,16 @@ class ComputedFieldSpec:
         description: Human-readable description of the field
         return_type: Python type (e.g., int, list[int], list[float])
         materialization: Optional IR materialization metadata to expose in schema
+        args: Optional arguments passed to the C++ function.  Omit (or pass
+            None) for functions that take no args.  When present, exported as
+            ``"args": {...}`` in the x-computed-fields schema entry and passed
+            to the registry's ``compute(instance, name, args)`` overload.
+
+            Special values that JSON cannot represent natively:
+            - ``"-inf"`` → -infinity (double)
+            - ``"inf"``  → +infinity (double)
+            - ``"INT32_MIN"`` → std::numeric_limits<int>::min()
+            - ``"INT32_MAX"`` → std::numeric_limits<int>::max()
 
     A computed function must not read another computed field from the instance.
     If it needs one (e.g. an initial point needs the effective bounds), the C++
@@ -180,6 +190,7 @@ class ComputedFieldSpec:
     description: str
     return_type: Type
     materialization: list[dict[str, Any]] | None = None
+    args: dict[str, Any] | None = None
 
     def to_json_schema(self) -> dict:
         """Convert this spec to JSON schema format."""
@@ -190,18 +201,32 @@ class ComputedFieldSpec:
         }
         if self.materialization:
             out["x-materialization"] = self.materialization
+        if self.args:
+            out["args"] = self.args
         return out
 
 
+def _strip_annotated(t):
+    """Strip a single layer of Annotated[T, ...] → T, leaving other types unchanged."""
+    if get_origin(t) is Annotated:
+        return get_args(t)[0]
+    return t
+
+
 def _python_type_to_json_schema(python_type: Type) -> dict:
-    """Convert a Python type to JSON schema."""
+    """Convert a Python type to JSON schema.
+
+    Strips ``Annotated[T, ...]`` wrappers (e.g. ``DakotaFloat``) so that the
+    underlying type drives the schema, not the serializer annotation.
+    """
+    python_type = _strip_annotated(python_type)
     origin = get_origin(python_type)
 
     # Handle list[X] types
     if origin is list:
         args = get_args(python_type)
         if args:
-            inner = args[0]
+            inner = _strip_annotated(args[0])
             items = {
                 int: {"type": "integer"},
                 float: {"type": "number"},
@@ -638,10 +663,33 @@ class DakotaBaseModel(BaseModel):
         VALIDATION_RULES_ATTR = "_VALIDATION_RULES"
         COMPUTED_FIELDS_ATTR = "_COMPUTED_FIELDS"
 
-        # Check annotations for ClassVar declarations
+        # Check annotations for old-style ClassVar declarations
         annotations = getattr(cls, "__annotations__", {})
         has_validation_rules = VALIDATION_RULES_ATTR in annotations
-        has_computed_fields = COMPUTED_FIELDS_ATTR in annotations
+        has_old_computed_fields = COMPUTED_FIELDS_ATTR in annotations
+
+        # Collect new-style computed field specs from class body attributes.
+        # During __init_subclass__ Pydantic has wrapped each cpp_computed_field_decl
+        # result as a PydanticDescriptorProxy(wrapped=property(fget=_getter)).
+        # We detect our own getters by the sentinel attribute and collect their specs
+        # in class-body declaration order.
+        _new_computed_specs = {}
+        for _attr_name, _attr_val in cls.__dict__.items():
+            _wrapped = getattr(_attr_val, 'wrapped', None)
+            if _wrapped is None:
+                continue
+            _fget = getattr(_wrapped, 'fget', None)
+            if _fget is None:
+                continue
+            if getattr(_fget, '_is_dakota_cpp_computed_field', False):
+                _new_computed_specs[_attr_name] = _fget._dakota_spec
+
+        if _new_computed_specs:
+            # Set _COMPUTED_FIELDS from new-style declarations so that
+            # schema_extra_with_computed can read it (unchanged logic below).
+            cls._COMPUTED_FIELDS = _new_computed_specs
+
+        has_computed_fields = has_old_computed_fields or bool(_new_computed_specs)
 
         # Early exit if nothing to do
         if not has_validation_rules and not has_computed_fields:

@@ -2586,9 +2586,12 @@ TEST(ComputedFields, HistogramPointRealBoundsUsesEqualPartitionFallback) {
         {"count", 2},
         {"abscissas", {3.0, 1.0, 10.0, 7.0}}
     };
-
-    EXPECT_EQ(histogram_point_real_lower_bounds(instance), json::array({1.0, 7.0}));
-    EXPECT_EQ(histogram_point_real_upper_bounds(instance), json::array({3.0, 10.0}));
+    json args_min = {{"type", "real"}, {"direction", "min"},
+                     {"per_var_key", "pairs_per_variable"}, {"flat_key", "abscissas"}};
+    json args_max = {{"type", "real"}, {"direction", "max"},
+                     {"per_var_key", "pairs_per_variable"}, {"flat_key", "abscissas"}};
+    EXPECT_EQ(partitioned_min_max(instance, args_min), json::array({1.0, 7.0}));
+    EXPECT_EQ(partitioned_min_max(instance, args_max), json::array({3.0, 10.0}));
 }
 
 TEST(ComputedFields, ContinuousIntervalInferredBoundsRespectPartitions) {
@@ -2609,9 +2612,12 @@ TEST(ComputedFields, DiscreteSetStringBoundsUseLexicographicMinMax) {
         {"elements_per_variable", {3, 2}},
         {"elements", {"pear", "apple", "orange", "zulu", "bravo"}}
     };
-
-    EXPECT_EQ(discrete_set_str_lower_bounds(instance), json::array({"apple", "bravo"}));
-    EXPECT_EQ(discrete_set_str_upper_bounds(instance), json::array({"pear", "zulu"}));
+    json args_min = {{"type", "str"}, {"direction", "min"},
+                     {"per_var_key", "elements_per_variable"}, {"flat_key", "elements"}};
+    json args_max = {{"type", "str"}, {"direction", "max"},
+                     {"per_var_key", "elements_per_variable"}, {"flat_key", "elements"}};
+    EXPECT_EQ(partitioned_min_max(instance, args_min), json::array({"apple", "bravo"}));
+    EXPECT_EQ(partitioned_min_max(instance, args_max), json::array({"pear", "zulu"}));
 }
 
 TEST(ComputedFieldRegistry, ComputeDelegatesToRegisteredFunction) {

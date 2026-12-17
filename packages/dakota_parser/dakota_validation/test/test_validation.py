@@ -50,15 +50,14 @@ from dakota.spec.validation.rules import (
     CheckLinearInequalityBoundsOrdering,
     CheckAllVariableDescriptorsUnique,
 )
-from dakota.spec.validation import computed_field_schema
-from dakota.spec.validation import computed_fields as computed_fields_module
-from dakota.spec.validation.computed_fields import (
-    HistogramBinBounds,
-    HistogramPointRealBounds,
-    ContinuousIntervalBounds,
-    DiscreteSetStrBounds,
+from dakota.spec.validation.computed_fields import cpp_computed_field
+from dakota.spec.variables import (
+    ContinuousDesign,
+    HistogramBinUncertain,
+    HistogramPointUncertainReal,
+    ContinuousIntervalUncertain,
+    DiscreteUncertainSetString,
 )
-from dakota.spec.variables import ContinuousDesign
 
 
 # ============================================================================
@@ -2464,51 +2463,67 @@ class TestCheckVariableBoundsOrdering(unittest.TestCase):
 # Computed field tests
 # ============================================================================
 
-class HistogramBinModel(BaseModel):
-    count: int
-    pairs_per_variable: List[int] | None = None
-    abscissas: List[float]
-
-    model_config = {'extra': 'forbid'}
-
-
-class HistogramPointRealModel(BaseModel):
-    count: int
-    pairs_per_variable: List[int] | None = None
-    abscissas: List[float]
-
-    model_config = {'extra': 'forbid'}
-
-
-class ContinuousIntervalModel(BaseModel):
-    count: int
-    num_intervals: List[int] | None = None
-    lower_bounds: List[float]
-    upper_bounds: List[float]
-
-    model_config = {'extra': 'forbid'}
-
-
-class DiscreteSetStrModel(BaseModel):
-    count: int
-    elements_per_variable: List[int] | None = None
-    elements: List[str]
-
-    model_config = {'extra': 'forbid'}
-
-
 class TestComputedFields(unittest.TestCase):
-    """Tests for computed field helpers and schema metadata."""
+    """Tests for computed fields: values accessed via model _computed_* properties."""
 
-    def test_computed_field_schema(self):
-        schema = computed_field_schema("histogram_bin_lower_bounds")
-        assert schema == {
-            "json_schema_extra": {
-                "x-computed-field": {
-                    "function": "histogram_bin_lower_bounds"
-                }
-            }
-        }
+    def test_histogram_bin_uncertain_bounds(self):
+        """HistogramBinUncertain lower/upper bounds are first/last abscissa per variable."""
+        # count=1, 3 abscissas → 2 bins; lower = first abscissa, upper = last abscissa
+        hbu = HistogramBinUncertain(
+            count=1,
+            abscissas=[1.0, 2.0, 4.0],
+            density={"ordinates": [0.5, 1.0, 0.0]},
+        )
+        self.assertEqual(hbu._computed_lower_bounds, [1.0])
+        self.assertEqual(hbu._computed_upper_bounds, [4.0])
+
+    def test_histogram_point_real_uncertain_bounds(self):
+        """HistogramPointUncertainReal lower/upper bounds are first/last abscissa."""
+        hpr = HistogramPointUncertainReal(
+            count=1,
+            abscissas=[1.5, 2.5, 3.5],
+            counts=[1.0, 2.0, 1.0],
+        )
+        self.assertEqual(hpr._computed_lower_bounds, [1.5])
+        self.assertEqual(hpr._computed_upper_bounds, [3.5])
+
+    def test_continuous_interval_uncertain_inferred_bounds(self):
+        """ContinuousIntervalUncertain inferred bounds span all intervals."""
+        ci = ContinuousIntervalUncertain(
+            count=1,
+            num_intervals=[2],
+            interval_probabilities=[0.4, 0.6],
+            lower_bounds=[1.0, 3.0],
+            upper_bounds=[2.0, 4.0],
+        )
+        self.assertEqual(ci._computed_inferred_lower_bounds, [1.0])
+        self.assertEqual(ci._computed_inferred_upper_bounds, [4.0])
+
+    def test_discrete_uncertain_set_string_bounds(self):
+        """DiscreteUncertainSetString lower/upper bounds are first/last element."""
+        dss = DiscreteUncertainSetString(
+            count=1,
+            elements=["a", "b", "c"],
+        )
+        self.assertEqual(dss._computed_lower_bounds, ["a"])
+        self.assertEqual(dss._computed_upper_bounds, ["c"])
+
+    def test_cpp_computed_field_decl_schema_metadata(self):
+        """cpp_computed_field_decl registers function name and type in x-computed-fields."""
+        schema = ContinuousDesign.model_json_schema(mode="serialization")
+        cf = schema.get("x-computed-fields", {})
+        self.assertIn("_computed_lower_bounds", cf)
+        # Collapsed into generic constant_real_bound with args
+        self.assertEqual(cf["_computed_lower_bounds"]["function"],
+                         "constant_real_bound")
+        self.assertEqual(cf["_computed_lower_bounds"]["args"],
+                         {"field": "lower_bounds", "default": "-inf"})
+        self.assertEqual(cf["_computed_lower_bounds"]["type"], "array")
+        self.assertEqual(cf["_computed_lower_bounds"]["items"], {"type": "number"})
+        # Descriptors also collapsed with prefix arg
+        self.assertIn("_computed_descriptors", cf)
+        self.assertEqual(cf["_computed_descriptors"]["function"], "make_descriptors")
+        self.assertEqual(cf["_computed_descriptors"]["args"], {"prefix": "cdv_"})
 
 
 # ============================================================================
@@ -3164,31 +3179,32 @@ class TestCppBindingsExist(unittest.TestCase):
 
     # Computed-field function names passed to cpp_computed_field() / compute()
     COMPUTED_FIELD_NAMES = [
+        # Generic functions (collapsed from multiple specific functions)
+        "constant_int_bound",
+        "constant_real_bound",
+        "make_descriptors",
+        "partitioned_min_max",
+        "set_initial_from_elements",
+        # Specific functions (each has unique distribution-specific logic)
         "beta_uncertain_initial_point",
         "binomial_lower_bounds", "binomial_upper_bounds", "binomial_uncertain_initial_point",
-        "continuous_design_initial_point", "continuous_design_lower_bounds", "continuous_design_upper_bounds",
+        "continuous_design_initial_point",
         "continuous_interval_inferred_lower_bounds", "continuous_interval_inferred_upper_bounds",
         "continuous_interval_uncertain_initial_point",
-        "continuous_state_initial_state", "continuous_state_lower_bounds", "continuous_state_upper_bounds",
-        "discrete_design_range_initial_point", "discrete_design_range_lower_bounds", "discrete_design_range_upper_bounds",
-        "discrete_design_set_int_initial_point", "discrete_design_set_real_initial_point", "discrete_design_set_str_initial_point",
+        "continuous_state_initial_state",
+        "discrete_design_range_initial_point",
         "discrete_interval_inferred_lower_bounds", "discrete_interval_inferred_upper_bounds",
         "discrete_interval_uncertain_initial_point",
-        "discrete_set_int_lower_bounds", "discrete_set_int_upper_bounds",
-        "discrete_set_real_lower_bounds", "discrete_set_real_upper_bounds",
-        "discrete_set_str_lower_bounds", "discrete_set_str_upper_bounds",
-        "discrete_state_range_initial_state", "discrete_state_range_lower_bounds", "discrete_state_range_upper_bounds",
-        "discrete_state_set_int_initial_state", "discrete_state_set_real_initial_state", "discrete_state_set_str_initial_state",
-        "discrete_uncertain_set_int_initial_point", "discrete_uncertain_set_real_initial_point", "discrete_uncertain_set_str_initial_point",
+        "discrete_state_range_initial_state",
         "exponential_lower_bounds", "exponential_upper_bounds", "exponential_uncertain_initial_point",
         "frechet_lower_bounds", "frechet_upper_bounds", "frechet_uncertain_initial_point",
         "gamma_lower_bounds", "gamma_upper_bounds", "gamma_uncertain_initial_point",
         "geometric_lower_bounds", "geometric_upper_bounds", "geometric_uncertain_initial_point",
         "gumbel_lower_bounds", "gumbel_upper_bounds", "gumbel_uncertain_initial_point",
         "histogram_bin_lower_bounds", "histogram_bin_upper_bounds", "histogram_bin_uncertain_initial_point",
-        "histogram_point_int_lower_bounds", "histogram_point_int_upper_bounds", "histogram_point_int_uncertain_initial_point",
-        "histogram_point_real_lower_bounds", "histogram_point_real_upper_bounds", "histogram_point_real_uncertain_initial_point",
-        "histogram_point_str_lower_bounds", "histogram_point_str_upper_bounds", "histogram_point_str_uncertain_initial_point",
+        "histogram_point_int_uncertain_initial_point",
+        "histogram_point_real_uncertain_initial_point",
+        "histogram_point_str_uncertain_initial_point",
         "hypergeometric_lower_bounds", "hypergeometric_upper_bounds", "hypergeometric_uncertain_initial_point",
         "lognormal_uncertain_inferred_upper_bounds", "lognormal_uncertain_initial_point",
         "lognormal_uncertain_lower_bounds", "lognormal_uncertain_upper_bounds",

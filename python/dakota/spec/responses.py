@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from .base import DakotaBaseModel, DakotaField, DakotaFloat, ComputedFieldSpec
+from .base import DakotaBaseModel, DakotaField, DakotaFloat
 from typing import Literal, Union
 from typing import ClassVar, List
-from pydantic import computed_field
 from .validation import ValidationRule
 from .validation.rules import (
     CheckConstraintBoundsOrdering,
@@ -19,11 +18,7 @@ from .validation.rules import (
     CompareLength,
     CompareLengthOne,
 )
-from .validation.computed_fields import (
-    NlnEqualityTargets,
-    NlnInequalityBounds,
-    ResponsesDescriptors,
-)
+from .validation.computed_fields import cpp_computed_field_decl
 
 # Cross-module model imports
 from dakota.spec.shared.responses import (
@@ -125,45 +120,31 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="nln_inequality_lower_bounds",
-            description="Effective lower bounds: user value or -inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="nln_inequality_upper_bounds",
-            description="Effective upper bounds: user value or 0.0",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or -inf"""
-        return NlnInequalityBounds.lower_bounds(self)
-
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or 0.0"""
-        return NlnInequalityBounds.upper_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or 0.0",
+        args={"field": "upper_bounds", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
@@ -245,27 +226,19 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_targets": ComputedFieldSpec(
-            function="nln_equality_targets",
-            description="Effective targets: user value or 0.0",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-    }
-
-    @computed_field
-    @property
-    def _computed_targets(self) -> List[DakotaFloat]:
-        """Effective targets: user value or 0.0"""
-        return NlnEqualityTargets.targets(self)
+    _computed_targets = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective targets: user value or 0.0",
+        args={"field": "targets", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_equality_targets",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class FieldObjectives(DakotaBaseModel):
@@ -564,45 +537,31 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_lower_bounds": ComputedFieldSpec(
-            function="nln_inequality_lower_bounds",
-            description="Effective lower bounds: user value or -inf",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-        "_computed_upper_bounds": ComputedFieldSpec(
-            function="nln_inequality_upper_bounds",
-            description="Effective upper bounds: user value or 0.0",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-    }
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_lower_bounds(self) -> List[DakotaFloat]:
-        """Effective lower bounds: user value or -inf"""
-        return NlnInequalityBounds.lower_bounds(self)
-
-    @computed_field
-    @property
-    def _computed_upper_bounds(self) -> List[DakotaFloat]:
-        """Effective upper bounds: user value or 0.0"""
-        return NlnInequalityBounds.upper_bounds(self)
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or 0.0",
+        args={"field": "upper_bounds", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
@@ -684,27 +643,19 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_targets": ComputedFieldSpec(
-            function="nln_equality_targets",
-            description="Effective targets: user value or 0.0",
-            return_type=list[float],
-            materialization=[
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
-        ),
-    }
-
-    @computed_field
-    @property
-    def _computed_targets(self) -> List[DakotaFloat]:
-        """Effective targets: user value or 0.0"""
-        return NlnEqualityTargets.targets(self)
+    _computed_targets = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective targets: user value or 0.0",
+        args={"field": "targets", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_equality_targets",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class FieldResponses(DakotaBaseModel):
@@ -1267,24 +1218,16 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
             ]
         },
     )
+    # Extra fields (not derived from XML grammar)
 
-    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-        "_computed_descriptors": ComputedFieldSpec(
-            function="responses_descriptors",
-            description="Effective descriptors: user value or generated labels",
-            return_type=list[str],
-            materialization=[
-                {
-                    "ir_key": "responses.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
-        ),
-    }
+    _computed_descriptors = cpp_computed_field_decl(
+        "responses_descriptors", List[str],
+        description="Effective descriptors: user value or generated labels",
+        materialization=[
+            {
+                "ir_key": "responses.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
 
-    @computed_field
-    @property
-    def _computed_descriptors(self) -> List[str]:
-        """Effective descriptors: user value or generated labels"""
-        return ResponsesDescriptors.descriptors(self)

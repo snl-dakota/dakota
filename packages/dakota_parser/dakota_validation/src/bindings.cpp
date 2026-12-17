@@ -578,41 +578,55 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
 
     py::class_<ComputedFieldRegistry>(m, "ComputedFieldRegistry",
         R"pbdoc(
-            Registry for looking up and executing computed field functions by name.
-            
+            Registry for computed field functions (both no-args and args variants).
+
             Used by the DSL reader to compute derived fields based on JSON schema's
-            x-computed-field entries.
+            x-computed-fields entries.  When a schema entry carries "args", pass
+            them to compute(); otherwise call compute() without args.
         )pbdoc")
         .def_static("instance", &ComputedFieldRegistry::instance,
             py::return_value_policy::reference,
             "Get the singleton registry instance")
         .def("has_function", &ComputedFieldRegistry::has_function,
             py::arg("name"),
-            "Check if a function is registered")
-        .def("compute", &ComputedFieldRegistry::compute,
+            "Check if a function is registered (either variant)")
+        .def("compute",
+            [](const ComputedFieldRegistry& self, const json& instance,
+               const std::string& function_name, py::object args_py) {
+                if (args_py.is_none())
+                    return self.compute(instance, function_name);
+                json args = args_py.cast<json>();
+                return self.compute(instance, function_name, args);
+            },
             py::arg("instance"),
             py::arg("function_name"),
+            py::arg("args") = py::none(),
             R"pbdoc(
                 Compute a field by function name.
-                
+
                 Args:
                     instance: The model instance as a dict
                     function_name: The function name (from x-computed-field)
-                    
+                    args: Optional dict of args for generic functions
+
                 Returns:
                     The computed field value
             )pbdoc");
-    
+
     // Convenience function for computed field registry
     m.def("compute",
-        [](const json& instance, const std::string& function_name) {
-            return ComputedFieldRegistry::instance().compute(instance, function_name);
+        [](const json& instance, const std::string& function_name, py::object args_py) {
+            if (args_py.is_none())
+                return ComputedFieldRegistry::instance().compute(instance, function_name);
+            json args = args_py.cast<json>();
+            return ComputedFieldRegistry::instance().compute(instance, function_name, args);
         },
         py::arg("instance"),
         py::arg("function_name"),
+        py::arg("args") = py::none(),
         R"pbdoc(
             Compute a field by function name using the global registry.
-            
+
             Convenience function equivalent to:
                 ComputedFieldRegistry.instance().compute(...)
         )pbdoc"

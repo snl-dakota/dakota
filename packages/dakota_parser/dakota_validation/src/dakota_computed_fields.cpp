@@ -14,18 +14,20 @@ namespace dakota::computed_fields {
 // ============================================================================
 
 ComputedFieldRegistry::ComputedFieldRegistry() {
-    // Register normal uncertain computed fields
+    // ---- No-args functions (unchanged) ----
+
+    // Normal uncertain
     register_function("normal_uncertain_lower_bounds", normal_uncertain_lower_bounds);
     register_function("normal_uncertain_upper_bounds", normal_uncertain_upper_bounds);
     register_function("normal_uncertain_inferred_lower_bounds", normal_uncertain_inferred_lower_bounds);
     register_function("normal_uncertain_inferred_upper_bounds", normal_uncertain_inferred_upper_bounds);
 
-    // Register lognormal uncertain computed fields
+    // Lognormal uncertain
     register_function("lognormal_uncertain_lower_bounds", lognormal_uncertain_lower_bounds);
     register_function("lognormal_uncertain_upper_bounds", lognormal_uncertain_upper_bounds);
     register_function("lognormal_uncertain_inferred_upper_bounds", lognormal_uncertain_inferred_upper_bounds);
 
-    // Register continuous aleatory uncertain computed fields
+    // Continuous aleatory uncertain bounds (distribution-specific logic, not a constant)
     register_function("exponential_lower_bounds", exponential_lower_bounds);
     register_function("exponential_upper_bounds", exponential_upper_bounds);
     register_function("gamma_lower_bounds", gamma_lower_bounds);
@@ -37,7 +39,7 @@ ComputedFieldRegistry::ComputedFieldRegistry() {
     register_function("weibull_lower_bounds", weibull_lower_bounds);
     register_function("weibull_upper_bounds", weibull_upper_bounds);
 
-    // Register discrete aleatory uncertain computed fields
+    // Discrete aleatory uncertain bounds (distribution-specific logic)
     register_function("poisson_lower_bounds", poisson_lower_bounds);
     register_function("poisson_upper_bounds", poisson_upper_bounds);
     register_function("binomial_lower_bounds", binomial_lower_bounds);
@@ -49,49 +51,23 @@ ComputedFieldRegistry::ComputedFieldRegistry() {
     register_function("hypergeometric_lower_bounds", hypergeometric_lower_bounds);
     register_function("hypergeometric_upper_bounds", hypergeometric_upper_bounds);
 
-    // Register histogram bin computed fields
+    // Histogram bin
     register_function("histogram_bin_lower_bounds", histogram_bin_lower_bounds);
     register_function("histogram_bin_upper_bounds", histogram_bin_upper_bounds);
 
-    // Register histogram point computed fields
-    register_function("histogram_point_int_lower_bounds", histogram_point_int_lower_bounds);
-    register_function("histogram_point_int_upper_bounds", histogram_point_int_upper_bounds);
-    register_function("histogram_point_str_lower_bounds", histogram_point_str_lower_bounds);
-    register_function("histogram_point_str_upper_bounds", histogram_point_str_upper_bounds);
-    register_function("histogram_point_real_lower_bounds", histogram_point_real_lower_bounds);
-    register_function("histogram_point_real_upper_bounds", histogram_point_real_upper_bounds);
-
-    // Register interval computed fields
+    // Interval
     register_function("continuous_interval_inferred_lower_bounds", continuous_interval_inferred_lower_bounds);
     register_function("continuous_interval_inferred_upper_bounds", continuous_interval_inferred_upper_bounds);
     register_function("discrete_interval_inferred_lower_bounds", discrete_interval_inferred_lower_bounds);
     register_function("discrete_interval_inferred_upper_bounds", discrete_interval_inferred_upper_bounds);
 
-    // Register discrete set computed fields
-    register_function("discrete_set_int_lower_bounds", discrete_set_int_lower_bounds);
-    register_function("discrete_set_int_upper_bounds", discrete_set_int_upper_bounds);
-    register_function("discrete_set_str_lower_bounds", discrete_set_str_lower_bounds);
-    register_function("discrete_set_str_upper_bounds", discrete_set_str_upper_bounds);
-    register_function("discrete_set_real_lower_bounds", discrete_set_real_lower_bounds);
-    register_function("discrete_set_real_upper_bounds", discrete_set_real_upper_bounds);
-
-    // Register constant bounds computed fields (design/state)
-    register_function("continuous_design_lower_bounds", continuous_design_lower_bounds);
-    register_function("continuous_design_upper_bounds", continuous_design_upper_bounds);
-    register_function("continuous_state_lower_bounds", continuous_state_lower_bounds);
-    register_function("continuous_state_upper_bounds", continuous_state_upper_bounds);
-    register_function("discrete_design_range_lower_bounds", discrete_design_range_lower_bounds);
-    register_function("discrete_design_range_upper_bounds", discrete_design_range_upper_bounds);
-    register_function("discrete_state_range_lower_bounds", discrete_state_range_lower_bounds);
-    register_function("discrete_state_range_upper_bounds", discrete_state_range_upper_bounds);
-
-    // Register initial point/state computed fields (design/state)
+    // Initial points/states (design/state)
     register_function("continuous_design_initial_point", continuous_design_initial_point);
     register_function("continuous_state_initial_state", continuous_state_initial_state);
     register_function("discrete_design_range_initial_point", discrete_design_range_initial_point);
     register_function("discrete_state_range_initial_state", discrete_state_range_initial_state);
 
-    // Register initial point computed fields (Group 2: uncertain initial points & discrete set types)
+    // Distribution initial points (all with distribution-specific logic)
     register_function("normal_uncertain_initial_point", normal_uncertain_initial_point);
     register_function("lognormal_uncertain_initial_point", lognormal_uncertain_initial_point);
     register_function("uniform_uncertain_initial_point", uniform_uncertain_initial_point);
@@ -114,58 +90,26 @@ ComputedFieldRegistry::ComputedFieldRegistry() {
     register_function("histogram_point_real_uncertain_initial_point", histogram_point_real_uncertain_initial_point);
     register_function("continuous_interval_uncertain_initial_point", continuous_interval_uncertain_initial_point);
     register_function("discrete_interval_uncertain_initial_point", discrete_interval_uncertain_initial_point);
-    register_function("discrete_uncertain_set_int_initial_point", discrete_uncertain_set_int_initial_point);
-    register_function("discrete_uncertain_set_str_initial_point", discrete_uncertain_set_str_initial_point);
-    register_function("discrete_uncertain_set_real_initial_point", discrete_uncertain_set_real_initial_point);
-    register_function("discrete_design_set_int_initial_point", discrete_design_set_int_initial_point);
-    register_function("discrete_design_set_str_initial_point", discrete_design_set_str_initial_point);
-    register_function("discrete_design_set_real_initial_point", discrete_design_set_real_initial_point);
-    register_function("discrete_state_set_int_initial_state", discrete_state_set_int_initial_state);
-    register_function("discrete_state_set_str_initial_state", discrete_state_set_str_initial_state);
-    register_function("discrete_state_set_real_initial_state", discrete_state_set_real_initial_state);
 
-    // Register descriptor computed fields (all 35 variable types)
-    register_function("continuous_design_descriptors", continuous_design_descriptors);
-    register_function("discrete_design_range_descriptors", discrete_design_range_descriptors);
-    register_function("discrete_design_set_integer_descriptors", discrete_design_set_integer_descriptors);
-    register_function("discrete_design_set_string_descriptors", discrete_design_set_string_descriptors);
-    register_function("discrete_design_set_real_descriptors", discrete_design_set_real_descriptors);
-    register_function("normal_uncertain_descriptors", normal_uncertain_descriptors);
-    register_function("lognormal_uncertain_descriptors", lognormal_uncertain_descriptors);
-    register_function("uniform_uncertain_descriptors", uniform_uncertain_descriptors);
-    register_function("loguniform_uncertain_descriptors", loguniform_uncertain_descriptors);
-    register_function("triangular_uncertain_descriptors", triangular_uncertain_descriptors);
-    register_function("exponential_uncertain_descriptors", exponential_uncertain_descriptors);
-    register_function("beta_uncertain_descriptors", beta_uncertain_descriptors);
-    register_function("gamma_uncertain_descriptors", gamma_uncertain_descriptors);
-    register_function("gumbel_uncertain_descriptors", gumbel_uncertain_descriptors);
-    register_function("frechet_uncertain_descriptors", frechet_uncertain_descriptors);
-    register_function("weibull_uncertain_descriptors", weibull_uncertain_descriptors);
-    register_function("histogram_bin_uncertain_descriptors", histogram_bin_uncertain_descriptors);
-    register_function("poisson_uncertain_descriptors", poisson_uncertain_descriptors);
-    register_function("binomial_uncertain_descriptors", binomial_uncertain_descriptors);
-    register_function("negative_binomial_uncertain_descriptors", negative_binomial_uncertain_descriptors);
-    register_function("geometric_uncertain_descriptors", geometric_uncertain_descriptors);
-    register_function("hypergeometric_uncertain_descriptors", hypergeometric_uncertain_descriptors);
-    register_function("histogram_point_integer_descriptors", histogram_point_integer_descriptors);
-    register_function("histogram_point_string_descriptors", histogram_point_string_descriptors);
-    register_function("histogram_point_real_descriptors", histogram_point_real_descriptors);
-    register_function("continuous_interval_uncertain_descriptors", continuous_interval_uncertain_descriptors);
-    register_function("discrete_interval_uncertain_descriptors", discrete_interval_uncertain_descriptors);
-    register_function("discrete_uncertain_set_integer_descriptors", discrete_uncertain_set_integer_descriptors);
-    register_function("discrete_uncertain_set_string_descriptors", discrete_uncertain_set_string_descriptors);
-    register_function("discrete_uncertain_set_real_descriptors", discrete_uncertain_set_real_descriptors);
-    register_function("continuous_state_descriptors", continuous_state_descriptors);
-    register_function("discrete_state_range_descriptors", discrete_state_range_descriptors);
-    register_function("discrete_state_set_integer_descriptors", discrete_state_set_integer_descriptors);
-    register_function("discrete_state_set_string_descriptors", discrete_state_set_string_descriptors);
-    register_function("discrete_state_set_real_descriptors", discrete_state_set_real_descriptors);
+    // Response descriptors (complex union-navigation logic, not a one-liner)
+    register_function("responses_descriptors", responses_descriptors);
 
-    // Register response computed fields
-    register_function("responses_descriptors",        responses_descriptors);
-    register_function("nln_inequality_lower_bounds",  nln_inequality_lower_bounds);
-    register_function("nln_inequality_upper_bounds",  nln_inequality_upper_bounds);
-    register_function("nln_equality_targets",         nln_equality_targets);
+    // ---- Args-taking generic functions ----
+
+    // Generic: descriptors = user value or prefix + count index
+    register_function("make_descriptors", make_descriptors);
+
+    // Generic: constant bound = user field or constant × count (real)
+    register_function("constant_real_bound", constant_real_bound);
+
+    // Generic: constant bound = user field or constant × count (integer)
+    register_function("constant_int_bound", constant_int_bound);
+
+    // Generic: set initial = middle element of partitioned flat list
+    register_function("set_initial_from_elements", set_initial_from_elements);
+
+    // Generic: partitioned min or max over a flat list partitioned per variable
+    register_function("partitioned_min_max", partitioned_min_max);
 }
 
 ComputedFieldRegistry& ComputedFieldRegistry::instance() {
@@ -177,21 +121,37 @@ void ComputedFieldRegistry::register_function(const std::string& name, ComputedF
     functions_[name] = std::move(fn);
 }
 
+void ComputedFieldRegistry::register_function(const std::string& name, ComputedFieldFnArgs fn) {
+    args_functions_[name] = std::move(fn);
+}
+
 bool ComputedFieldRegistry::has_function(const std::string& name) const {
-    return functions_.find(name) != functions_.end();
+    return functions_.count(name) > 0 || args_functions_.count(name) > 0;
 }
 
-ComputedFieldFn ComputedFieldRegistry::get_function(const std::string& name) const {
-    auto it = functions_.find(name);
-    if (it == functions_.end()) {
-        throw std::runtime_error("Unknown computed field function: " + name);
-    }
-    return it->second;
+json ComputedFieldRegistry::compute(const json& instance,
+                                     const std::string& function_name) const {
+    // Check no-args map first, then args map (calling with empty args).
+    auto it = functions_.find(function_name);
+    if (it != functions_.end())
+        return it->second(instance);
+    auto it2 = args_functions_.find(function_name);
+    if (it2 != args_functions_.end())
+        return it2->second(instance, json::object());
+    throw std::runtime_error("Unknown computed field function: " + function_name);
 }
 
-json ComputedFieldRegistry::compute(const json& instance, const std::string& function_name) const {
-    auto fn = get_function(function_name);
-    return fn(instance);
+json ComputedFieldRegistry::compute(const json& instance,
+                                     const std::string& function_name,
+                                     const json& args) const {
+    // Check args map first, then fall back to no-args map.
+    auto it2 = args_functions_.find(function_name);
+    if (it2 != args_functions_.end())
+        return it2->second(instance, args);
+    auto it = functions_.find(function_name);
+    if (it != functions_.end())
+        return it->second(instance);
+    throw std::runtime_error("Unknown computed field function: " + function_name);
 }
 
 // ============================================================================
@@ -720,102 +680,93 @@ json discrete_interval_inferred_upper_bounds(const json& instance) {
 // Discrete Uncertain Set Computed Fields
 // ============================================================================
 
-json discrete_set_int_lower_bounds(const json& instance) {
-    return partitioned_min<int>(instance, "elements_per_variable", "elements");
-}
-json discrete_set_int_upper_bounds(const json& instance) {
-    return partitioned_max<int>(instance, "elements_per_variable", "elements");
-}
-json discrete_set_str_lower_bounds(const json& instance) {
-    return partitioned_min<std::string>(instance, "elements_per_variable", "elements");
-}
-json discrete_set_str_upper_bounds(const json& instance) {
-    return partitioned_max<std::string>(instance, "elements_per_variable", "elements");
-}
-json discrete_set_real_lower_bounds(const json& instance) {
-    return partitioned_min<double>(instance, "elements_per_variable", "elements");
-}
-json discrete_set_real_upper_bounds(const json& instance) {
-    return partitioned_max<double>(instance, "elements_per_variable", "elements");
+// ============================================================================
+// Generic: Partitioned min or max over a flat list
+// ============================================================================
+// args: {"type": "int"|"str"|"real",
+//        "direction": "min"|"max",
+//        "per_var_key": "<field>",
+//        "flat_key": "<field>"}
+//
+// Replaces: discrete_set_{int,str,real}_{lower,upper}_bounds
+//           histogram_point_{int,str,real}_{lower,upper}_bounds
+json partitioned_min_max(const json& instance, const json& args) {
+    const auto& type_s      = args.at("type").get_ref<const std::string&>();
+    const auto& direction   = args.at("direction").get_ref<const std::string&>();
+    const auto& per_var_key = args.at("per_var_key").get_ref<const std::string&>();
+    const auto& flat_key    = args.at("flat_key").get_ref<const std::string&>();
+    bool do_min = (direction == "min");
+    if (type_s == "int") {
+        return do_min ? partitioned_min<int>(instance, per_var_key.c_str(), flat_key.c_str())
+                      : partitioned_max<int>(instance, per_var_key.c_str(), flat_key.c_str());
+    } else if (type_s == "str") {
+        return do_min ? partitioned_min<std::string>(instance, per_var_key.c_str(), flat_key.c_str())
+                      : partitioned_max<std::string>(instance, per_var_key.c_str(), flat_key.c_str());
+    } else {
+        return do_min ? partitioned_min<double>(instance, per_var_key.c_str(), flat_key.c_str())
+                      : partitioned_max<double>(instance, per_var_key.c_str(), flat_key.c_str());
+    }
 }
 
 // ============================================================================
-// Constant Bounds Computed Fields (design/state types)
+// Generic: Constant bound – user field or constant × count (real)
 // ============================================================================
+// args: {"field": "<user_field>", "default": "-inf"|"inf"|<number>}
+//
+// Replaces: continuous_design/state_{lower,upper}_bounds
+//           nln_inequality_{lower,upper}_bounds
+//           nln_equality_targets
+json constant_real_bound(const json& instance, const json& args) {
+    const auto& field = args.at("field").get_ref<const std::string&>();
+    if (cf_has_field(instance, field))
+        return instance.at(field);
 
-json continuous_design_lower_bounds(const json& instance) {
-    if (cf_has_field(instance, "lower_bounds"))
-        return instance.at("lower_bounds");
-    int count = instance.at("count").get<int>();
+    int count = 0;
+    if (instance.contains("count") && !instance.at("count").is_null())
+        count = instance.at("count").get<int>();
+
+    const json& def = args.at("default");
+    double val;
+    if (def.is_string()) {
+        const auto& s = def.get_ref<const std::string&>();
+        if (s == "-inf")       val = -std::numeric_limits<double>::infinity();
+        else if (s == "inf")   val =  std::numeric_limits<double>::infinity();
+        else                   val = std::stod(s);
+    } else {
+        val = def.get<double>();
+    }
+
     json result = json::array();
-    constexpr double neg_inf = -std::numeric_limits<double>::infinity();
-    for (int j = 0; j < count; ++j) result.push_back(neg_inf);
+    for (int j = 0; j < count; ++j) result.push_back(val);
     return result;
 }
 
-json continuous_design_upper_bounds(const json& instance) {
-    if (cf_has_field(instance, "upper_bounds"))
-        return instance.at("upper_bounds");
-    int count = instance.at("count").get<int>();
-    json result = json::array();
-    constexpr double pos_inf = std::numeric_limits<double>::infinity();
-    for (int j = 0; j < count; ++j) result.push_back(pos_inf);
-    return result;
-}
+// ============================================================================
+// Generic: Constant bound – user field or constant × count (integer)
+// ============================================================================
+// args: {"field": "<user_field>", "default": "INT32_MIN"|"INT32_MAX"|<integer>}
+//
+// Replaces: discrete_design/state_range_{lower,upper}_bounds
+json constant_int_bound(const json& instance, const json& args) {
+    const auto& field = args.at("field").get_ref<const std::string&>();
+    if (cf_has_field(instance, field))
+        return instance.at(field);
 
-json continuous_state_lower_bounds(const json& instance) {
-    if (cf_has_field(instance, "lower_bounds"))
-        return instance.at("lower_bounds");
     int count = instance.at("count").get<int>();
-    json result = json::array();
-    constexpr double neg_inf = -std::numeric_limits<double>::infinity();
-    for (int j = 0; j < count; ++j) result.push_back(neg_inf);
-    return result;
-}
 
-json continuous_state_upper_bounds(const json& instance) {
-    if (cf_has_field(instance, "upper_bounds"))
-        return instance.at("upper_bounds");
-    int count = instance.at("count").get<int>();
-    json result = json::array();
-    constexpr double pos_inf = std::numeric_limits<double>::infinity();
-    for (int j = 0; j < count; ++j) result.push_back(pos_inf);
-    return result;
-}
+    const json& def = args.at("default");
+    int val;
+    if (def.is_string()) {
+        const auto& s = def.get_ref<const std::string&>();
+        if (s == "INT32_MIN")     val = std::numeric_limits<int>::min();
+        else if (s == "INT32_MAX") val = std::numeric_limits<int>::max();
+        else                       val = std::stoi(s);
+    } else {
+        val = def.get<int>();
+    }
 
-json discrete_design_range_lower_bounds(const json& instance) {
-    if (cf_has_field(instance, "lower_bounds"))
-        return instance.at("lower_bounds");
-    int count = instance.at("count").get<int>();
     json result = json::array();
-    for (int j = 0; j < count; ++j) result.push_back(std::numeric_limits<int>::min());
-    return result;
-}
-
-json discrete_design_range_upper_bounds(const json& instance) {
-    if (cf_has_field(instance, "upper_bounds"))
-        return instance.at("upper_bounds");
-    int count = instance.at("count").get<int>();
-    json result = json::array();
-    for (int j = 0; j < count; ++j) result.push_back(std::numeric_limits<int>::max());
-    return result;
-}
-
-json discrete_state_range_lower_bounds(const json& instance) {
-    if (cf_has_field(instance, "lower_bounds"))
-        return instance.at("lower_bounds");
-    int count = instance.at("count").get<int>();
-    json result = json::array();
-    for (int j = 0; j < count; ++j) result.push_back(std::numeric_limits<int>::min());
-    return result;
-}
-
-json discrete_state_range_upper_bounds(const json& instance) {
-    if (cf_has_field(instance, "upper_bounds"))
-        return instance.at("upper_bounds");
-    int count = instance.at("count").get<int>();
-    json result = json::array();
-    for (int j = 0; j < count; ++j) result.push_back(std::numeric_limits<int>::max());
+    for (int j = 0; j < count; ++j) result.push_back(val);
     return result;
 }
 
@@ -823,15 +774,11 @@ json discrete_state_range_upper_bounds(const json& instance) {
 // Initial Point / State Computed Fields (design/state types)
 // ============================================================================
 
-// Effective bounds come from calling the bounds functions directly rather than
-// reading computed_lower/upper_bounds from the instance, so the result does not
-// depend on computed-field evaluation order or on what the caller passes in.
-using BoundsFn = json (*)(const json&);
+// Effective bounds come from calling the generic bound functions directly
+// (§3.2: computed functions call dependencies' functions directly).
 
 static json make_real_initial_point(const json& instance, const std::string& ip_field,
-                                    BoundsFn lower_fn, BoundsFn upper_fn) {
-    const json lower = lower_fn(instance);
-    const json upper = upper_fn(instance);
+                                    const json& lower, const json& upper) {
     int count = instance.at("count").get<int>();
     bool ip_missing = !instance.contains(ip_field) || instance.at(ip_field).is_null();
     json result = json::array();
@@ -860,9 +807,7 @@ static json make_real_initial_point(const json& instance, const std::string& ip_
 }
 
 static json make_int_initial_point(const json& instance, const std::string& ip_field,
-                                   BoundsFn lower_fn, BoundsFn upper_fn) {
-    const json lower = lower_fn(instance);
-    const json upper = upper_fn(instance);
+                                   const json& lower, const json& upper) {
     int count = instance.at("count").get<int>();
     bool ip_missing = !instance.contains(ip_field) || instance.at(ip_field).is_null();
     const int int_min = std::numeric_limits<int>::min();
@@ -892,72 +837,44 @@ static json make_int_initial_point(const json& instance, const std::string& ip_f
     return result;
 }
 
+// Design/state initial points call the generic bound functions directly
+// (as required by §3.2: computed functions call dependencies' functions directly).
+static const json s_cont_lb_args = {{"field", "lower_bounds"}, {"default", "-inf"}};
+static const json s_cont_ub_args = {{"field", "upper_bounds"}, {"default", "inf"}};
+static const json s_int_lb_args  = {{"field", "lower_bounds"}, {"default", "INT32_MIN"}};
+static const json s_int_ub_args  = {{"field", "upper_bounds"}, {"default", "INT32_MAX"}};
+
 json continuous_design_initial_point(const json& instance) {
     return make_real_initial_point(instance, "initial_point",
-                                   continuous_design_lower_bounds,
-                                   continuous_design_upper_bounds);
+        constant_real_bound(instance, s_cont_lb_args),
+        constant_real_bound(instance, s_cont_ub_args));
 }
 json continuous_state_initial_state(const json& instance) {
     return make_real_initial_point(instance, "initial_state",
-                                   continuous_state_lower_bounds,
-                                   continuous_state_upper_bounds);
+        constant_real_bound(instance, s_cont_lb_args),
+        constant_real_bound(instance, s_cont_ub_args));
 }
 json discrete_design_range_initial_point(const json& instance) {
     return make_int_initial_point(instance, "initial_point",
-                                  discrete_design_range_lower_bounds,
-                                  discrete_design_range_upper_bounds);
+        constant_int_bound(instance, s_int_lb_args),
+        constant_int_bound(instance, s_int_ub_args));
 }
 json discrete_state_range_initial_state(const json& instance) {
     return make_int_initial_point(instance, "initial_state",
-                                  discrete_state_range_lower_bounds,
-                                  discrete_state_range_upper_bounds);
+        constant_int_bound(instance, s_int_lb_args),
+        constant_int_bound(instance, s_int_ub_args));
 }
 
 // ============================================================================
 // Descriptor Computed Fields (all 35 variable types)
 // ============================================================================
 
-static json make_descriptors(const json& instance, const std::string& prefix) {
-    if (instance.contains("descriptors") && !instance["descriptors"].is_null()
-            && instance["descriptors"].is_array() && !instance["descriptors"].empty()) {
-        return instance["descriptors"];
-    }
-    int count = instance.value("count", 0);
-    json labels = json::array();
-    for (int i = 1; i <= count; ++i)
-        labels.push_back(prefix + std::to_string(i));
-    return labels;
-}
-
-json continuous_design_descriptors(const json& i) { return make_descriptors(i, "cdv_"); }
-json discrete_design_range_descriptors(const json& i) { return make_descriptors(i, "ddriv_"); }
-json discrete_design_set_integer_descriptors(const json& i) { return make_descriptors(i, "ddsiv_"); }
-json discrete_design_set_string_descriptors(const json& i) { return make_descriptors(i, "ddssv_"); }
-json discrete_design_set_real_descriptors(const json& i) { return make_descriptors(i, "ddsrv_"); }
 // ============================================================================
 // Initial Point Computed Fields - Group 2 (Discrete Set Types)
 // ============================================================================
 
 // Helper: return middle element index (0-based, next-lower for even n)
 static int mid_index(int n) { return (n - 1) / 2; }
-
-// Helper: return middle element of a partitioned flat list
-template <typename T>
-static json set_initial_from_elements(const json& instance, const char* ip_field,
-                                       const char* epv_key = "elements_per_variable",
-                                       const char* elem_key = "elements") {
-    bool user_set = instance.contains(ip_field) && !instance.at(ip_field).is_null();
-    if (user_set) return instance.at(ip_field);
-    auto sizes = get_apportionment(instance, epv_key, elem_key);
-    const auto& elements = instance.at(elem_key);
-    json result = json::array();
-    size_t offset = 0;
-    for (int n : sizes) {
-        result.push_back(elements[offset + mid_index(n)].get<T>());
-        offset += n;
-    }
-    return result;
-}
 
 // Helper: get histogram bin density (counts or density ordinates)
 static void get_histogram_density(const json& instance,
@@ -1413,71 +1330,58 @@ json discrete_interval_uncertain_initial_point(const json& instance) {
     return result;
 }
 
-// --- Discrete uncertain set ---
+// ============================================================================
+// Generic: Set initial from elements
+// ============================================================================
+// args: {"type": "int"|"str"|"real", "field": "initial_point"|"initial_state"}
+//
+// Replaces all 9 discrete set initial functions.
+json set_initial_from_elements(const json& instance, const json& args) {
+    const auto& type_s   = args.at("type").get_ref<const std::string&>();
+    const auto& ip_field = args.at("field").get_ref<const std::string&>();
+    bool user_set = instance.contains(ip_field) && !instance.at(ip_field).is_null();
+    if (user_set) return instance.at(ip_field);
+    auto sizes = get_apportionment(instance, "elements_per_variable", "elements");
+    const auto& elements = instance.at("elements");
+    json result = json::array();
+    size_t offset = 0;
+    if (type_s == "int") {
+        for (int n : sizes) {
+            result.push_back(elements[offset + mid_index(n)].get<int>());
+            offset += n;
+        }
+    } else if (type_s == "str") {
+        for (int n : sizes) {
+            result.push_back(elements[offset + mid_index(n)].get<std::string>());
+            offset += n;
+        }
+    } else { // real
+        for (int n : sizes) {
+            result.push_back(elements[offset + mid_index(n)].get<double>());
+            offset += n;
+        }
+    }
+    return result;
+}
 
-json discrete_uncertain_set_int_initial_point(const json& i) {
-    return set_initial_from_elements<int>(i, "initial_point");
+// ============================================================================
+// Generic: make_descriptors
+// ============================================================================
+// args: {"prefix": "<prefix>"}
+//
+// Replaces all 35 per-type descriptor functions.
+json make_descriptors(const json& instance, const json& args) {
+    const auto& prefix = args.at("prefix").get_ref<const std::string&>();
+    if (instance.contains("descriptors") && !instance["descriptors"].is_null()
+            && instance["descriptors"].is_array() && !instance["descriptors"].empty()) {
+        return instance["descriptors"];
+    }
+    int count = instance.value("count", 0);
+    json labels = json::array();
+    for (int i = 1; i <= count; ++i)
+        labels.push_back(prefix + std::to_string(i));
+    return labels;
 }
-json discrete_uncertain_set_str_initial_point(const json& i) {
-    return set_initial_from_elements<std::string>(i, "initial_point");
-}
-json discrete_uncertain_set_real_initial_point(const json& i) {
-    return set_initial_from_elements<double>(i, "initial_point");
-}
-
-// --- Discrete design/state set ---
-
-json discrete_design_set_int_initial_point(const json& i) {
-    return set_initial_from_elements<int>(i, "initial_point");
-}
-json discrete_design_set_str_initial_point(const json& i) {
-    return set_initial_from_elements<std::string>(i, "initial_point");
-}
-json discrete_design_set_real_initial_point(const json& i) {
-    return set_initial_from_elements<double>(i, "initial_point");
-}
-json discrete_state_set_int_initial_state(const json& i) {
-    return set_initial_from_elements<int>(i, "initial_state");
-}
-json discrete_state_set_str_initial_state(const json& i) {
-    return set_initial_from_elements<std::string>(i, "initial_state");
-}
-json discrete_state_set_real_initial_state(const json& i) {
-    return set_initial_from_elements<double>(i, "initial_state");
-}
-
-// --- Descriptor functions (unchanged) ---
-
-json normal_uncertain_descriptors(const json& i) { return make_descriptors(i, "nuv_"); }
-json lognormal_uncertain_descriptors(const json& i) { return make_descriptors(i, "lnuv_"); }
-json uniform_uncertain_descriptors(const json& i) { return make_descriptors(i, "uuv_"); }
-json loguniform_uncertain_descriptors(const json& i) { return make_descriptors(i, "luuv_"); }
-json triangular_uncertain_descriptors(const json& i) { return make_descriptors(i, "tuv_"); }
-json exponential_uncertain_descriptors(const json& i) { return make_descriptors(i, "euv_"); }
-json beta_uncertain_descriptors(const json& i) { return make_descriptors(i, "beuv_"); }
-json gamma_uncertain_descriptors(const json& i) { return make_descriptors(i, "gauv_"); }
-json gumbel_uncertain_descriptors(const json& i) { return make_descriptors(i, "guuv_"); }
-json frechet_uncertain_descriptors(const json& i) { return make_descriptors(i, "fuv_"); }
-json weibull_uncertain_descriptors(const json& i) { return make_descriptors(i, "wuv_"); }
-json histogram_bin_uncertain_descriptors(const json& i) { return make_descriptors(i, "hbuv_"); }
-json poisson_uncertain_descriptors(const json& i) { return make_descriptors(i, "puv_"); }
-json binomial_uncertain_descriptors(const json& i) { return make_descriptors(i, "biuv_"); }
-json negative_binomial_uncertain_descriptors(const json& i) { return make_descriptors(i, "nbuv_"); }
-json geometric_uncertain_descriptors(const json& i) { return make_descriptors(i, "geuv_"); }
-json hypergeometric_uncertain_descriptors(const json& i) { return make_descriptors(i, "hguv_"); }
-json histogram_point_integer_descriptors(const json& i) { return make_descriptors(i, "hpiuv_"); }
-json histogram_point_string_descriptors(const json& i) { return make_descriptors(i, "hpsuv_"); }
-json histogram_point_real_descriptors(const json& i) { return make_descriptors(i, "hpruv_"); }
-json continuous_interval_uncertain_descriptors(const json& i) { return make_descriptors(i, "ciuv_"); }
-json discrete_interval_uncertain_descriptors(const json& i) { return make_descriptors(i, "diuv_"); }
-json discrete_uncertain_set_integer_descriptors(const json& i) { return make_descriptors(i, "dusiv_"); }
-json discrete_uncertain_set_string_descriptors(const json& i) { return make_descriptors(i, "dussv_"); }
-json discrete_uncertain_set_real_descriptors(const json& i) { return make_descriptors(i, "dusrv_"); }
-json continuous_state_descriptors(const json& i) { return make_descriptors(i, "csv_"); }
-json discrete_state_range_descriptors(const json& i) { return make_descriptors(i, "dsriv_"); }
-json discrete_state_set_integer_descriptors(const json& i) { return make_descriptors(i, "dssiv_"); }
-json discrete_state_set_string_descriptors(const json& i) { return make_descriptors(i, "dsssv_"); }
-json discrete_state_set_real_descriptors(const json& i) { return make_descriptors(i, "dssrv_"); }
 
 // ============================================================================
 // Response Computed Fields
@@ -1566,43 +1470,6 @@ json responses_descriptors(const json& instance) {
     }
 
     return json::array();
-}
-
-json nln_inequality_lower_bounds(const json& instance) {
-    if (cf_has_field(instance, "lower_bounds"))
-        return instance.at("lower_bounds");
-    size_t count = 0;
-    if (instance.contains("count") && !instance.at("count").is_null())
-        count = static_cast<size_t>(instance.at("count").get<int>());
-    constexpr double neg_inf = -std::numeric_limits<double>::infinity();
-    json result = json::array();
-    for (size_t i = 0; i < count; ++i)
-        result.push_back(neg_inf);
-    return result;
-}
-
-json nln_inequality_upper_bounds(const json& instance) {
-    if (cf_has_field(instance, "upper_bounds"))
-        return instance.at("upper_bounds");
-    size_t count = 0;
-    if (instance.contains("count") && !instance.at("count").is_null())
-        count = static_cast<size_t>(instance.at("count").get<int>());
-    json result = json::array();
-    for (size_t i = 0; i < count; ++i)
-        result.push_back(0.0);
-    return result;
-}
-
-json nln_equality_targets(const json& instance) {
-    if (cf_has_field(instance, "targets"))
-        return instance.at("targets");
-    size_t count = 0;
-    if (instance.contains("count") && !instance.at("count").is_null())
-        count = static_cast<size_t>(instance.at("count").get<int>());
-    json result = json::array();
-    for (size_t i = 0; i < count; ++i)
-        result.push_back(0.0);
-    return result;
 }
 
 }  // namespace dakota::computed_fields

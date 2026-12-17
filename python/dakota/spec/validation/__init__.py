@@ -50,8 +50,8 @@ from .executor import (
 
 # Computed field utilities
 from .computed_fields import (
-    computed_field_schema,
     cpp_computed_field,
+    cpp_computed_field_decl,
 )
 
 __all__ = [
@@ -63,6 +63,6 @@ __all__ = [
     "collect_and_execute_validation_rules",
     "add_validation_schema",
     # Computed fields
-    "computed_field_schema",
     "cpp_computed_field",
+    "cpp_computed_field_decl",
 ]

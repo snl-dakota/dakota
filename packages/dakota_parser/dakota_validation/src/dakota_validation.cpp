@@ -1338,8 +1338,10 @@ json check_constraint_bounds_ordering(
     // skipped.  This catches e.g. user lower_bound = 0.5 with no upper_bound
     // (effective upper = 0.0, which would be violated).
 
-    const json lower = dakota::computed_fields::nln_inequality_lower_bounds(instance);
-    const json upper = dakota::computed_fields::nln_inequality_upper_bounds(instance);
+    static const nlohmann::json lb_args = {{"field", "lower_bounds"}, {"default", "-inf"}};
+    static const nlohmann::json ub_args = {{"field", "upper_bounds"}, {"default", 0.0}};
+    const json lower = dakota::computed_fields::constant_real_bound(instance, lb_args);
+    const json upper = dakota::computed_fields::constant_real_bound(instance, ub_args);
 
     if (!lower.is_array() || !upper.is_array()) {
         return json::object();
@@ -1489,54 +1491,61 @@ json check_all_variable_descriptors_unique(
     // catch and skip those children — the child's own validation will report
     // the real error.
 
-    using DescriptorFn = json (*)(const json&);
     using namespace dakota::computed_fields;
 
     // Table: { navigation path into the VariablesConfig JSON, descriptor function }
     // Path is a 1- or 2-element vector of JSON object keys.
+    // Functions are lambdas that call the generic make_descriptors with the
+    // appropriate prefix arg.
     // This table must match src/dakota.json x-computed-fields entries under
     // VariablesConfig.  It is validated by the Python guard test
     // TestCheckAllVariableDescriptorsUniqueTableGuard in test_validation.py.
     struct VarEntry {
         std::vector<std::string> path;
-        DescriptorFn fn;
+        std::function<json(const json&)> fn;
+    };
+    // Helper: bind a prefix to make_descriptors
+    auto mk = [](const char* prefix) {
+        return [p = std::string(prefix)](const json& i) -> json {
+            return make_descriptors(i, {{"prefix", p}});
+        };
     };
     static const std::vector<VarEntry> var_table = {
-        {{"continuous_design"},                           continuous_design_descriptors},
-        {{"discrete_design_range"},                       discrete_design_range_descriptors},
-        {{"discrete_design_set", "integer"},              discrete_design_set_integer_descriptors},
-        {{"discrete_design_set", "string"},               discrete_design_set_string_descriptors},
-        {{"discrete_design_set", "real"},                 discrete_design_set_real_descriptors},
-        {{"normal_uncertain"},                            normal_uncertain_descriptors},
-        {{"lognormal_uncertain"},                         lognormal_uncertain_descriptors},
-        {{"uniform_uncertain"},                           uniform_uncertain_descriptors},
-        {{"loguniform_uncertain"},                        loguniform_uncertain_descriptors},
-        {{"triangular_uncertain"},                        triangular_uncertain_descriptors},
-        {{"exponential_uncertain"},                       exponential_uncertain_descriptors},
-        {{"beta_uncertain"},                              beta_uncertain_descriptors},
-        {{"gamma_uncertain"},                             gamma_uncertain_descriptors},
-        {{"gumbel_uncertain"},                            gumbel_uncertain_descriptors},
-        {{"frechet_uncertain"},                           frechet_uncertain_descriptors},
-        {{"weibull_uncertain"},                           weibull_uncertain_descriptors},
-        {{"histogram_bin_uncertain"},                     histogram_bin_uncertain_descriptors},
-        {{"poisson_uncertain"},                           poisson_uncertain_descriptors},
-        {{"binomial_uncertain"},                          binomial_uncertain_descriptors},
-        {{"negative_binomial_uncertain"},                 negative_binomial_uncertain_descriptors},
-        {{"geometric_uncertain"},                         geometric_uncertain_descriptors},
-        {{"hypergeometric_uncertain"},                    hypergeometric_uncertain_descriptors},
-        {{"histogram_point_uncertain", "integer"},        histogram_point_integer_descriptors},
-        {{"histogram_point_uncertain", "string"},         histogram_point_string_descriptors},
-        {{"histogram_point_uncertain", "real"},           histogram_point_real_descriptors},
-        {{"continuous_interval_uncertain"},               continuous_interval_uncertain_descriptors},
-        {{"discrete_interval_uncertain"},                 discrete_interval_uncertain_descriptors},
-        {{"discrete_uncertain_set", "integer"},           discrete_uncertain_set_integer_descriptors},
-        {{"discrete_uncertain_set", "string"},            discrete_uncertain_set_string_descriptors},
-        {{"discrete_uncertain_set", "real"},              discrete_uncertain_set_real_descriptors},
-        {{"continuous_state"},                            continuous_state_descriptors},
-        {{"discrete_state_range"},                        discrete_state_range_descriptors},
-        {{"discrete_state_set", "integer"},               discrete_state_set_integer_descriptors},
-        {{"discrete_state_set", "string"},                discrete_state_set_string_descriptors},
-        {{"discrete_state_set", "real"},                  discrete_state_set_real_descriptors},
+        {{"continuous_design"},                           mk("cdv_")},
+        {{"discrete_design_range"},                       mk("ddriv_")},
+        {{"discrete_design_set", "integer"},              mk("ddsiv_")},
+        {{"discrete_design_set", "string"},               mk("ddssv_")},
+        {{"discrete_design_set", "real"},                 mk("ddsrv_")},
+        {{"normal_uncertain"},                            mk("nuv_")},
+        {{"lognormal_uncertain"},                         mk("lnuv_")},
+        {{"uniform_uncertain"},                           mk("uuv_")},
+        {{"loguniform_uncertain"},                        mk("luuv_")},
+        {{"triangular_uncertain"},                        mk("tuv_")},
+        {{"exponential_uncertain"},                       mk("euv_")},
+        {{"beta_uncertain"},                              mk("beuv_")},
+        {{"gamma_uncertain"},                             mk("gauv_")},
+        {{"gumbel_uncertain"},                            mk("guuv_")},
+        {{"frechet_uncertain"},                           mk("fuv_")},
+        {{"weibull_uncertain"},                           mk("wuv_")},
+        {{"histogram_bin_uncertain"},                     mk("hbuv_")},
+        {{"poisson_uncertain"},                           mk("puv_")},
+        {{"binomial_uncertain"},                          mk("biuv_")},
+        {{"negative_binomial_uncertain"},                 mk("nbuv_")},
+        {{"geometric_uncertain"},                         mk("geuv_")},
+        {{"hypergeometric_uncertain"},                    mk("hguv_")},
+        {{"histogram_point_uncertain", "integer"},        mk("hpiuv_")},
+        {{"histogram_point_uncertain", "string"},         mk("hpsuv_")},
+        {{"histogram_point_uncertain", "real"},           mk("hpruv_")},
+        {{"continuous_interval_uncertain"},               mk("ciuv_")},
+        {{"discrete_interval_uncertain"},                 mk("diuv_")},
+        {{"discrete_uncertain_set", "integer"},           mk("dusiv_")},
+        {{"discrete_uncertain_set", "string"},            mk("dussv_")},
+        {{"discrete_uncertain_set", "real"},              mk("dusrv_")},
+        {{"continuous_state"},                            mk("csv_")},
+        {{"discrete_state_range"},                        mk("dsriv_")},
+        {{"discrete_state_set", "integer"},               mk("dssiv_")},
+        {{"discrete_state_set", "string"},                mk("dsssv_")},
+        {{"discrete_state_set", "real"},                  mk("dssrv_")},
     };
 
     std::unordered_set<std::string> all_descriptors;
