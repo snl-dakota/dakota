@@ -24,6 +24,7 @@ from .validation.rules import (
     CompareListLengths,
 )
 from .validation.variable_rules import (
+    CheckInitialPointInBounds,
     CheckLognormalUncertainBoundsOrdering,
     CheckSetElementsOrdering,
     DefaultSetProbabilities,
@@ -209,6 +210,14 @@ class ContinuousDesign(DakotaBaseModel):
         CompareLengthOne(
             context="continuous_design", list_field="scales", target_field="count"
         ),
+        CheckInitialPointInBounds(
+            context="continuous_design",
+            ip_field="initial_point",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
+        ),
         CheckVariableDescriptorsLength(context="continuous_design"),
         CheckDescriptorsValid(context="continuous_design", check_uniqueness=False),
         CheckVariableBoundsOrdering(context="continuous_design"),
@@ -381,6 +390,14 @@ class DiscreteDesignRange(DakotaBaseModel):
             context="discrete_design_range",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="discrete_design_range",
+            ip_field="initial_point",
+            lb_fn="constant_int_bound",
+            lb_args={"field": "lower_bounds", "default": "INT32_MIN"},
+            ub_fn="constant_int_bound",
+            ub_args={"field": "upper_bounds", "default": "INT32_MAX"},
         ),
         CheckVariableDescriptorsLength(context="discrete_design_range"),
         CheckDescriptorsValid(context="discrete_design_range", check_uniqueness=False),
@@ -749,6 +766,12 @@ class NormalUncertain(DakotaBaseModel):
         CompareLength(
             context="normal_uncertain", list_field="descriptors", target_field="count"
         ),
+        CheckInitialPointInBounds(
+            context="normal_uncertain",
+            ip_field="initial_point",
+            lb_fn="normal_uncertain_lower_bounds",
+            ub_fn="normal_uncertain_upper_bounds",
+        ),
         CheckVariableDescriptorsLength(context="normal_uncertain"),
         CheckDescriptorsValid(context="normal_uncertain", check_uniqueness=False),
         CheckVariableBoundsOrdering(context="normal_uncertain"),
@@ -1049,6 +1072,14 @@ class UniformUncertain(DakotaBaseModel):
         CompareLength(
             context="uniform_uncertain", list_field="descriptors", target_field="count"
         ),
+        CheckInitialPointInBounds(
+            context="uniform_uncertain",
+            ip_field="initial_point",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
+        ),
         CheckVariableDescriptorsLength(context="uniform_uncertain"),
         CheckDescriptorsValid(context="uniform_uncertain", check_uniqueness=False),
         CheckVariableBoundsOrdering(context="uniform_uncertain"),
@@ -1188,6 +1219,14 @@ class LoguniformUncertain(DakotaBaseModel):
             context="loguniform_uncertain",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="loguniform_uncertain",
+            ip_field="initial_point",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
         ),
         CheckVariableDescriptorsLength(context="loguniform_uncertain"),
         CheckDescriptorsValid(context="loguniform_uncertain", check_uniqueness=False),
@@ -1331,6 +1370,14 @@ class TriangularUncertain(DakotaBaseModel):
             context="triangular_uncertain",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="triangular_uncertain",
+            ip_field="initial_point",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
         ),
         CheckVariableDescriptorsLength(context="triangular_uncertain"),
         CheckDescriptorsValid(context="triangular_uncertain", check_uniqueness=False),
@@ -1620,6 +1667,14 @@ class BetaUncertain(DakotaBaseModel):
         ),
         CompareLength(
             context="beta_uncertain", list_field="descriptors", target_field="count"
+        ),
+        CheckInitialPointInBounds(
+            context="beta_uncertain",
+            ip_field="initial_point",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
         ),
         CheckVariableDescriptorsLength(context="beta_uncertain"),
         CheckDescriptorsValid(context="beta_uncertain", check_uniqueness=False),
@@ -2544,6 +2599,12 @@ class BinomialUncertain(DakotaBaseModel):
         CompareLength(
             context="binomial_uncertain", list_field="descriptors", target_field="count"
         ),
+        CheckInitialPointInBounds(
+            context="binomial_uncertain",
+            ip_field="initial_point",
+            lb_fn="binomial_lower_bounds",
+            ub_fn="binomial_upper_bounds",
+        ),
         CheckVariableDescriptorsLength(context="binomial_uncertain"),
         CheckDescriptorsValid(context="binomial_uncertain", check_uniqueness=False),
         CheckIntLowerBound(
@@ -2698,6 +2759,11 @@ class NegativeBinomialUncertain(DakotaBaseModel):
             context="negative_binomial_uncertain",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="negative_binomial_uncertain",
+            ip_field="initial_point",
+            lb_fn="negative_binomial_lower_bounds",
         ),
         CheckVariableDescriptorsLength(context="negative_binomial_uncertain"),
         CheckDescriptorsValid(
@@ -2997,6 +3063,12 @@ class HypergeometricUncertain(DakotaBaseModel):
             context="hypergeometric_uncertain",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="hypergeometric_uncertain",
+            ip_field="initial_point",
+            lb_fn="hypergeometric_lower_bounds",
+            ub_fn="hypergeometric_upper_bounds",
         ),
         CheckVariableDescriptorsLength(context="hypergeometric_uncertain"),
         CheckDescriptorsValid(
@@ -3609,6 +3681,12 @@ class ContinuousIntervalUncertain(DakotaBaseModel):
             list_field="descriptors",
             target_field="count",
         ),
+        CheckInitialPointInBounds(
+            context="continuous_interval_uncertain",
+            ip_field="initial_point",
+            lb_fn="continuous_interval_inferred_lower_bounds",
+            ub_fn="continuous_interval_inferred_upper_bounds",
+        ),
         CheckVariableDescriptorsLength(context="continuous_interval_uncertain"),
         CheckDescriptorsValid(
             context="continuous_interval_uncertain", check_uniqueness=False
@@ -3756,6 +3834,12 @@ class DiscreteIntervalUncertain(DakotaBaseModel):
             context="discrete_interval_uncertain",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="discrete_interval_uncertain",
+            ip_field="initial_point",
+            lb_fn="discrete_interval_inferred_lower_bounds",
+            ub_fn="discrete_interval_inferred_upper_bounds",
         ),
         CheckVariableDescriptorsLength(context="discrete_interval_uncertain"),
         CheckDescriptorsValid(
@@ -4391,6 +4475,14 @@ class ContinuousState(DakotaBaseModel):
         CompareLength(
             context="continuous_state", list_field="descriptors", target_field="count"
         ),
+        CheckInitialPointInBounds(
+            context="continuous_state",
+            ip_field="initial_state",
+            lb_fn="constant_real_bound",
+            lb_args={"field": "lower_bounds", "default": "-inf"},
+            ub_fn="constant_real_bound",
+            ub_args={"field": "upper_bounds", "default": "inf"},
+        ),
         CheckVariableDescriptorsLength(context="continuous_state"),
         CheckDescriptorsValid(context="continuous_state", check_uniqueness=False),
         CheckVariableBoundsOrdering(context="continuous_state"),
@@ -4525,6 +4617,14 @@ class DiscreteStateRange(DakotaBaseModel):
             context="discrete_state_range",
             list_field="descriptors",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="discrete_state_range",
+            ip_field="initial_state",
+            lb_fn="constant_int_bound",
+            lb_args={"field": "lower_bounds", "default": "INT32_MIN"},
+            ub_fn="constant_int_bound",
+            ub_args={"field": "upper_bounds", "default": "INT32_MAX"},
         ),
         CheckVariableDescriptorsLength(context="discrete_state_range"),
         CheckDescriptorsValid(context="discrete_state_range", check_uniqueness=False),
@@ -5437,6 +5537,12 @@ class HistogramBinUncertain(DakotaBaseModel):
             list_field="descriptors",
             target_field="count",
         ),
+        CheckInitialPointInBounds(
+            context="histogram_bin_uncertain",
+            ip_field="initial_point",
+            lb_fn="histogram_bin_lower_bounds",
+            ub_fn="histogram_bin_upper_bounds",
+        ),
         CheckVariableDescriptorsLength(context="histogram_bin_uncertain"),
         CheckDescriptorsValid(
             context="histogram_bin_uncertain", check_uniqueness=False
@@ -5817,6 +5923,12 @@ class LognormalUncertain(DakotaBaseModel):
             context="lognormal_uncertain",
             list_field="parameters.option_3.zetas",
             target_field="count",
+        ),
+        CheckInitialPointInBounds(
+            context="lognormal_uncertain",
+            ip_field="initial_point",
+            lb_fn="lognormal_uncertain_lower_bounds",
+            ub_fn="lognormal_uncertain_upper_bounds",
         ),
         CheckVariableDescriptorsLength(context="lognormal_uncertain"),
         CheckDescriptorsValid(context="lognormal_uncertain", check_uniqueness=False),

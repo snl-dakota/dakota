@@ -43,9 +43,6 @@
     ],
     "responses": [
       {
-        "descriptors": [
-          "response_fn_1"
-        ],
         "gradient_type": {
           "no_gradients": true
         },
@@ -213,10 +210,10 @@
               8
             ],
             "set_probabilities": [
-              0.4000000000000001,
-              0.30000000000000004,
-              0.20000000000000004,
-              0.10000000000000002
+              0.4,
+              0.3,
+              0.2,
+              0.1
             ]
           },
           "real": {
@@ -478,9 +475,6 @@
     ],
     "responses": [
       {
-        "descriptors": [
-          "response_fn_1"
-        ],
         "gradient_type": {
           "no_gradients": true
         },
@@ -864,9 +858,6 @@
     ],
     "responses": [
       {
-        "descriptors": [
-          "response_fn_1"
-        ],
         "gradient_type": {
           "no_gradients": true
         },
@@ -981,9 +972,6 @@
     ],
     "responses": [
       {
-        "descriptors": [
-          "response_fn_1"
-        ],
         "gradient_type": {
           "no_gradients": true
         },
@@ -1098,9 +1086,6 @@
     ],
     "responses": [
       {
-        "descriptors": [
-          "response_fn_1"
-        ],
         "gradient_type": {
           "no_gradients": true
         },
@@ -1134,7 +1119,7 @@
             "my_bu"
           ],
           "initial_point": [
-            100.0
+            0.0
           ]
         },
         "binomial_uncertain": {
@@ -1164,7 +1149,7 @@
             "my_cd"
           ],
           "initial_point": [
-            100.0
+            15.0
           ]
         },
         "continuous_interval_uncertain": {
@@ -1185,7 +1170,7 @@
             "my_ciu"
           ],
           "initial_point": [
-            100.0
+            3.5
           ]
         },
         "continuous_state": {
@@ -1200,7 +1185,7 @@
             "my_cs"
           ],
           "initial_state": [
-            100.0
+            15.0
           ]
         },
         "discrete_design_range": {
@@ -1215,7 +1200,7 @@
             "my_ddr"
           ],
           "initial_point": [
-            100
+            2
           ]
         },
         "discrete_design_set": {
@@ -1280,7 +1265,7 @@
             "my_diu"
           ],
           "initial_point": [
-            100
+            4
           ]
         },
         "discrete_state_range": {
@@ -1295,7 +1280,7 @@
             "my_dsr"
           ],
           "initial_state": [
-            100
+            2
           ]
         },
         "discrete_state_set": {
@@ -1352,10 +1337,10 @@
               8
             ],
             "set_probabilities": [
-              0.4000000000000001,
-              0.30000000000000004,
-              0.20000000000000004,
-              0.10000000000000002
+              0.4,
+              0.3,
+              0.2,
+              0.1
             ],
             "descriptors": [
               "my_dusi"
@@ -1603,7 +1588,7 @@
             "my_luu"
           ],
           "initial_point": [
-            100.0
+            1.0
           ]
         },
         "negative_binomial_uncertain": {
@@ -1618,7 +1603,7 @@
             "my_nbu"
           ],
           "initial_point": [
-            2
+            10
           ]
         },
         "normal_uncertain": {
@@ -1663,7 +1648,7 @@
             "my_tu"
           ],
           "initial_point": [
-            100.0
+            0.0
           ]
         },
         "uniform_uncertain": {
@@ -1678,7 +1663,7 @@
             "my_uu"
           ],
           "initial_point": [
-            500.0
+            250.0
           ]
         },
         "weibull_uncertain": {

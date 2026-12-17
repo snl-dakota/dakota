@@ -76,11 +76,14 @@ ValidatorRegistry::ValidatorRegistry() {
     register_validator("check_set_elements_ordering", check_set_elements_ordering);
     register_validator("default_set_probabilities", default_set_probabilities);
     register_validator("uncertain_correlation_matrix_size", uncertain_correlation_matrix_size);
-    
-    // Continuous aleatory uncertain    
-    // Discrete aleatory uncertain    
-    // Epistemic uncertain - interval types    
-    // Histogram uncertain    
+
+    // Initial-point bounds check (generic, parameterized via literals)
+    register_validator("check_initial_point_in_bounds", check_initial_point_in_bounds);
+
+    // Continuous aleatory uncertain
+    // Discrete aleatory uncertain
+    // Epistemic uncertain - interval types
+    // Histogram uncertain
     // Discrete set types (design, state, uncertain) - all use default_initial_from_set
 }
 
@@ -1707,5 +1710,120 @@ json check_adjacency_matrix(
     return json::object();
 }
 
+
+// ============================================================================
+// Initial-point bounds check
+// ============================================================================
+
+json check_initial_point_in_bounds(
+    const json& instance,
+    const std::vector<std::string>& fields,
+    const json& literals,
+    const std::string& context
+) {
+    // fields[0] = ip_field name
+    if (fields.empty()) return json::object();
+    const std::string& ip_field = fields[0];
+
+    // Skip if ip not provided
+    if (field_missing_or_null(instance, ip_field)) return json::object();
+    const json& ip = instance.at(ip_field);
+    if (!ip.is_array() || ip.empty()) return json::object();
+
+    // Retrieve effective bounds from the ComputedFieldRegistry
+    using namespace dakota::computed_fields;
+    auto& reg = ComputedFieldRegistry::instance();
+
+    auto get_bounds = [&](size_t fn_idx, size_t args_idx) -> json {
+        if (fn_idx >= literals.size()) return json::array();
+        const auto& fn_lit = literals[fn_idx];
+        if (fn_lit.is_null()) return json::array();
+        if (fn_lit.is_string() && fn_lit.get<std::string>().empty()) return json::array();
+        const std::string fn_name = fn_lit.get<std::string>();
+        bool has_args = args_idx < literals.size() && !literals[args_idx].is_null();
+        if (has_args)
+            return reg.compute(instance, fn_name, literals[args_idx]);
+        return reg.compute(instance, fn_name);
+    };
+
+    json lower = get_bounds(0, 1);
+    json upper = get_bounds(2, 3);
+
+    // Helpers to detect "unbounded" sentinel values
+    auto is_lower_unbounded = [](const json& v) -> bool {
+        if (v.is_number_integer()) {
+            return v.get<int>() == std::numeric_limits<int>::min();
+        }
+        if (v.is_number_float()) {
+            double d = v.get<double>();
+            return std::isinf(d) && d < 0.0;
+        }
+        return true;  // non-numeric: skip
+    };
+    auto is_upper_unbounded = [](const json& v) -> bool {
+        if (v.is_number_integer()) {
+            return v.get<int>() == std::numeric_limits<int>::max();
+        }
+        if (v.is_number_float()) {
+            double d = v.get<double>();
+            return std::isinf(d) && d > 0.0;
+        }
+        return true;
+    };
+
+    // Convert JSON number to double for comparison
+    auto to_double = [](const json& v) -> double {
+        if (v.is_number_integer()) return static_cast<double>(v.get<int>());
+        return v.get<double>();
+    };
+
+    // Descriptors for error messages
+    const json* desc_ptr = resolve_path(instance, "descriptors");
+    bool has_desc = desc_ptr != nullptr && desc_ptr->is_array();
+
+    int n = static_cast<int>(ip.size());
+    for (int j = 0; j < n; ++j) {
+        const json& val_json = ip[j];
+
+        std::string desc_str;
+        if (has_desc && j < static_cast<int>(desc_ptr->size())) {
+            desc_str = " (" + (*desc_ptr)[j].get<std::string>() + ")";
+        }
+
+        double v = to_double(val_json);
+
+        // Check lower bound
+        if (lower.is_array() && j < static_cast<int>(lower.size())) {
+            const json& lb_json = lower[j];
+            if (!is_lower_unbounded(lb_json)) {
+                double lb = to_double(lb_json);
+                if (v < lb) {
+                    throw ValidationError(
+                        "For " + context + ", " + ip_field + "[" +
+                        std::to_string(j) + "]" + desc_str + " = " +
+                        val_json.dump() + " is below lower bound " +
+                        lb_json.dump());
+                }
+            }
+        }
+
+        // Check upper bound
+        if (upper.is_array() && j < static_cast<int>(upper.size())) {
+            const json& ub_json = upper[j];
+            if (!is_upper_unbounded(ub_json)) {
+                double ub = to_double(ub_json);
+                if (v > ub) {
+                    throw ValidationError(
+                        "For " + context + ", " + ip_field + "[" +
+                        std::to_string(j) + "]" + desc_str + " = " +
+                        val_json.dump() + " exceeds upper bound " +
+                        ub_json.dump());
+                }
+            }
+        }
+    }
+
+    return json::object();
+}
 
 }  // namespace dakota::validation

@@ -794,13 +794,9 @@ static json make_real_initial_point(const json& instance, const std::string& ip_
             result.push_back(val);
         }
     } else {
+        // User-provided value: return unchanged (validation rejects OOB values).
         for (int j = 0; j < count; ++j) {
-            double val = instance.at(ip_field)[j].get<double>();
-            double lb = lower[j].get<double>();
-            double ub = upper[j].get<double>();
-            if (val < lb) val = lb;
-            else if (val > ub) val = ub;
-            result.push_back(val);
+            result.push_back(instance.at(ip_field)[j]);
         }
     }
     return result;
@@ -825,13 +821,9 @@ static json make_int_initial_point(const json& instance, const std::string& ip_f
             result.push_back(val);
         }
     } else {
+        // User-provided value: return unchanged (validation rejects OOB values).
         for (int j = 0; j < count; ++j) {
-            int val = instance.at(ip_field)[j].get<int>();
-            int lb = lower[j].get<int>();
-            int ub = upper[j].get<int>();
-            if (val < lb) val = lb;
-            else if (val > ub) val = ub;
-            result.push_back(val);
+            result.push_back(instance.at(ip_field)[j]);
         }
     }
     return result;
@@ -974,17 +966,14 @@ json lognormal_uncertain_initial_point(const json& instance) {
 json uniform_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& lower = instance.at("lower_bounds");
     const auto& upper = instance.at("upper_bounds");
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         double lb = lower[j].get<double>(), ub = upper[j].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            result.push_back((lb + ub) / 2.0);
-        }
+        result.push_back((lb + ub) / 2.0);
     }
     return result;
 }
@@ -992,18 +981,15 @@ json uniform_uncertain_initial_point(const json& instance) {
 json loguniform_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& lower = instance.at("lower_bounds");
     const auto& upper = instance.at("upper_bounds");
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         double lb = lower[j].get<double>(), ub = upper[j].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            double val = (lb != ub) ? (ub - lb) / (std::log(ub) - std::log(lb)) : lb;
-            result.push_back(val);
-        }
+        double val = (lb != ub) ? (ub - lb) / (std::log(ub) - std::log(lb)) : lb;
+        result.push_back(val);
     }
     return result;
 }
@@ -1011,18 +997,15 @@ json loguniform_uncertain_initial_point(const json& instance) {
 json triangular_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& lower = instance.at("lower_bounds");
     const auto& upper = instance.at("upper_bounds");
     const auto& modes = instance.at("modes");
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         double lb = lower[j].get<double>(), ub = upper[j].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            result.push_back((lb + modes[j].get<double>() + ub) / 3.0);
-        }
+        result.push_back((lb + modes[j].get<double>() + ub) / 3.0);
     }
     return result;
 }
@@ -1036,6 +1019,8 @@ json exponential_uncertain_initial_point(const json& instance) {
 json beta_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& lower = instance.at("lower_bounds");
     const auto& upper = instance.at("upper_bounds");
     const auto& alphas = instance.at("alphas");
@@ -1043,13 +1028,8 @@ json beta_uncertain_initial_point(const json& instance) {
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         double lb = lower[j].get<double>(), ub = upper[j].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            double a = alphas[j].get<double>(), b = betas[j].get<double>();
-            result.push_back(lb + (ub - lb) * a / (a + b));
-        }
+        double a = alphas[j].get<double>(), b = betas[j].get<double>();
+        result.push_back(lb + (ub - lb) * a / (a + b));
     }
     return result;
 }
@@ -1120,17 +1100,14 @@ json poisson_uncertain_initial_point(const json& instance) {
 json binomial_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& num_trials = instance.at("num_trials");
     const auto& probs = instance.at("probability_per_trial");
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         int n = num_trials[j].get<int>();
-        if (user_set) {
-            int v = instance.at("initial_point")[j].get<int>();
-            result.push_back(std::max(0, std::min(n, v)));
-        } else {
-            result.push_back(static_cast<int>(n * probs[j].get<double>()));
-        }
+        result.push_back(static_cast<int>(n * probs[j].get<double>()));
     }
     return result;
 }
@@ -1138,18 +1115,15 @@ json binomial_uncertain_initial_point(const json& instance) {
 json negative_binomial_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& num_trials = instance.at("num_trials");
     const auto& probs = instance.at("probability_per_trial");
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         int r = num_trials[j].get<int>();
         double p = probs[j].get<double>();
-        if (user_set) {
-            int v = instance.at("initial_point")[j].get<int>();
-            result.push_back(std::max(r, v));
-        } else {
-            result.push_back(static_cast<int>(r * (1.0 - p) / p));
-        }
+        result.push_back(static_cast<int>(r * (1.0 - p) / p));
     }
     return result;
 }
@@ -1169,6 +1143,8 @@ json geometric_uncertain_initial_point(const json& instance) {
 json hypergeometric_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const auto& num_drawn = instance.at("num_drawn");
     const auto& selected_pop = instance.at("selected_population");
     const auto& total_pop = instance.at("total_population");
@@ -1177,13 +1153,7 @@ json hypergeometric_uncertain_initial_point(const json& instance) {
         int drawn = num_drawn[j].get<int>();
         int selected = selected_pop[j].get<int>();
         int total = total_pop[j].get<int>();
-        int ub = std::min(drawn, selected);
-        if (user_set) {
-            int v = instance.at("initial_point")[j].get<int>();
-            result.push_back(std::max(0, std::min(ub, v)));
-        } else {
-            result.push_back(static_cast<int>(static_cast<double>(drawn) * selected / total));
-        }
+        result.push_back(static_cast<int>(static_cast<double>(drawn) * selected / total));
     }
     return result;
 }
@@ -1197,21 +1167,18 @@ json histogram_bin_uncertain_initial_point(const json& instance) {
     bool is_counts;
     get_histogram_density(instance, density_vals, is_counts);
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     json result = json::array();
     size_t offset = 0;
     for (int j = 0; j < static_cast<int>(sizes.size()); ++j) {
         int n_pairs = sizes[j];
         double lb = abscissas[offset].get<double>();
         double ub = abscissas[offset + n_pairs - 1].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            if (!density_vals.empty() && n_pairs >= 2)
-                result.push_back(histogram_bin_mean(abscissas, offset, n_pairs, density_vals, is_counts));
-            else
-                result.push_back((lb + ub) / 2.0);
-        }
+        if (!density_vals.empty() && n_pairs >= 2)
+            result.push_back(histogram_bin_mean(abscissas, offset, n_pairs, density_vals, is_counts));
+        else
+            result.push_back((lb + ub) / 2.0);
         offset += n_pairs;
     }
     return result;
@@ -1295,19 +1262,15 @@ json histogram_point_str_uncertain_initial_point(const json& instance) {
 json continuous_interval_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
-    // Call the inferred-bounds functions directly rather than reading their
-    // results from the instance (see make_real_initial_point).
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
+    // Call the inferred-bounds functions directly (§3.2: no reading computed fields).
     const json glb = continuous_interval_inferred_lower_bounds(instance);
     const json gub = continuous_interval_inferred_upper_bounds(instance);
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         double lb = glb[j].get<double>(), ub = gub[j].get<double>();
-        if (user_set) {
-            double v = instance.at("initial_point")[j].get<double>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            result.push_back((lb + ub) / 2.0);
-        }
+        result.push_back((lb + ub) / 2.0);
     }
     return result;
 }
@@ -1315,17 +1278,14 @@ json continuous_interval_uncertain_initial_point(const json& instance) {
 json discrete_interval_uncertain_initial_point(const json& instance) {
     int count = instance.at("count").get<int>();
     bool user_set = instance.contains("initial_point") && !instance.at("initial_point").is_null();
+    // User-provided value: return unchanged (validation rejects OOB values).
+    if (user_set) return instance.at("initial_point");
     const json glb = discrete_interval_inferred_lower_bounds(instance);
     const json gub = discrete_interval_inferred_upper_bounds(instance);
     json result = json::array();
     for (int j = 0; j < count; ++j) {
         int lb = glb[j].get<int>(), ub = gub[j].get<int>();
-        if (user_set) {
-            int v = instance.at("initial_point")[j].get<int>();
-            result.push_back(std::max(lb, std::min(ub, v)));
-        } else {
-            result.push_back((lb + ub) / 2);
-        }
+        result.push_back((lb + ub) / 2);
     }
     return result;
 }

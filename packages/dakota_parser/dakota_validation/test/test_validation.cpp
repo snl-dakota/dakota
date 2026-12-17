@@ -2633,3 +2633,274 @@ TEST(ComputedFieldRegistry, ComputeDelegatesToRegisteredFunction) {
         json::array({0.4, 2.0})
     );
 }
+
+// ============================================================================
+// check_initial_point_in_bounds tests
+// ============================================================================
+
+TEST(CheckInitialPointInBounds, InBoundsAccepted) {
+    // initial_point within [lb, ub] must not throw
+    json instance = {
+        {"count", 2},
+        {"lower_bounds", {0.0, 5.0}},
+        {"upper_bounds", {10.0, 15.0}},
+        {"initial_point", {3.0, 7.0}},
+        {"descriptors", {"x1", "x2"}}
+    };
+    // literals: [lb_fn, lb_args, ub_fn, ub_args]
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design")
+    );
+}
+
+TEST(CheckInitialPointInBounds, OnLowerBoundAccepted) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {10.0}},
+        {"initial_point", {0.0}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design")
+    );
+}
+
+TEST(CheckInitialPointInBounds, OnUpperBoundAccepted) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {10.0}},
+        {"initial_point", {10.0}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design")
+    );
+}
+
+TEST(CheckInitialPointInBounds, BelowLowerBoundThrows) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {10.0}},
+        {"initial_point", {-5.0}},
+        {"descriptors", {"x1"}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, AboveUpperBoundThrows) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {10.0}},
+        {"initial_point", {20.0}},
+        {"descriptors", {"x1"}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, ErrorMessageContainsDescriptorAndValue) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {5.0}},
+        {"initial_point", {7.0}},
+        {"descriptors", {"x2"}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    try {
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design");
+        FAIL() << "Expected ValidationError";
+    } catch (const ValidationError& e) {
+        std::string msg = e.what();
+        EXPECT_NE(msg.find("x2"), std::string::npos) << "descriptor missing from: " << msg;
+        EXPECT_NE(msg.find("7.0"), std::string::npos) << "value missing from: " << msg;
+        EXPECT_NE(msg.find("exceeds upper bound"), std::string::npos) << "phrase missing: " << msg;
+        EXPECT_NE(msg.find("5.0"), std::string::npos) << "bound value missing from: " << msg;
+    }
+}
+
+TEST(CheckInitialPointInBounds, MissingInitialPointSkipped) {
+    // No initial_point key: validation must be a no-op
+    json instance = {{"count", 2}, {"lower_bounds", {0.0, 0.0}}, {"upper_bounds", {1.0, 1.0}}};
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design")
+    );
+}
+
+TEST(CheckInitialPointInBounds, NoBoundsFieldSkipped) {
+    // No lower_bounds or upper_bounds: any initial_point accepted
+    json instance = {{"count", 1}, {"initial_point", {1e10}}};
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "continuous_design")
+    );
+}
+
+TEST(CheckInitialPointInBounds, IntegerBelowLowerBoundThrows) {
+    // discrete_design_range: lb = constant_int_bound with INT32_MIN default
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {5}},
+        {"upper_bounds", {10}},
+        {"initial_point", {2}}
+    };
+    json literals = {
+        "constant_int_bound",
+        {{"field", "lower_bounds"}, {"default", "INT32_MIN"}},
+        "constant_int_bound",
+        {{"field", "upper_bounds"}, {"default", "INT32_MAX"}}
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "discrete_design_range"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, IntegerAboveUpperBoundThrows) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {5}},
+        {"upper_bounds", {10}},
+        {"initial_point", {15}}
+    };
+    json literals = {
+        "constant_int_bound",
+        {{"field", "lower_bounds"}, {"default", "INT32_MIN"}},
+        "constant_int_bound",
+        {{"field", "upper_bounds"}, {"default", "INT32_MAX"}}
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "discrete_design_range"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, UniformUncertainInBoundsAccepted) {
+    // uniform_uncertain: bounds required; initial_point must be within [lb, ub]
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {1.0}},
+        {"upper_bounds", {5.0}},
+        {"initial_point", {3.0}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "uniform_uncertain")
+    );
+}
+
+TEST(CheckInitialPointInBounds, UniformUncertainAboveUpperThrows) {
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {1.0}},
+        {"upper_bounds", {5.0}},
+        {"initial_point", {7.0}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "uniform_uncertain"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, OnlyLowerBoundChecked) {
+    // When ub_fn is empty string, only lower bound is checked
+    json instance = {
+        {"count", 1},
+        {"num_trials", {10}},
+        {"probability_per_trial", {0.3}},
+        {"initial_point", {5}}   // below num_trials=10 lower bound
+    };
+    json literals = {
+        "negative_binomial_lower_bounds",
+        nullptr,
+        "",       // empty => skip upper bound
+        nullptr
+    };
+    EXPECT_THROW(
+        check_initial_point_in_bounds(instance, {"initial_point"}, literals, "negative_binomial_uncertain"),
+        ValidationError
+    );
+}
+
+TEST(CheckInitialPointInBounds, InitialStateFielsAccepted) {
+    // Works with "initial_state" field name (continuous_state)
+    json instance = {
+        {"count", 1},
+        {"lower_bounds", {0.0}},
+        {"upper_bounds", {1.0}},
+        {"initial_state", {0.5}}
+    };
+    json literals = {
+        "constant_real_bound",
+        {{"field", "lower_bounds"}, {"default", "-inf"}},
+        "constant_real_bound",
+        {{"field", "upper_bounds"}, {"default", "inf"}}
+    };
+    EXPECT_NO_THROW(
+        check_initial_point_in_bounds(instance, {"initial_state"}, literals, "continuous_state")
+    );
+}

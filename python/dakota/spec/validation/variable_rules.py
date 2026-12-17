@@ -278,3 +278,70 @@ class DefaultSetProbabilities(ValidationRule):
         _apply_mutations(instance, mutations)
 
 
+class CheckInitialPointInBounds(ValidationRule):
+    """Reject a user-provided initial_point or initial_state element that lies
+    outside effective bounds.
+
+    Effective bounds are obtained from the ComputedFieldRegistry by calling the
+    named functions directly (§3.2: computed functions never read computed values
+    from the instance; the validator calls the same bounds functions).
+
+    Parameters
+    ----------
+    context : str
+        Variable kind name used in error messages (e.g. "continuous_design").
+    ip_field : str
+        Name of the initial point/state field ("initial_point" or "initial_state").
+    lb_fn : str
+        ComputedFieldRegistry function name for the lower bounds vector.
+        Pass "" or None to skip the lower-bound check.
+    lb_args : dict or None
+        Args for ``lb_fn`` (required when the bounds function is an args function,
+        e.g. ``constant_real_bound``).  None for no-args functions.
+    ub_fn : str
+        ComputedFieldRegistry function name for the upper bounds vector.
+        Pass "" or None to skip the upper-bound check.
+    ub_args : dict or None
+        Args for ``ub_fn``.
+
+    Design note — one generic rule, not per-type rules
+    ---------------------------------------------------
+    All 16 covered kinds reduce to the same pattern: get effective lb and ub
+    vectors from the registry, compare element-wise.  A single parameterised rule
+    avoids repeating the check logic for every distribution and simplifies future
+    additions.  Per-type rules would only be needed if the error message or
+    comparison logic differed per type, which it does not.
+    """
+
+    def __init__(
+        self,
+        context: str,
+        ip_field: str,
+        lb_fn: str = "",
+        lb_args: Any = None,
+        ub_fn: str = "",
+        ub_args: Any = None,
+    ):
+        super().__init__(
+            context=context,
+            rule_name="check_initial_point_in_bounds",
+            fields=[ip_field],
+            literals=[lb_fn, lb_args, ub_fn, ub_args],
+            error_message=(
+                "For {context}, {F0} element lies outside effective bounds."
+            ),
+        )
+
+    def __call__(self, instance: Any) -> None:
+        instance_dict = instance.model_dump(
+            mode="python", exclude_computed_fields=True
+        )
+        _call_cpp_validator(
+            _get_cpp().check_initial_point_in_bounds,
+            instance_dict,
+            self.fields,
+            self.literals,
+            self.context,
+        )
+
+

@@ -571,6 +571,26 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
         py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
         "Validate uncertain_correlation_matrix length equals n^2 for continuous aleatory uncertain variables");
 
+    m.def("check_initial_point_in_bounds", &check_initial_point_in_bounds,
+        py::arg("instance"),
+        py::arg("fields"),
+        py::arg("literals"),
+        py::arg("context"),
+        R"pbdoc(
+            Validate that every user-provided initial_point/initial_state element
+            lies within effective bounds from the ComputedFieldRegistry.
+
+            fields[0]   = ip_field name ("initial_point" or "initial_state")
+            literals[0] = lower bounds function name (string; null/"" skips lower check)
+            literals[1] = lower bounds args (dict or null for no-args function)
+            literals[2] = upper bounds function name (string; null/"" skips upper check)
+            literals[3] = upper bounds args (dict or null for no-args function)
+
+            For an unbounded side (±inf, INT32_MIN/MAX) the check passes trivially.
+            Boundary values (equal to a bound) are valid.
+        )pbdoc"
+    );
+
 
     // ========================================================================
     // Computed Field Registry

@@ -46,16 +46,17 @@ The script produces a JSON array of five complete documents:
   Document 5 (user initial_point + descriptors): Document 1 augmented so that
       every kind has a user ``descriptors`` list (unique names across all kinds) and
       a user ``initial_point`` or ``initial_state`` where the schema allows it.
-      For kinds whose C++ code clamps an out-of-range value into [lb, ub], the
-      provided value is intentionally outside the bounds to exercise the clamp branch:
-        - continuous_design, discrete_design_range, continuous_state,
-          discrete_state_range: initial_point/state = 100 (above upper bound)
-        - continuous_interval_uncertain, discrete_interval_uncertain:
-          initial_point = 100 (above inferred upper bound)
-        - uniform_uncertain: initial_point = 500 (above upper bound 300)
-        - loguniform_uncertain: initial_point = 100 (above upper bound 10)
-        - triangular_uncertain, beta_uncertain: initial_point = 100 (above upper bound)
-      For pass-through distributions (exponential, gamma, gumbel, frechet, weibull,
+      All initial_point/state values are within effective bounds (out-of-bounds
+      values are rejected with a ValidationError; they are no longer clamped).
+      In-bounds values are midpoints of [lb, ub] for the previously-clamped kinds:
+        - continuous_design, continuous_state: 15.0 (bounds [10, 20])
+        - discrete_design_range, discrete_state_range: 2 (bounds [-3, 7])
+        - continuous_interval_uncertain: 3.5 (inferred bounds [2, 8])
+        - discrete_interval_uncertain: 4 (inferred bounds [2, 8])
+        - uniform_uncertain: 250.0 (bounds [200, 300])
+        - loguniform_uncertain: 1.0 (bounds [0.1, 10])
+        - triangular_uncertain, beta_uncertain: 0.0 (bounds [-2, 2])
+      For other distributions (exponential, gamma, gumbel, frechet, weibull,
       normal, lognormal, poisson, binomial, negative_binomial, geometric,
       hypergeometric, histogram_bin): initial_point is a reasonable in-range value.
       For set/point kinds (discrete_*_set, histogram_point_uncertain.*,
@@ -67,8 +68,8 @@ Together the five documents cover:
   - All 35 variable sub-kinds (Documents 1, 2, 5)
   - Computed defaults for all removable optional fields (Document 2)
   - Single-bound branches for bounds-optional kinds (Documents 3 and 4)
-  - User-supplied descriptors and initial_point/state, including clamping branches
-    for all 10 kinds with bounded clamping logic (Document 5)
+  - User-supplied descriptors and initial_point/state within effective bounds
+    for all 35 sub-kinds (Document 5)
 """
 import argparse
 import copy
@@ -333,9 +334,12 @@ def _build_doc5(doc1: dict) -> dict:
     """Return Document 5: doc1 with user descriptors and initial_point/state added.
 
     Every kind gets a unique ``descriptors`` entry.  Every kind that accepts an
-    ``initial_point`` or ``initial_state`` gets one.  For the ten kinds whose C++
-    computed-field logic clamps an out-of-range value to [lb, ub], the provided
-    value is intentionally outside the bounds so the clamp branch executes.
+    ``initial_point`` or ``initial_state`` gets one.  All values are within
+    effective bounds (out-of-bounds values are now rejected with a ValidationError
+    instead of being silently clamped).
+
+    In-bounds values are chosen as midpoints of [lb, ub] for each kind, using
+    the bounds present in doc1 (which is derived from the best corpus document).
     """
     doc = copy.deepcopy(doc1)
     v = doc["variables"][0]
@@ -346,17 +350,17 @@ def _build_doc5(doc1: dict) -> dict:
             block[ip_key] = ip_val
 
     # --- Simple (non-container) kinds ---
-    # Clamp kinds: initial value deliberately outside bounds
-    _aug(v["continuous_design"], "my_cd", "initial_point", [100.0])
-    _aug(v["discrete_design_range"], "my_ddr", "initial_point", [100])
-    _aug(v["continuous_state"], "my_cs", "initial_state", [100.0])
-    _aug(v["discrete_state_range"], "my_dsr", "initial_state", [100])
-    _aug(v["continuous_interval_uncertain"], "my_ciu", "initial_point", [100.0])
-    _aug(v["discrete_interval_uncertain"], "my_diu", "initial_point", [100])
-    _aug(v["uniform_uncertain"], "my_uu", "initial_point", [500.0])
-    _aug(v["loguniform_uncertain"], "my_luu", "initial_point", [100.0])
-    _aug(v["triangular_uncertain"], "my_tu", "initial_point", [100.0])
-    _aug(v["beta_uncertain"], "my_bu", "initial_point", [100.0])
+    # Previously-clamped kinds: initial value now within bounds (midpoint of [lb, ub])
+    _aug(v["continuous_design"], "my_cd", "initial_point", [15.0])      # bounds [10,20]
+    _aug(v["discrete_design_range"], "my_ddr", "initial_point", [2])    # bounds [-3,7]
+    _aug(v["continuous_state"], "my_cs", "initial_state", [15.0])       # bounds [10,20]
+    _aug(v["discrete_state_range"], "my_dsr", "initial_state", [2])     # bounds [-3,7]
+    _aug(v["continuous_interval_uncertain"], "my_ciu", "initial_point", [3.5])  # inferred [2,8]
+    _aug(v["discrete_interval_uncertain"], "my_diu", "initial_point", [4])      # inferred [2,8]
+    _aug(v["uniform_uncertain"], "my_uu", "initial_point", [250.0])     # bounds [200,300]
+    _aug(v["loguniform_uncertain"], "my_luu", "initial_point", [1.0])   # bounds [0.1,10]
+    _aug(v["triangular_uncertain"], "my_tu", "initial_point", [0.0])    # bounds [-2,2]
+    _aug(v["beta_uncertain"], "my_bu", "initial_point", [0.0])          # bounds [-2,2]
     # Pass-through kinds: reasonable in-range initial_point
     _aug(v["normal_uncertain"], "my_nu", "initial_point", [70.0])
     _aug(v["lognormal_uncertain"], "my_lnu", "initial_point", [1.5])
@@ -368,7 +372,7 @@ def _build_doc5(doc1: dict) -> dict:
     _aug(v["histogram_bin_uncertain"], "my_hbu", "initial_point", [7.0])
     _aug(v["poisson_uncertain"], "my_pu", "initial_point", [1])
     _aug(v["binomial_uncertain"], "my_binu", "initial_point", [3])
-    _aug(v["negative_binomial_uncertain"], "my_nbu", "initial_point", [2])
+    _aug(v["negative_binomial_uncertain"], "my_nbu", "initial_point", [10])  # lb = num_trials = 10
     _aug(v["geometric_uncertain"], "my_geu", "initial_point", [1])
     _aug(v["hypergeometric_uncertain"], "my_hgu", "initial_point", [2])
 
@@ -496,15 +500,14 @@ def build_fixture(corpus_dir: str, parser: str) -> List[dict]:
         f"{len(_UPPER_ONLY_VBLOCK)} bounds-optional kinds"
     )
 
-    # Phase 7: Document 5 — user descriptors + initial_point/state (with clamping)
+    # Phase 7: Document 5 — user descriptors + initial_point/state (all within bounds)
     doc5 = _build_doc5(best_doc)
     ok, err = _verify_document(parser, doc5)
     if not ok:
         raise RuntimeError(f"Document 5 (user IP + descriptors) failed parser validation: {err}")
     print(
         "Document 5 (user initial_point + descriptors): "
-        "all 35 sub-kinds with descriptors and initial_point/state; "
-        "10 kinds with clamping have out-of-bounds initial values"
+        "all 35 sub-kinds with descriptors and initial_point/state within effective bounds"
     )
 
     return [best_doc, doc2, doc3, doc4, doc5]

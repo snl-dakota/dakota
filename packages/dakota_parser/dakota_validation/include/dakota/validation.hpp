@@ -570,6 +570,32 @@ json check_adjacency_matrix(
     const std::string& context
 );
 
+/// Validate that every user-provided initial_point or initial_state element
+/// lies within effective bounds obtained from the ComputedFieldRegistry.
+///
+/// fields[0]   = initial point/state field name ("initial_point" or "initial_state")
+/// literals[0] = lower bounds function name in ComputedFieldRegistry
+///               (string; null or "" skips the lower-bound check)
+/// literals[1] = lower bounds args (JSON dict, or null for no-args function)
+/// literals[2] = upper bounds function name (string; null or "" skips)
+/// literals[3] = upper bounds args (JSON dict, or null for no-args function)
+///
+/// For an unbounded side (±inf, INT32_MIN/MAX) the check passes trivially.
+/// Boundary values (equal to a bound) are valid.
+/// Skips validation if ip_field is null/missing.
+///
+/// Error message:
+///   For {context}, {ip_field}[{j}] ({descriptor}) = {v} exceeds upper bound {ub}
+///   For {context}, {ip_field}[{j}] ({descriptor}) = {v} is below lower bound {lb}
+///
+/// @throws ValidationError if any element lies strictly outside effective bounds
+json check_initial_point_in_bounds(
+    const json& instance,
+    const std::vector<std::string>& fields,
+    const json& literals,
+    const std::string& context
+);
+
 }  // namespace dakota::validation
 
 #endif // DAKOTA_VALIDATION_HPP

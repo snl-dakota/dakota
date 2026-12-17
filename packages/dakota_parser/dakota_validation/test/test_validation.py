@@ -53,9 +53,17 @@ from dakota.spec.validation.rules import (
 from dakota.spec.validation.computed_fields import cpp_computed_field
 from dakota.spec.variables import (
     ContinuousDesign,
+    DiscreteDesignRange,
+    UniformUncertain,
+    NormalUncertain,
+    BinomialUncertain,
+    HypergeometricUncertain,
     HistogramBinUncertain,
-    HistogramPointUncertainReal,
     ContinuousIntervalUncertain,
+    DiscreteIntervalUncertain,
+    ContinuousState,
+    DiscreteStateRange,
+    HistogramPointUncertainReal,
     DiscreteUncertainSetString,
 )
 
@@ -412,27 +420,25 @@ class TestComputedInitialPointReal(unittest.TestCase):
         m = ContinuousDesign(count=1)
         self.assertAlmostEqual(m._computed_initial_point[0], 0.0)
 
-    def test_clamps_to_lower_bound(self):
-        """User value below lower bound is clamped up."""
-        m = ContinuousDesign(
-            count=2,
-            lower_bounds=[0.0, 5.0],
-            upper_bounds=[10.0, 15.0],
-            initial_point=[-5.0, 10.0],
-        )
-        self.assertAlmostEqual(m._computed_initial_point[0], 0.0)
-        self.assertAlmostEqual(m._computed_initial_point[1], 10.0)
+    def test_oob_below_lower_bound_raises(self):
+        """User value below lower bound is now a validation error (not clamped)."""
+        with self.assertRaises(ValidationError):
+            ContinuousDesign(
+                count=2,
+                lower_bounds=[0.0, 5.0],
+                upper_bounds=[10.0, 15.0],
+                initial_point=[-5.0, 10.0],
+            )
 
-    def test_clamps_to_upper_bound(self):
-        """User value above upper bound is clamped down."""
-        m = ContinuousDesign(
-            count=2,
-            lower_bounds=[0.0, 5.0],
-            upper_bounds=[10.0, 15.0],
-            initial_point=[5.0, 20.0],
-        )
-        self.assertAlmostEqual(m._computed_initial_point[0], 5.0)
-        self.assertAlmostEqual(m._computed_initial_point[1], 15.0)
+    def test_oob_above_upper_bound_raises(self):
+        """User value above upper bound is now a validation error (not clamped)."""
+        with self.assertRaises(ValidationError):
+            ContinuousDesign(
+                count=2,
+                lower_bounds=[0.0, 5.0],
+                upper_bounds=[10.0, 15.0],
+                initial_point=[5.0, 20.0],
+            )
 
     def test_no_change_when_within_bounds(self):
         """User value within bounds passes through unchanged."""
@@ -444,6 +450,310 @@ class TestComputedInitialPointReal(unittest.TestCase):
         )
         self.assertAlmostEqual(m._computed_initial_point[0], 3.0)
         self.assertAlmostEqual(m._computed_initial_point[1], 7.0)
+
+
+# ============================================================================
+# CheckInitialPointInBounds tests
+# ============================================================================
+
+class TestCheckInitialPointInBounds(unittest.TestCase):
+    """Tests for the CheckInitialPointInBounds validation rule.
+
+    The rule rejects user-provided initial_point / initial_state values that
+    lie strictly outside the effective bounds.  Boundary values (== bound) and
+    None initial_point are accepted.
+    """
+
+    # --- continuous_design ---
+
+    def test_cd_in_bounds_accepted(self):
+        """In-bounds initial_point: construction succeeds."""
+        m = ContinuousDesign(
+            count=2, lower_bounds=[0.0, 5.0], upper_bounds=[10.0, 15.0],
+            initial_point=[3.0, 7.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 3.0)
+        self.assertAlmostEqual(m._computed_initial_point[1], 7.0)
+
+    def test_cd_on_lower_bound_accepted(self):
+        """initial_point equal to lower bound is valid."""
+        m = ContinuousDesign(
+            count=1, lower_bounds=[0.0], upper_bounds=[10.0],
+            initial_point=[0.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 0.0)
+
+    def test_cd_on_upper_bound_accepted(self):
+        """initial_point equal to upper bound is valid."""
+        m = ContinuousDesign(
+            count=1, lower_bounds=[0.0], upper_bounds=[10.0],
+            initial_point=[10.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 10.0)
+
+    def test_cd_below_lower_raises(self):
+        """initial_point below lower bound raises ValidationError."""
+        with self.assertRaises(ValidationError) as ctx:
+            ContinuousDesign(
+                count=2, lower_bounds=[0.0, 5.0], upper_bounds=[10.0, 15.0],
+                initial_point=[-5.0, 7.0],
+                descriptors=["x1", "x2"],
+            )
+        self.assertIn("x1", str(ctx.exception))
+        self.assertIn("lower bound", str(ctx.exception))
+
+    def test_cd_above_upper_raises(self):
+        """initial_point above upper bound raises ValidationError."""
+        with self.assertRaises(ValidationError) as ctx:
+            ContinuousDesign(
+                count=1, lower_bounds=[0.0], upper_bounds=[10.0],
+                initial_point=[20.0],
+            )
+        self.assertIn("exceeds upper bound", str(ctx.exception))
+
+    def test_cd_no_initial_point_no_error(self):
+        """No initial_point: no bounds error (computed default applied)."""
+        m = ContinuousDesign(
+            count=2, lower_bounds=[0.0, 0.0], upper_bounds=[10.0, 10.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 5.0)
+
+    def test_cd_no_bounds_no_error(self):
+        """No bounds at all: no error even with initial_point provided."""
+        m = ContinuousDesign(count=1, initial_point=[1e10])
+        self.assertAlmostEqual(m._computed_initial_point[0], 1e10)
+
+    # --- discrete_design_range (integer) ---
+
+    def test_ddr_below_lower_raises(self):
+        """integer initial_state below lower bound raises ValidationError."""
+        with self.assertRaises(ValidationError) as ctx:
+            DiscreteDesignRange(
+                count=1, lower_bounds=[5], upper_bounds=[10],
+                initial_point=[2],
+            )
+        self.assertIn("lower bound", str(ctx.exception))
+
+    def test_ddr_above_upper_raises(self):
+        """integer initial_state above upper bound raises ValidationError."""
+        with self.assertRaises(ValidationError) as ctx:
+            DiscreteDesignRange(
+                count=1, lower_bounds=[5], upper_bounds=[10],
+                initial_point=[15],
+            )
+        self.assertIn("exceeds upper bound", str(ctx.exception))
+
+    def test_ddr_in_bounds_accepted(self):
+        """In-bounds discrete initial_point: construction succeeds."""
+        m = DiscreteDesignRange(count=1, lower_bounds=[0], upper_bounds=[10], initial_point=[5])
+        self.assertEqual(m._computed_initial_point[0], 5)
+
+    # --- uniform_uncertain ---
+
+    def test_uu_below_lower_raises(self):
+        """initial_point below uniform lower bound raises ValidationError."""
+        with self.assertRaises(ValidationError):
+            UniformUncertain(
+                count=1, lower_bounds=[1.0], upper_bounds=[5.0],
+                initial_point=[0.5],
+            )
+
+    def test_uu_above_upper_raises(self):
+        """initial_point above uniform upper bound raises ValidationError."""
+        with self.assertRaises(ValidationError):
+            UniformUncertain(
+                count=1, lower_bounds=[1.0], upper_bounds=[5.0],
+                initial_point=[7.0],
+            )
+
+    def test_uu_in_bounds_accepted(self):
+        """In-bounds uniform initial_point: construction succeeds."""
+        m = UniformUncertain(count=1, lower_bounds=[1.0], upper_bounds=[5.0], initial_point=[3.0])
+        self.assertAlmostEqual(m._computed_initial_point[0], 3.0)
+
+    # --- normal_uncertain (effective bounds from lower/upper_bounds) ---
+
+    def test_nu_below_user_lower_raises(self):
+        """initial_point below user-specified lower bound for normal raises."""
+        with self.assertRaises(ValidationError):
+            NormalUncertain(
+                count=1, means=[0.0], std_deviations=[1.0],
+                lower_bounds=[-3.0], upper_bounds=[3.0],
+                initial_point=[-5.0],
+            )
+
+    def test_nu_no_bounds_no_error(self):
+        """Normal without bounds: any initial_point accepted (unbounded)."""
+        m = NormalUncertain(count=1, means=[0.0], std_deviations=[1.0], initial_point=[100.0])
+        self.assertAlmostEqual(m._computed_initial_point[0], 100.0)
+
+    # --- binomial_uncertain (integer, 0..num_trials) ---
+
+    def test_binomial_above_upper_raises(self):
+        """Binomial initial_point > num_trials raises ValidationError."""
+        with self.assertRaises(ValidationError):
+            BinomialUncertain(
+                count=1, probability_per_trial=[0.5], num_trials=[10],
+                initial_point=[15],
+            )
+
+    def test_binomial_below_zero_raises(self):
+        """Binomial initial_point < 0 raises ValidationError."""
+        with self.assertRaises(ValidationError):
+            BinomialUncertain(
+                count=1, probability_per_trial=[0.5], num_trials=[10],
+                initial_point=[-1],
+            )
+
+    def test_binomial_in_bounds_accepted(self):
+        """Binomial in-bounds initial_point accepted."""
+        m = BinomialUncertain(count=1, probability_per_trial=[0.5], num_trials=[10], initial_point=[5])
+        self.assertEqual(m._computed_initial_point[0], 5)
+
+    # --- hypergeometric_uncertain ---
+
+    def test_hyper_above_upper_raises(self):
+        """Hypergeometric initial_point > max_selected raises ValidationError."""
+        with self.assertRaises(ValidationError):
+            HypergeometricUncertain(
+                count=1, total_population=[20], selected_population=[10],
+                num_drawn=[5], initial_point=[12],
+            )
+
+    def test_hyper_in_bounds_accepted(self):
+        """Hypergeometric in-bounds initial_point accepted."""
+        m = HypergeometricUncertain(
+            count=1, total_population=[20], selected_population=[10],
+            num_drawn=[5], initial_point=[3],
+        )
+        self.assertEqual(m._computed_initial_point[0], 3)
+
+    # --- continuous_interval_uncertain ---
+
+    def test_ciu_below_inferred_lower_raises(self):
+        """initial_point below the smallest interval lower bound raises."""
+        with self.assertRaises(ValidationError):
+            ContinuousIntervalUncertain(
+                count=1, num_intervals=[1],
+                interval_probabilities=[1.0],
+                lower_bounds=[2.0], upper_bounds=[8.0],
+                initial_point=[1.0],
+            )
+
+    def test_ciu_above_inferred_upper_raises(self):
+        """initial_point above the largest interval upper bound raises."""
+        with self.assertRaises(ValidationError):
+            ContinuousIntervalUncertain(
+                count=1, num_intervals=[1],
+                interval_probabilities=[1.0],
+                lower_bounds=[2.0], upper_bounds=[8.0],
+                initial_point=[9.0],
+            )
+
+    def test_ciu_in_bounds_accepted(self):
+        """In-bounds continuous interval initial_point accepted."""
+        m = ContinuousIntervalUncertain(
+            count=1, num_intervals=[1],
+            interval_probabilities=[1.0],
+            lower_bounds=[2.0], upper_bounds=[8.0],
+            initial_point=[5.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 5.0)
+
+    # --- discrete_interval_uncertain ---
+
+    def test_diu_below_lower_raises(self):
+        """Discrete interval initial_point below lower bound raises."""
+        with self.assertRaises(ValidationError):
+            DiscreteIntervalUncertain(
+                count=1, num_intervals=[1],
+                interval_probabilities=[1.0],
+                lower_bounds=[3], upper_bounds=[9],
+                initial_point=[2],
+            )
+
+    def test_diu_above_upper_raises(self):
+        """Discrete interval initial_point above upper bound raises."""
+        with self.assertRaises(ValidationError):
+            DiscreteIntervalUncertain(
+                count=1, num_intervals=[1],
+                interval_probabilities=[1.0],
+                lower_bounds=[3], upper_bounds=[9],
+                initial_point=[11],
+            )
+
+    # --- continuous_state ---
+
+    def test_cs_below_lower_raises(self):
+        """continuous_state initial_state below lower bound raises."""
+        with self.assertRaises(ValidationError):
+            ContinuousState(
+                count=1, lower_bounds=[0.0], upper_bounds=[1.0],
+                initial_state=[-0.1],
+            )
+
+    def test_cs_above_upper_raises(self):
+        """continuous_state initial_state above upper bound raises."""
+        with self.assertRaises(ValidationError):
+            ContinuousState(
+                count=1, lower_bounds=[0.0], upper_bounds=[1.0],
+                initial_state=[1.5],
+            )
+
+    def test_cs_in_bounds_accepted(self):
+        """continuous_state in-bounds initial_state accepted."""
+        m = ContinuousState(count=1, lower_bounds=[0.0], upper_bounds=[1.0], initial_state=[0.5])
+        self.assertAlmostEqual(m._computed_initial_state[0], 0.5)
+
+    # --- discrete_state_range ---
+
+    def test_dsr_below_lower_raises(self):
+        """discrete_state_range initial_state below lower bound raises."""
+        with self.assertRaises(ValidationError):
+            DiscreteStateRange(
+                count=1, lower_bounds=[1], upper_bounds=[10],
+                initial_state=[0],
+            )
+
+    def test_dsr_above_upper_raises(self):
+        """discrete_state_range initial_state above upper bound raises."""
+        with self.assertRaises(ValidationError):
+            DiscreteStateRange(
+                count=1, lower_bounds=[1], upper_bounds=[10],
+                initial_state=[11],
+            )
+
+    # --- histogram_bin_uncertain ---
+
+    def test_hbu_below_abscissa_raises(self):
+        """HistogramBinUncertain initial_point below first abscissa raises."""
+        with self.assertRaises(ValidationError):
+            HistogramBinUncertain(
+                count=1, pairs_per_variable=[2],
+                abscissas=[1.0, 5.0],
+                density={"ordinates": [0.25, 0.25]},
+                initial_point=[0.5],
+            )
+
+    def test_hbu_above_abscissa_raises(self):
+        """HistogramBinUncertain initial_point above last abscissa raises."""
+        with self.assertRaises(ValidationError):
+            HistogramBinUncertain(
+                count=1, pairs_per_variable=[2],
+                abscissas=[1.0, 5.0],
+                density={"ordinates": [0.25, 0.25]},
+                initial_point=[6.0],
+            )
+
+    def test_hbu_in_bounds_accepted(self):
+        """HistogramBinUncertain in-bounds initial_point accepted."""
+        m = HistogramBinUncertain(
+            count=1, pairs_per_variable=[2],
+            abscissas=[1.0, 5.0],
+            density={"ordinates": [0.25, 0.25]},
+            initial_point=[3.0],
+        )
+        self.assertAlmostEqual(m._computed_initial_point[0], 3.0)
 
 
 # ============================================================================

@@ -4113,6 +4113,26 @@
                 },
                 {
                     "validationContext": "beta_uncertain",
+                    "validationErrorMessage": "For beta_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "beta_uncertain",
                     "validationErrorMessage": "For beta_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -4450,6 +4470,20 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "binomial_uncertain",
+                    "validationErrorMessage": "For binomial_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "binomial_lower_bounds",
+                        null,
+                        "binomial_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "binomial_uncertain",
@@ -9396,6 +9430,26 @@
                 },
                 {
                     "validationContext": "continuous_design",
+                    "validationErrorMessage": "For continuous_design, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "continuous_design",
                     "validationErrorMessage": "For continuous_design, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -9685,6 +9739,20 @@
                 },
                 {
                     "validationContext": "continuous_interval_uncertain",
+                    "validationErrorMessage": "For continuous_interval_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "continuous_interval_inferred_lower_bounds",
+                        null,
+                        "continuous_interval_inferred_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "continuous_interval_uncertain",
                     "validationErrorMessage": "For continuous_interval_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -9950,6 +10018,26 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "continuous_state",
+                    "validationErrorMessage": "For continuous_state, initial_state element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_state"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "continuous_state",
@@ -12413,6 +12501,26 @@
                 },
                 {
                     "validationContext": "discrete_design_range",
+                    "validationErrorMessage": "For discrete_design_range, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_int_bound",
+                        {
+                            "default": "INT32_MIN",
+                            "field": "lower_bounds"
+                        },
+                        "constant_int_bound",
+                        {
+                            "default": "INT32_MAX",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "discrete_design_range",
                     "validationErrorMessage": "For discrete_design_range, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -13632,6 +13740,20 @@
                 },
                 {
                     "validationContext": "discrete_interval_uncertain",
+                    "validationErrorMessage": "For discrete_interval_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "discrete_interval_inferred_lower_bounds",
+                        null,
+                        "discrete_interval_inferred_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "discrete_interval_uncertain",
                     "validationErrorMessage": "For discrete_interval_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -13897,6 +14019,26 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "discrete_state_range",
+                    "validationErrorMessage": "For discrete_state_range, initial_state element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_state"
+                    ],
+                    "validationLiterals": [
+                        "constant_int_bound",
+                        {
+                            "default": "INT32_MIN",
+                            "field": "lower_bounds"
+                        },
+                        "constant_int_bound",
+                        {
+                            "default": "INT32_MAX",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "discrete_state_range",
@@ -33769,6 +33911,20 @@
                 },
                 {
                     "validationContext": "histogram_bin_uncertain",
+                    "validationErrorMessage": "For histogram_bin_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "histogram_bin_lower_bounds",
+                        null,
+                        "histogram_bin_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "histogram_bin_uncertain",
                     "validationErrorMessage": "For histogram_bin_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -35150,6 +35306,20 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "hypergeometric_uncertain",
+                    "validationErrorMessage": "For hypergeometric_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "hypergeometric_lower_bounds",
+                        null,
+                        "hypergeometric_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "hypergeometric_uncertain",
@@ -40376,6 +40546,20 @@
                 },
                 {
                     "validationContext": "lognormal_uncertain",
+                    "validationErrorMessage": "For lognormal_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "lognormal_uncertain_lower_bounds",
+                        null,
+                        "lognormal_uncertain_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "lognormal_uncertain",
                     "validationErrorMessage": "For lognormal_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -40623,6 +40807,26 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "loguniform_uncertain",
+                    "validationErrorMessage": "For loguniform_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "loguniform_uncertain",
@@ -58820,6 +59024,20 @@
                 },
                 {
                     "validationContext": "negative_binomial_uncertain",
+                    "validationErrorMessage": "For negative_binomial_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "negative_binomial_lower_bounds",
+                        null,
+                        "",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "negative_binomial_uncertain",
                     "validationErrorMessage": "For negative_binomial_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -60518,6 +60736,20 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "normal_uncertain",
+                    "validationErrorMessage": "For normal_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "normal_uncertain_lower_bounds",
+                        null,
+                        "normal_uncertain_upper_bounds",
+                        null
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "normal_uncertain",
@@ -79594,6 +79826,26 @@
                 },
                 {
                     "validationContext": "triangular_uncertain",
+                    "validationErrorMessage": "For triangular_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
+                },
+                {
+                    "validationContext": "triangular_uncertain",
                     "validationErrorMessage": "For triangular_uncertain, descriptors length must equal count.",
                     "validationFields": [],
                     "validationLiterals": [],
@@ -80307,6 +80559,26 @@
                     ],
                     "validationLiterals": [],
                     "validationRuleName": "compare_len"
+                },
+                {
+                    "validationContext": "uniform_uncertain",
+                    "validationErrorMessage": "For uniform_uncertain, initial_point element lies outside effective bounds.",
+                    "validationFields": [
+                        "initial_point"
+                    ],
+                    "validationLiterals": [
+                        "constant_real_bound",
+                        {
+                            "default": "-inf",
+                            "field": "lower_bounds"
+                        },
+                        "constant_real_bound",
+                        {
+                            "default": "inf",
+                            "field": "upper_bounds"
+                        }
+                    ],
+                    "validationRuleName": "check_initial_point_in_bounds"
                 },
                 {
                     "validationContext": "uniform_uncertain",
