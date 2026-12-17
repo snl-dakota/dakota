@@ -24,7 +24,6 @@
 #include <string>
 #include "delete_study_components.hpp"
 #include <cstdlib>
-#include <fstream>
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <algorithm>
@@ -49,17 +48,6 @@ extern ProblemDescDB *Dak_pddb;	  // defined in dakota_global_defs.cpp
 namespace {
 
 using json = nlohmann::json;
-
-json load_json_from_file(const String& filename)
-{
-  std::ifstream file(filename);
-  if (!file.is_open())
-    throw std::runtime_error("Could not open the file: " + filename);
-
-  json j;
-  file >> j;
-  return j;
-}
 
 bool ir_debug_logging_enabled()
 {
@@ -156,17 +144,6 @@ ProblemDescDB::~ProblemDescDB()
     delete_study_components(*this);
 }
 
-
-void ProblemDescDB::enable_json_input(const String & json_file)
-{
-  if (ir_debug_logging_enabled())
-    std::cerr << "ProblemDescDB::enable_json_input: starting for '" << json_file << "'" << std::endl;
-
-  const json study_json = load_json_from_file(json_file);
-  log_top_level_json_shape(study_json, json_file);
-
-  enable_json_input(study_json);
-}
 
 void ProblemDescDB::enable_json_input(const nlohmann::json& study_json)
 {

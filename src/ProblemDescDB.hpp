@@ -122,8 +122,6 @@ public:
   //- Heading: Member methods
   //
 
-  /// Enables JSON input
-  void enable_json_input(const String &);
   /// Enables validated JSON input from an in-memory study object
   void enable_json_input(const nlohmann::json&);
   /// verifies that there is at least one of each of the required
