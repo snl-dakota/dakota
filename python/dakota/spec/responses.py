@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from .base import DakotaBaseModel, DakotaField, DakotaFloat
+from .base import DakotaBaseModel, DakotaField, DakotaFloat, ComputedFieldSpec
 from typing import Literal, Union
 from typing import ClassVar, List
+from pydantic import computed_field
 from .validation import ValidationRule
 from .validation.rules import (
     CheckConstraintBoundsOrdering,
@@ -13,13 +14,15 @@ from .validation.rules import (
     CheckMixedGradients,
     CheckMixedHessians,
     CheckPermittedValues,
-    CheckResponseDescriptors,
     CheckResponseDescriptorsLength,
     CheckScalesRequired,
     CompareLength,
     CompareLengthOne,
-    DefaultEqualityTargets,
-    DefaultInequalityBounds,
+)
+from .validation.computed_fields import (
+    NlnEqualityTargets,
+    NlnInequalityBounds,
+    ResponsesDescriptors,
 )
 
 # Cross-module model imports
@@ -54,7 +57,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultInequalityBounds(context="nonlinear_inequality_constraints"),
         CheckPermittedValues(
             context="nonlinear_inequality_constraints",
             field_name="scale_types",
@@ -86,13 +88,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify minimum values",
         dakota={
             "aliases": ["nonlinear_inequality_lower_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     upper_bounds: list[DakotaFloat] | None = DakotaField(
@@ -100,13 +95,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["nonlinear_inequality_upper_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -138,6 +126,45 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
         },
     )
 
+    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
+        "_computed_lower_bounds": ComputedFieldSpec(
+            function="nln_inequality_lower_bounds",
+            description="Effective lower bounds: user value or -inf",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+        "_computed_upper_bounds": ComputedFieldSpec(
+            function="nln_inequality_upper_bounds",
+            description="Effective upper bounds: user value or 0.0",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+    }
+
+    @computed_field
+    @property
+    def _computed_lower_bounds(self) -> List[DakotaFloat]:
+        """Effective lower bounds: user value or -inf"""
+        return NlnInequalityBounds.lower_bounds(self)
+
+    @computed_field
+    @property
+    def _computed_upper_bounds(self) -> List[DakotaFloat]:
+        """Effective upper bounds: user value or 0.0"""
+        return NlnInequalityBounds.upper_bounds(self)
+
 
 class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
     "Group to specify nonlinear equality constraints"
@@ -158,7 +185,6 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultEqualityTargets(context="nonlinear_equality_constraints"),
         CheckPermittedValues(
             context="nonlinear_equality_constraints",
             field_name="scale_types",
@@ -189,13 +215,6 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
         description="Target values for the nonlinear equality constraint",
         dakota={
             "aliases": ["nonlinear_equality_targets"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -226,6 +245,27 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+
+    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
+        "_computed_targets": ComputedFieldSpec(
+            function="nln_equality_targets",
+            description="Effective targets: user value or 0.0",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_equality_targets",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+    }
+
+    @computed_field
+    @property
+    def _computed_targets(self) -> List[DakotaFloat]:
+        """Effective targets: user value or 0.0"""
+        return NlnEqualityTargets.targets(self)
 
 
 class FieldObjectives(DakotaBaseModel):
@@ -456,7 +496,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultInequalityBounds(context="nonlinear_inequality_constraints"),
         CheckPermittedValues(
             context="nonlinear_inequality_constraints",
             field_name="scale_types",
@@ -488,13 +527,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify minimum values",
         dakota={
             "aliases": ["nonlinear_inequality_lower_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     upper_bounds: list[DakotaFloat] | None = DakotaField(
@@ -502,13 +534,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["nonlinear_inequality_upper_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -540,6 +565,45 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
         },
     )
 
+    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
+        "_computed_lower_bounds": ComputedFieldSpec(
+            function="nln_inequality_lower_bounds",
+            description="Effective lower bounds: user value or -inf",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+        "_computed_upper_bounds": ComputedFieldSpec(
+            function="nln_inequality_upper_bounds",
+            description="Effective upper bounds: user value or 0.0",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+    }
+
+    @computed_field
+    @property
+    def _computed_lower_bounds(self) -> List[DakotaFloat]:
+        """Effective lower bounds: user value or -inf"""
+        return NlnInequalityBounds.lower_bounds(self)
+
+    @computed_field
+    @property
+    def _computed_upper_bounds(self) -> List[DakotaFloat]:
+        """Effective upper bounds: user value or 0.0"""
+        return NlnInequalityBounds.upper_bounds(self)
+
 
 class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
     "Group to specify nonlinear equality constraints"
@@ -560,7 +624,6 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultEqualityTargets(context="nonlinear_equality_constraints"),
         CheckPermittedValues(
             context="nonlinear_equality_constraints",
             field_name="scale_types",
@@ -591,13 +654,6 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
         description="Target values for the nonlinear equality constraint",
         dakota={
             "aliases": ["nonlinear_equality_targets"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -628,6 +684,27 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+
+    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
+        "_computed_targets": ComputedFieldSpec(
+            function="nln_equality_targets",
+            description="Effective targets: user value or 0.0",
+            return_type=list[float],
+            materialization=[
+                {
+                    "ir_key": "responses.nonlinear_equality_targets",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
+        ),
+    }
+
+    @computed_field
+    @property
+    def _computed_targets(self) -> List[DakotaFloat]:
+        """Effective targets: user value or 0.0"""
+        return NlnEqualityTargets.targets(self)
 
 
 class FieldResponses(DakotaBaseModel):
@@ -1146,7 +1223,6 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
     _VALIDATION_RULES: ClassVar[List[ValidationRule]] = [
         CheckResponseDescriptorsLength(context="responses"),
         CheckDescriptorsValid(context="responses", check_uniqueness=True),
-        CheckResponseDescriptors(context="responses"),
         CheckFdGradientStepSize(context="responses"),
         CheckMixedGradients(context="responses"),
         CheckMixedHessians(context="responses"),
@@ -1171,13 +1247,6 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
         description="Labels for the responses",
         dakota={
             "aliases": ["response_descriptors"],
-            "materialization": [
-                {
-                    "ir_key": "responses.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
         },
     )
     response_type: Union[ObjectiveFunctions, CalibrationTerms, ResponseFunctions] = (
@@ -1198,3 +1267,24 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
             ]
         },
     )
+
+    _COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
+        "_computed_descriptors": ComputedFieldSpec(
+            function="responses_descriptors",
+            description="Effective descriptors: user value or generated labels",
+            return_type=list[str],
+            materialization=[
+                {
+                    "ir_key": "responses.labels",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "StringArray",
+                }
+            ],
+        ),
+    }
+
+    @computed_field
+    @property
+    def _computed_descriptors(self) -> List[str]:
+        """Effective descriptors: user value or generated labels"""
+        return ResponsesDescriptors.descriptors(self)

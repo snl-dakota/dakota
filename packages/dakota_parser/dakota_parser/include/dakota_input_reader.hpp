@@ -25,7 +25,8 @@ json read_freeform_input_file_to_json(const std::string& filename,
 bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
-                                        bool debug = false);
+                                        bool debug = false,
+                                        bool compute_fields = true);
 json read_freeform_input_string_to_json(const std::string& input,
                                         bool debug = false);
 

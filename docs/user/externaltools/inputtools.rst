@@ -17,10 +17,10 @@ The ``dakota-to-json`` Tool
 ============================
 
 ``dakota-to-json`` converts a freeform Dakota input file to a JSON file
-that ``dakota -json`` accepts directly.  It removes the internal and
-computed fields that ``dakota_parser`` inserts during validation and that
-would cause re-validation to fail, producing output that is accepted by
-``dakota -json``.
+that ``dakota -json`` accepts directly.  Computed fields (inferred bounds,
+initial points, etc.) are excluded from the output by passing
+``--no-computed`` to ``dakota_parser``; they will be recomputed when the
+JSON file is next validated.  The output is accepted by ``dakota -json``.
 
 .. code-block:: shell
 
@@ -46,18 +46,30 @@ would cause re-validation to fail, producing output that is accepted by
 How it works
 ------------
 
-The conversion runs two steps:
+The conversion runs in a single step:
 
-1. ``dakota_parser <input.in> --json`` validates the input and serializes
-   it to the expanded internal JSON representation.
-2. A stripping pass removes the internal and computed fields that
-   ``dakota_parser`` inserts — specifically, inferred variable bounds,
-   computed initial points, and internal ``_user_provided`` flags — that
-   would cause re-validation to fail.
+1. ``dakota_parser <input.in> --json --no-computed`` validates the input
+   and serializes it to JSON, omitting computed fields such as inferred
+   variable bounds and computed initial points from the output.
 
-The output can be used with ``dakota -json``.  Note that it may still
+The output can be used directly with ``dakota -json``.  It may still
 contain some defaults that were expanded during validation and were not
 present in the original freeform file.
+
+**Computed fields and Python round-tripping**
+
+Computed fields are read-only: they are derived from user fields during
+validation and cannot be supplied as input.  Passing a computed field to
+``model_validate`` raises a ``ValidationError``.  When serializing a
+validated model for re-validation use the Python equivalent of
+``--no-computed``::
+
+    dump = config.model_dump(exclude_computed_fields=True)
+    config2 = ConfigClass.model_validate(dump)  # OK: no computed fields
+
+Calling ``model_validate(config.model_dump())`` without
+``exclude_computed_fields=True`` will raise because the full dump contains
+computed fields.
 
 Requirements
 ~~~~~~~~~~~~
@@ -107,12 +119,12 @@ directly to validate input and to inspect how a file is parsed.
 .. note::
 
    The JSON output produced by ``dakota_parser --json`` is an internal
-   validated representation: it contains computed fields and internal-only
-   metadata that will cause validation to fail if fed back to the parser.
-   It is not a JSON input file and is not intended for direct use with
-   ``dakota -json``.  To convert a freeform input file to a JSON file
-   suitable for ``dakota -json``, use :ref:`dakota-to-json
-   <input-tools-dakota-to-json>`.
+   validated representation: it contains computed fields that will be
+   rejected if fed back to the parser as input.  It is not a JSON input
+   file and is not intended for direct use with ``dakota -json``.
+   Pass ``--no-computed`` to suppress computed fields and produce output
+   suitable for re-validation, or use :ref:`dakota-to-json
+   <input-tools-dakota-to-json>` which passes this flag automatically.
 
 Usage
 -----
@@ -146,6 +158,14 @@ Output options
     Without ``--json``, a freeform input is echoed back in canonical DSL
     form after parsing — useful for checking how the parser interpreted
     the file.
+
+``--no-computed``
+    When used with ``--json``, omit computed fields (inferred variable
+    bounds, computed initial points, etc.) from the output.  The resulting
+    JSON is suitable for use as input to ``dakota -json`` or as input to
+    ``dakota_parser`` itself; computed fields will be recomputed on the
+    next validation pass.  This is the flag used internally by
+    ``dakota-to-json``.
 
 Validation options
 ~~~~~~~~~~~~~~~~~~

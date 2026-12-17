@@ -2,9 +2,12 @@
 // Implementation of distribution-specific validation functions
 
 #include <dakota/variable_validators.hpp>
+#include <dakota/computed_fields.hpp>
 #include <sstream>
 #include <algorithm>
 #include <array>
+#include <limits>
+#include <cmath>
 
 namespace dakota::validation {
 
@@ -34,39 +37,6 @@ static const json* resolve_path(const json& instance, const std::string& path) {
     return current;
 }
 
-static const std::string* initial_point_flag_field(
-    const std::vector<std::string>& fields,
-    std::size_t index
-);
-
-static void mark_initial_point_user_provided(
-    json& mutations,
-    const std::vector<std::string>& fields,
-    std::size_t index
-);
-
-static void reject_internal_field_input(
-    const json& instance,
-    const std::string& field,
-    const std::string& context
-) {
-    if (instance.contains(field) && !instance.at(field).is_null()) {
-        throw ValidationError(
-            "For " + context + ", '" + field + "' is an internal-only field and "
-            "must not be provided by the user"
-        );
-    }
-}
-
-static void reject_initial_point_flag_input(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    std::size_t index,
-    const std::string& context
-) {
-    if (const auto* flag_field = initial_point_flag_field(fields, index))
-        reject_internal_field_input(instance, *flag_field, context);
-}
 
 // ============================================================================
 // Continuous Aleatory Uncertain Validators
@@ -86,8 +56,6 @@ json normal_uncertain_bounds(
     const std::string std_field = "std_deviations";
     const std::string count_field = "count";
 
-    reject_internal_field_input(instance, inf_lower_field, context);
-    reject_internal_field_input(instance, inf_upper_field, context);
 
     int count = instance.at(count_field).get<int>();
 
@@ -152,7 +120,6 @@ json lognormal_uncertain_bounds(
     const std::string opt3_lambda_path  = "parameters.option_3.lambdas";
     const std::string opt3_zeta_path    = "parameters.option_3.zetas";
 
-    reject_internal_field_input(instance, inf_upper_field, context);
 
     int count = instance.at(count_field).get<int>();
 
@@ -226,6 +193,48 @@ json lognormal_uncertain_bounds(
     return mutations;
 }
 
+json check_lognormal_uncertain_bounds_ordering(
+    const json& instance,
+    const std::vector<std::string>& /*fields*/,
+    const json& /*literals*/,
+    const std::string& /*context*/
+) {
+    // Only check if user provided upper_bounds
+    if (is_missing_or_null(instance, "upper_bounds"))
+        return json::object();
+
+    const json& upper = instance.at("upper_bounds");
+    if (!upper.is_array())
+        return json::object();
+
+    int count = instance.at("count").get<int>();
+
+    // Effective lower = user value or 0 (lognormal natural lower bound)
+    std::vector<double> effective_lb;
+    effective_lb.reserve(count);
+    if (!is_missing_or_null(instance, "lower_bounds")) {
+        const json& lb = instance.at("lower_bounds");
+        for (const auto& v : lb)
+            effective_lb.push_back(v.get<double>());
+    } else {
+        effective_lb.assign(count, 0.0);
+    }
+
+    size_t n = std::min(effective_lb.size(), upper.size());
+    for (size_t i = 0; i < n; ++i) {
+        double lb = effective_lb[i];
+        double ub = upper[i].get<double>();
+        if (lb > ub) {
+            throw ValidationError(
+                "lower_bounds[" + std::to_string(i) + "] = " + std::to_string(lb) +
+                " exceeds upper_bounds[" + std::to_string(i) + "] = " + std::to_string(ub)
+            );
+        }
+    }
+
+    return json::object();
+}
+
 json normal_uncertain_initial(
     const json& instance,
     const std::vector<std::string>& /*fields*/,
@@ -238,18 +247,13 @@ json normal_uncertain_initial(
     const std::string lower_field = "lower_bounds";
     const std::string upper_field = "upper_bounds";
     const std::string count_field = "count";
-    const std::string initial_point_user_provided_field =
-      "initial_point_user_provided";
     
-    reject_internal_field_input(instance, initial_point_user_provided_field, context);
 
     int count = instance.at(count_field).get<int>();
     
     // Check if initial_point needs to be set
     if (!is_missing_or_null(instance, ip_field)) {
-        json mutations;
-        mutations[initial_point_user_provided_field] = true;
-        return mutations;
+        return json::object();
     }
     
     const auto& means = instance.at(means_field);
@@ -327,8 +331,6 @@ json lognormal_uncertain_initial(
     const std::string lower_field = "lower_bounds";
     const std::string upper_field = "upper_bounds";
     const std::string count_field = "count";
-    const std::string initial_point_user_provided_field =
-      "initial_point_user_provided";
 
     const std::string opt1_means_path   = "parameters.option_1.means";
     const std::string opt1_stdev_path   = "parameters.option_1.std_deviations";
@@ -337,14 +339,11 @@ json lognormal_uncertain_initial(
     const std::string opt3_lambda_path  = "parameters.option_3.lambdas";
     const std::string opt3_zeta_path    = "parameters.option_3.zetas";
     
-    reject_internal_field_input(instance, initial_point_user_provided_field, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
-        json mutations;
-        mutations[initial_point_user_provided_field] = true;
-        return mutations;
+        return json::object();
     }
 
     const json* opt1_means = resolve_path(instance, opt1_means_path);
@@ -420,7 +419,6 @@ json uniform_uncertain_initial(
     const std::string& upper_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -448,7 +446,6 @@ json uniform_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -481,7 +478,6 @@ json loguniform_uncertain_initial(
     const std::string& upper_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -526,7 +522,6 @@ json loguniform_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -557,7 +552,6 @@ json triangular_uncertain_initial(
     const std::string& upper_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -601,7 +595,6 @@ json triangular_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 5);
         return mutations;
     }
     
@@ -631,13 +624,11 @@ json exponential_uncertain_initial(
     const std::string& betas_field = fields[1];
     const std::string& count_field = fields[2];
     
-    reject_initial_point_flag_input(instance, fields, 3, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 3);
         return mutations;
     }
     
@@ -668,7 +659,6 @@ json beta_uncertain_initial(
     const std::string& upper_field = fields[4];
     const std::string& count_field = fields[5];
     
-    reject_initial_point_flag_input(instance, fields, 6, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -696,7 +686,6 @@ json beta_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 6);
         return mutations;
     }
     
@@ -733,13 +722,11 @@ json gamma_uncertain_initial(
     const std::string& betas_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -772,13 +759,11 @@ json gumbel_uncertain_initial(
     const std::string& betas_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -811,13 +796,11 @@ json frechet_uncertain_initial(
     const std::string& betas_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -850,13 +833,11 @@ json weibull_uncertain_initial(
     const std::string& betas_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -892,13 +873,11 @@ json poisson_uncertain_initial(
     const std::string& lambdas_field = fields[1];
     const std::string& count_field = fields[2];
     
-    reject_initial_point_flag_input(instance, fields, 3, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -927,7 +906,6 @@ json binomial_uncertain_initial(
     const std::string& trials_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -953,7 +931,6 @@ json binomial_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -986,7 +963,6 @@ json negative_binomial_uncertain_initial(
     const std::string& trials_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1009,7 +985,6 @@ json negative_binomial_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 4);
         return mutations;
     }
     
@@ -1041,13 +1016,11 @@ json geometric_uncertain_initial(
     const std::string& prob_field = fields[1];
     const std::string& count_field = fields[2];
     
-    reject_initial_point_flag_input(instance, fields, 3, context);
 
     int count = instance.at(count_field).get<int>();
     
     if (!is_missing_or_null(instance, ip_field)) {
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 3);
         return mutations;
     }
     
@@ -1077,7 +1050,6 @@ json hypergeometric_uncertain_initial(
     const std::string& drawn_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1104,7 +1076,6 @@ json hypergeometric_uncertain_initial(
         json mutations;
         if (changed)
             mutations[ip_field] = ip;
-        mark_initial_point_user_provided(mutations, fields, 5);
         return mutations;
     }
     
@@ -1142,8 +1113,11 @@ static std::vector<int> compute_apportionment(
     
     if (!is_missing_or_null(instance, pv_field)) {
         const auto& pv = instance.at(pv_field);
+        // Broadcast a length-1 per-variable array to `count` entries.
+        const size_t pv_len = pv.size();
         for (int i = 0; i < count; ++i) {
-            result.push_back(pv[i].get<int>());
+            const size_t idx = (pv_len == 1) ? 0 : static_cast<size_t>(i);
+            result.push_back(pv[idx].get<int>());
         }
     } else {
         if (count == 0) return result;
@@ -1167,23 +1141,6 @@ static int mid_or_next_lower_index(int n) {
     return (n - 1) / 2;
 }
 
-static const std::string* initial_point_flag_field(
-    const std::vector<std::string>& fields,
-    std::size_t index
-) {
-    if (fields.size() > index && !fields[index].empty())
-        return &fields[index];
-    return nullptr;
-}
-
-static void mark_initial_point_user_provided(
-    json& mutations,
-    const std::vector<std::string>& fields,
-    std::size_t index
-) {
-    if (const auto* flag_field = initial_point_flag_field(fields, index))
-        mutations[*flag_field] = true;
-}
 
 // ============================================================================
 // Epistemic Uncertain - Interval Types
@@ -1201,7 +1158,6 @@ json continuous_interval_uncertain_initial(
     const std::string& ni_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1236,7 +1192,6 @@ json continuous_interval_uncertain_initial(
         json m;
         if (changed)
             m[ip_field] = ip;
-        mark_initial_point_user_provided(m, fields, 5);
         return m;
     }
     
@@ -1259,7 +1214,6 @@ json discrete_interval_uncertain_initial(
     const std::string& ni_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1294,7 +1248,6 @@ json discrete_interval_uncertain_initial(
         json m;
         if (changed)
             m[ip_field] = ip;
-        mark_initial_point_user_provided(m, fields, 5);
         return m;
     }
     
@@ -1323,7 +1276,6 @@ json histogram_bin_uncertain_initial(
     const std::string& density_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1370,7 +1322,6 @@ json histogram_bin_uncertain_initial(
         json m;
         if (changed)
             m[ip_field] = ip;
-        mark_initial_point_user_provided(m, fields, 5);
         return m;
     }
     
@@ -1425,7 +1376,6 @@ json histogram_point_numeric_uncertain_initial(
     const std::string& cnt_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1462,7 +1412,6 @@ json histogram_point_numeric_uncertain_initial(
             }
         }
         json mutations;
-        mark_initial_point_user_provided(mutations, fields, 5);
         return mutations;
     }
     
@@ -1520,7 +1469,6 @@ json histogram_point_str_uncertain_initial(
     const std::string& cnt_field = fields[3];
     const std::string& count_field = fields[4];
     
-    reject_initial_point_flag_input(instance, fields, 5, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1556,7 +1504,6 @@ json histogram_point_str_uncertain_initial(
             }
         }
         json m;
-        mark_initial_point_user_provided(m, fields, 5);
         return m;
     }
     
@@ -1601,7 +1548,6 @@ json default_initial_from_set(
     const std::string& elem_field = fields[2];
     const std::string& count_field = fields[3];
     
-    reject_initial_point_flag_input(instance, fields, 4, context);
 
     int count = instance.at(count_field).get<int>();
     
@@ -1631,7 +1577,6 @@ json default_initial_from_set(
             offset += n_e;
         }
         json m;
-        mark_initial_point_user_provided(m, fields, 4);
         return m;
     }
     
@@ -1726,22 +1671,15 @@ json default_set_probabilities(
     const auto& elements = instance.at(elem_field);
     auto apport = compute_apportionment(count, instance, epv_field, elements.size());
     
+    // If set_probabilities is absent, leave it absent.  The IR materializer
+    // (InstructionMaterializerHandlersDiscrete.cpp) already defaults to 1/k per
+    // element when the field is missing, so no mutations are needed here.
     if (is_missing_or_null(instance, prob_field)) {
-        // Generate uniform probabilities: 1/k per element
-        json probs = json::array();
-        for (int j = 0; j < count; ++j) {
-            int n_e = apport[j];
-            double p = (n_e > 0) ? 1.0 / n_e : 0.0;
-            for (int k = 0; k < n_e; ++k) {
-                probs.push_back(p);
-            }
-        }
-        json m;
-        m[prob_field] = probs;
-        return m;
+        return json::object();
     }
-    
-    // Normalize each variable's subset to sum to 1
+
+    // Normalize each variable's subset to sum to 1 (idempotent: skip groups
+    // that already sum to 1 within 8*DBL_EPSILON*n tolerance).
     json probs = instance.at(prob_field);
     int offset = 0;
     bool changed = false;
@@ -1751,7 +1689,8 @@ json default_set_probabilities(
         for (int k = 0; k < n_e; ++k) {
             sum += probs[offset + k].get<double>();
         }
-        if (sum != 1.0 && sum > 0.0) {
+        const double tol = 8.0 * std::numeric_limits<double>::epsilon() * n_e;
+        if (std::abs(sum - 1.0) > tol && sum > 0.0) {
             for (int k = 0; k < n_e; ++k) {
                 probs[offset + k] = probs[offset + k].get<double>() / sum;
             }

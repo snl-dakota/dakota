@@ -2,7 +2,11 @@
 
 This module provides helper classes for using C++-backed computed fields in Pydantic
 models. The computed field logic is implemented in C++ to ensure consistency between
-Python models and the C++ DSL reader, with pure Python fallbacks when C++ is unavailable.
+Python models and the C++ DSL reader.
+
+The C++ extension (dakota_validation_cpp) is loaded lazily on first use. Import and
+JSON schema generation work without it; only constructing/validating model instances
+requires the extension to be present.
 
 Usage Pattern
 -------------
@@ -26,8 +30,7 @@ Use the provided helper classes (e.g., PoissonBounds) in your Pydantic model:
         def upper_bounds(self) -> List[int]:
             return PoissonBounds.upper_bounds(self)
 
-The helper classes (PoissonBounds, BinomialBounds, etc.) automatically use the C++
-backend when available and fall back to pure Python otherwise.
+The helper classes use the C++ registry via the generic ``compute`` function.
 
 Schema Generation
 -----------------
@@ -56,15 +59,7 @@ Available Helper Classes
 """
 
 from typing import Any, List
-import math
-
-# Try to import C++ backend (computed fields are in the same module as validators)
-try:
-    from . import dakota_validation_cpp as _cpp
-
-    _USE_CPP = True
-except ImportError:
-    _USE_CPP = False
+from ._cpp_ext import cpp as _get_cpp
 
 
 def computed_field_schema(function_name: str) -> dict:
@@ -80,7 +75,7 @@ def computed_field_schema(function_name: str) -> dict:
 
 
 def cpp_computed_field(function_name: str, instance: Any) -> Any:
-    """Call a C++ computed field function.
+    """Call a C++ computed field function via the registry.
 
     Args:
         function_name: Name of the function in the registry
@@ -89,75 +84,8 @@ def cpp_computed_field(function_name: str, instance: Any) -> Any:
     Returns:
         The computed field value
     """
-    if _USE_CPP:
-        # Serialize instance to dict for C++ consumption
-        instance_dict = instance.model_dump(mode="python", exclude_computed_fields=True)
-        return _cpp.compute(instance_dict, function_name)
-    else:
-        raise RuntimeError(
-            f"C++ backend not available for computed field '{function_name}'. "
-            "Install dakota_computed_fields_cpp or implement a Python fallback."
-        )
-
-
-# =============================================================================
-# Pure Python fallback implementations
-# =============================================================================
-
-
-def _poisson_moments(lam: float) -> tuple[float, float]:
-    return lam, math.sqrt(lam)
-
-
-def _binomial_moments(n: int, p: float) -> tuple[float, float]:
-    return n * p, math.sqrt(n * p * (1 - p))
-
-
-def _negative_binomial_moments(r: int, p: float) -> tuple[float, float]:
-    mean = r * (1 - p) / p
-    var = r * (1 - p) / (p * p)
-    return mean, math.sqrt(var)
-
-
-def _geometric_moments(p: float) -> tuple[float, float]:
-    mean = (1 - p) / p
-    var = (1 - p) / (p * p)
-    return mean, math.sqrt(var)
-
-
-def _exponential_moments(beta: float) -> tuple[float, float]:
-    return beta, beta
-
-
-def _gamma_moments(alpha: float, beta: float) -> tuple[float, float]:
-    mean = alpha * beta
-    stdev = math.sqrt(alpha) * beta
-    return mean, stdev
-
-
-def _gumbel_moments(alpha: float, beta: float) -> tuple[float, float]:
-    euler_gamma = 0.5772156649015329
-    mean = beta + euler_gamma / alpha
-    stdev = math.pi / (math.sqrt(6.0) * alpha)
-    return mean, stdev
-
-
-def _frechet_moments(alpha: float, beta: float) -> tuple[float, float]:
-    mean = beta * math.gamma(1.0 - 1.0 / alpha) if alpha > 1.0 else beta
-    var = (
-        (beta**2 * (math.gamma(1.0 - 2.0 / alpha) - math.gamma(1.0 - 1.0 / alpha) ** 2))
-        if alpha > 2.0
-        else beta**2
-    )
-    return mean, math.sqrt(var)
-
-
-def _weibull_moments(alpha: float, beta: float) -> tuple[float, float]:
-    g1 = math.gamma(1.0 + 1.0 / alpha)
-    g2 = math.gamma(1.0 + 2.0 / alpha)
-    mean = beta * g1
-    var = beta**2 * (g2 - g1**2)
-    return mean, math.sqrt(var)
+    instance_dict = instance.model_dump(mode="python", exclude_computed_fields=True)
+    return _get_cpp().compute(instance_dict, function_name)
 
 
 class ExponentialBounds:
@@ -165,23 +93,11 @@ class ExponentialBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.exponential_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0.0] * instance.count
+        return cpp_computed_field("exponential_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.exponential_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for b in instance.betas:
-            mean, stdev = _exponential_moments(b)
-            result.append(mean + 3 * stdev)
-        return result
+        return cpp_computed_field("exponential_upper_bounds", instance)
 
 
 class GammaBounds:
@@ -189,23 +105,11 @@ class GammaBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.gamma_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0.0] * instance.count
+        return cpp_computed_field("gamma_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.gamma_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            mean, stdev = _gamma_moments(instance.alphas[j], instance.betas[j])
-            result.append(mean + 3 * stdev)
-        return result
+        return cpp_computed_field("gamma_upper_bounds", instance)
 
 
 class GumbelBounds:
@@ -213,27 +117,11 @@ class GumbelBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.gumbel_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            mean, stdev = _gumbel_moments(instance.alphas[j], instance.betas[j])
-            result.append(mean - 3 * stdev)
-        return result
+        return cpp_computed_field("gumbel_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.gumbel_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            mean, stdev = _gumbel_moments(instance.alphas[j], instance.betas[j])
-            result.append(mean + 3 * stdev)
-        return result
+        return cpp_computed_field("gumbel_upper_bounds", instance)
 
 
 class FrechetBounds:
@@ -241,23 +129,11 @@ class FrechetBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.frechet_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0.0] * instance.count
+        return cpp_computed_field("frechet_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.frechet_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            mean, stdev = _frechet_moments(instance.alphas[j], instance.betas[j])
-            result.append(mean + 3 * stdev)
-        return result
+        return cpp_computed_field("frechet_upper_bounds", instance)
 
 
 class WeibullBounds:
@@ -265,23 +141,11 @@ class WeibullBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.weibull_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0.0] * instance.count
+        return cpp_computed_field("weibull_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.weibull_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            mean, stdev = _weibull_moments(instance.alphas[j], instance.betas[j])
-            result.append(mean + 3 * stdev)
-        return result
+        return cpp_computed_field("weibull_upper_bounds", instance)
 
 
 class PoissonBounds:
@@ -289,23 +153,11 @@ class PoissonBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.poisson_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0] * instance.count
+        return cpp_computed_field("poisson_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.poisson_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for lam in instance.lambdas:
-            mean, stdev = _poisson_moments(lam)
-            result.append(int(math.ceil(mean + 3 * stdev)))
-        return result
+        return cpp_computed_field("poisson_upper_bounds", instance)
 
 
 class BinomialBounds:
@@ -313,19 +165,11 @@ class BinomialBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.binomial_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0] * instance.count
+        return cpp_computed_field("binomial_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.binomial_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return list(instance.num_trials)
+        return cpp_computed_field("binomial_upper_bounds", instance)
 
 
 class NegativeBinomialBounds:
@@ -333,25 +177,11 @@ class NegativeBinomialBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.negative_binomial_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return list(instance.num_trials)
+        return cpp_computed_field("negative_binomial_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.negative_binomial_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            r = instance.num_trials[j]
-            p = instance.probability_per_trial[j]
-            mean, stdev = _negative_binomial_moments(r, p)
-            result.append(int(math.ceil(mean + 3 * stdev)))
-        return result
+        return cpp_computed_field("negative_binomial_upper_bounds", instance)
 
 
 class GeometricBounds:
@@ -359,23 +189,11 @@ class GeometricBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.geometric_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0] * instance.count
+        return cpp_computed_field("geometric_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.geometric_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for p in instance.probability_per_trial:
-            mean, stdev = _geometric_moments(p)
-            result.append(int(math.ceil(mean + 3 * stdev)))
-        return result
+        return cpp_computed_field("geometric_upper_bounds", instance)
 
 
 class HypergeometricBounds:
@@ -383,47 +201,11 @@ class HypergeometricBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.hypergeometric_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return [0] * instance.count
+        return cpp_computed_field("hypergeometric_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.hypergeometric_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        result = []
-        for j in range(instance.count):
-            drawn = instance.num_drawn[j]
-            selected = instance.selected_population[j]
-            result.append(min(drawn, selected))
-        return result
-
-
-def _get_apportionment(instance, per_var_attr: str, flat_attr: str) -> List[int]:
-    """Get per-variable sizes from optional per_variable field or equal division."""
-    per_var = getattr(instance, per_var_attr, None)
-    if per_var is not None:
-        return list(per_var)
-    total = len(getattr(instance, flat_attr))
-    per = total // instance.count
-    return [per] * instance.count
-
-
-def _partitioned_minmax(instance, per_var_attr: str, flat_attr: str, use_min: bool):
-    """Compute min or max per variable partition."""
-    sizes = _get_apportionment(instance, per_var_attr, flat_attr)
-    values = getattr(instance, flat_attr)
-    result = []
-    offset = 0
-    fn = min if use_min else max
-    for n in sizes:
-        result.append(fn(values[offset : offset + n]))
-        offset += n
-    return result
+        return cpp_computed_field("hypergeometric_upper_bounds", instance)
 
 
 class HistogramBinBounds:
@@ -431,33 +213,11 @@ class HistogramBinBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.histogram_bin_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "pairs_per_variable", "abscissas")
-        abscissas = instance.abscissas
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(float(abscissas[offset]))
-            offset += n
-        return result
+        return cpp_computed_field("histogram_bin_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.histogram_bin_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "pairs_per_variable", "abscissas")
-        abscissas = instance.abscissas
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(float(abscissas[offset + n - 1]))
-            offset += n
-        return result
+        return cpp_computed_field("histogram_bin_upper_bounds", instance)
 
 
 class HistogramPointIntBounds:
@@ -465,19 +225,11 @@ class HistogramPointIntBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.histogram_point_int_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", True)
+        return cpp_computed_field("histogram_point_int_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.histogram_point_int_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", False)
+        return cpp_computed_field("histogram_point_int_upper_bounds", instance)
 
 
 class HistogramPointStrBounds:
@@ -485,19 +237,11 @@ class HistogramPointStrBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[str]:
-        if _USE_CPP:
-            return _cpp.histogram_point_str_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", True)
+        return cpp_computed_field("histogram_point_str_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[str]:
-        if _USE_CPP:
-            return _cpp.histogram_point_str_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", False)
+        return cpp_computed_field("histogram_point_str_upper_bounds", instance)
 
 
 class HistogramPointRealBounds:
@@ -505,19 +249,11 @@ class HistogramPointRealBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.histogram_point_real_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", True)
+        return cpp_computed_field("histogram_point_real_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.histogram_point_real_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "pairs_per_variable", "abscissas", False)
+        return cpp_computed_field("histogram_point_real_upper_bounds", instance)
 
 
 class ContinuousIntervalBounds:
@@ -525,33 +261,11 @@ class ContinuousIntervalBounds:
 
     @staticmethod
     def inferred_lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.continuous_interval_inferred_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "num_intervals", "lower_bounds")
-        lb = instance.lower_bounds
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(min(lb[offset : offset + n]))
-            offset += n
-        return result
+        return cpp_computed_field("continuous_interval_inferred_lower_bounds", instance)
 
     @staticmethod
     def inferred_upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.continuous_interval_inferred_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "num_intervals", "upper_bounds")
-        ub = instance.upper_bounds
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(max(ub[offset : offset + n]))
-            offset += n
-        return result
+        return cpp_computed_field("continuous_interval_inferred_upper_bounds", instance)
 
 
 class DiscreteIntervalBounds:
@@ -559,33 +273,11 @@ class DiscreteIntervalBounds:
 
     @staticmethod
     def inferred_lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.discrete_interval_inferred_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "num_intervals", "lower_bounds")
-        lb = instance.lower_bounds
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(min(lb[offset : offset + n]))
-            offset += n
-        return result
+        return cpp_computed_field("discrete_interval_inferred_lower_bounds", instance)
 
     @staticmethod
     def inferred_upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.discrete_interval_inferred_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        sizes = _get_apportionment(instance, "num_intervals", "upper_bounds")
-        ub = instance.upper_bounds
-        result = []
-        offset = 0
-        for n in sizes:
-            result.append(max(ub[offset : offset + n]))
-            offset += n
-        return result
+        return cpp_computed_field("discrete_interval_inferred_upper_bounds", instance)
 
 
 class DiscreteSetIntBounds:
@@ -593,19 +285,11 @@ class DiscreteSetIntBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.discrete_set_int_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", True)
+        return cpp_computed_field("discrete_set_int_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[int]:
-        if _USE_CPP:
-            return _cpp.discrete_set_int_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", False)
+        return cpp_computed_field("discrete_set_int_upper_bounds", instance)
 
 
 class DiscreteSetStrBounds:
@@ -613,19 +297,11 @@ class DiscreteSetStrBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[str]:
-        if _USE_CPP:
-            return _cpp.discrete_set_str_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", True)
+        return cpp_computed_field("discrete_set_str_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[str]:
-        if _USE_CPP:
-            return _cpp.discrete_set_str_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", False)
+        return cpp_computed_field("discrete_set_str_upper_bounds", instance)
 
 
 class DiscreteSetRealBounds:
@@ -633,16 +309,362 @@ class DiscreteSetRealBounds:
 
     @staticmethod
     def lower_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.discrete_set_real_lower_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", True)
+        return cpp_computed_field("discrete_set_real_lower_bounds", instance)
 
     @staticmethod
     def upper_bounds(instance: Any) -> List[float]:
-        if _USE_CPP:
-            return _cpp.discrete_set_real_upper_bounds(
-                instance.model_dump(mode="python", exclude_computed_fields=True)
-            )
-        return _partitioned_minmax(instance, "elements_per_variable", "elements", False)
+        return cpp_computed_field("discrete_set_real_upper_bounds", instance)
+
+
+class NormalUncertainBoundsComputed:
+    """Computed bounds for normal_uncertain."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("normal_uncertain_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("normal_uncertain_upper_bounds", instance)
+
+    @staticmethod
+    def inferred_lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("normal_uncertain_inferred_lower_bounds", instance)
+
+    @staticmethod
+    def inferred_upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("normal_uncertain_inferred_upper_bounds", instance)
+
+
+class ContinuousDesignBounds:
+    """Computed bounds for continuous_design: user value or ±inf."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_design_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_design_upper_bounds", instance)
+
+
+class ContinuousStateBounds:
+    """Computed bounds for continuous_state: user value or ±inf."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_state_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_state_upper_bounds", instance)
+
+
+class DiscreteDesignRangeBounds:
+    """Computed bounds for discrete_design_range: user value or INT_MIN/MAX."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_design_range_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_design_range_upper_bounds", instance)
+
+
+class DiscreteStateRangeBounds:
+    """Computed bounds for discrete_state_range: user value or INT_MIN/MAX."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_state_range_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_state_range_upper_bounds", instance)
+
+
+class ContinuousDesignInitialPoint:
+    """Computed initial_point for continuous_design: midpoint of bounds, or user value clamped."""
+
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_design_initial_point", instance)
+
+
+class ContinuousStateInitialState:
+    """Computed initial_state for continuous_state: midpoint of bounds, or user value clamped."""
+
+    @staticmethod
+    def initial_state(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_state_initial_state", instance)
+
+
+class DiscreteDesignRangeInitialPoint:
+    """Computed initial_point for discrete_design_range: midpoint of bounds, or user value clamped."""
+
+    @classmethod
+    def initial_point(cls, instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_design_range_initial_point", instance)
+
+
+class DiscreteStateRangeInitialState:
+    """Computed initial_state for discrete_state_range: midpoint of bounds, or user value clamped."""
+
+    @classmethod
+    def initial_state(cls, instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_state_range_initial_state", instance)
+
+
+class VariableDescriptors:
+    """Computed descriptors for all variable types."""
+
+    @staticmethod
+    def compute(instance: Any, func_name: str, prefix: str) -> List[str]:
+        return cpp_computed_field(func_name, instance)
+
+
+class LognormalUncertainBoundsComputed:
+    """Computed bounds for lognormal_uncertain."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("lognormal_uncertain_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("lognormal_uncertain_upper_bounds", instance)
+
+    @staticmethod
+    def inferred_upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("lognormal_uncertain_inferred_upper_bounds", instance)
+
+
+# --- Continuous aleatory uncertain types ---
+
+class NormalUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("normal_uncertain_initial_point", instance)
+
+
+class LognormalUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("lognormal_uncertain_initial_point", instance)
+
+
+class UniformUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("uniform_uncertain_initial_point", instance)
+
+
+class LoguniformUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("loguniform_uncertain_initial_point", instance)
+
+
+class TriangularUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("triangular_uncertain_initial_point", instance)
+
+
+class ExponentialUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("exponential_uncertain_initial_point", instance)
+
+
+class BetaUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("beta_uncertain_initial_point", instance)
+
+
+class GammaUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("gamma_uncertain_initial_point", instance)
+
+
+class GumbelUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("gumbel_uncertain_initial_point", instance)
+
+
+class FrechetUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("frechet_uncertain_initial_point", instance)
+
+
+class WeibullUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("weibull_uncertain_initial_point", instance)
+
+
+# --- Discrete aleatory uncertain types ---
+
+class PoissonUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("poisson_uncertain_initial_point", instance)
+
+
+class BinomialUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("binomial_uncertain_initial_point", instance)
+
+
+class NegativeBinomialUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("negative_binomial_uncertain_initial_point", instance)
+
+
+class GeometricUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("geometric_uncertain_initial_point", instance)
+
+
+class HypergeometricUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("hypergeometric_uncertain_initial_point", instance)
+
+
+# --- Histogram uncertain types ---
+
+class HistogramBinUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("histogram_bin_uncertain_initial_point", instance)
+
+
+class HistogramPointIntUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("histogram_point_int_uncertain_initial_point", instance)
+
+
+class HistogramPointStrUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[str]:
+        return cpp_computed_field("histogram_point_str_uncertain_initial_point", instance)
+
+
+class HistogramPointRealUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("histogram_point_real_uncertain_initial_point", instance)
+
+
+# --- Interval uncertain types ---
+
+class ContinuousIntervalUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("continuous_interval_uncertain_initial_point", instance)
+
+
+class DiscreteIntervalUncertainInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_interval_uncertain_initial_point", instance)
+
+
+# --- Discrete uncertain set types ---
+
+class DiscreteUncertainSetIntInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_uncertain_set_int_initial_point", instance)
+
+
+class DiscreteUncertainSetStrInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[str]:
+        return cpp_computed_field("discrete_uncertain_set_str_initial_point", instance)
+
+
+class DiscreteUncertainSetRealInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("discrete_uncertain_set_real_initial_point", instance)
+
+
+# --- Discrete design set types ---
+
+class DiscreteDesignSetStrInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[str]:
+        return cpp_computed_field("discrete_design_set_str_initial_point", instance)
+
+
+class DiscreteDesignSetIntInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_design_set_int_initial_point", instance)
+
+
+class DiscreteDesignSetRealInitialPoint:
+    @staticmethod
+    def initial_point(instance: Any) -> List[float]:
+        return cpp_computed_field("discrete_design_set_real_initial_point", instance)
+
+
+# --- Discrete state set types ---
+
+class DiscreteStateSetIntInitialState:
+    @staticmethod
+    def initial_state(instance: Any) -> List[int]:
+        return cpp_computed_field("discrete_state_set_int_initial_state", instance)
+
+
+class DiscreteStateSetStrInitialState:
+    @staticmethod
+    def initial_state(instance: Any) -> List[str]:
+        return cpp_computed_field("discrete_state_set_str_initial_state", instance)
+
+
+class DiscreteStateSetRealInitialState:
+    @staticmethod
+    def initial_state(instance: Any) -> List[float]:
+        return cpp_computed_field("discrete_state_set_real_initial_state", instance)
+
+
+# --- Response computed fields ---
+
+class ResponsesDescriptors:
+    """Computed descriptors for ResponsesConfig."""
+
+    @staticmethod
+    def descriptors(instance: Any) -> List[str]:
+        return cpp_computed_field("responses_descriptors", instance)
+
+
+class NlnInequalityBounds:
+    """Computed bounds for nonlinear inequality constraints."""
+
+    @staticmethod
+    def lower_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("nln_inequality_lower_bounds", instance)
+
+    @staticmethod
+    def upper_bounds(instance: Any) -> List[float]:
+        return cpp_computed_field("nln_inequality_upper_bounds", instance)
+
+
+class NlnEqualityTargets:
+    """Computed targets for nonlinear equality constraints."""
+
+    @staticmethod
+    def targets(instance: Any) -> List[float]:
+        return cpp_computed_field("nln_equality_targets", instance)

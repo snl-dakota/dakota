@@ -73,10 +73,7 @@ int main()
       {"std_deviations", {1.0, 1.0}},
       {"initial_point", {0.0, 0.0}},
       {"lower_bounds", {"-inf", "-inf"}},
-      {"upper_bounds", {"inf", "inf"}},
-      {"inferred_lower_bounds", {-3.0, -3.0}},
-      {"inferred_upper_bounds", {3.0, 3.0}},
-      {"initial_point_user_provided", false}
+      {"upper_bounds", {"inf", "inf"}}
     }}
   };
 

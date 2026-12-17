@@ -392,10 +392,11 @@ dakota::InputFormat detect_input_format(const std::string& filename,
 bool validate_json_document_in_place(json& doc,
                                      std::vector<std::string>& errors,
                                      bool debug,
-                                     bool api_mode = false) {
+                                     bool api_mode = false,
+                                     bool compute_fields = true) {
     validation_metadata::g_validation_debug = debug;
     std::vector<std::string> val_errors;
-    const int n_errors = validation_metadata::validate_json_document(doc, val_errors, api_mode);
+    const int n_errors = validation_metadata::validate_json_document(doc, val_errors, api_mode, compute_fields);
     if (n_errors > 0) {
         errors.insert(errors.end(), val_errors.begin(), val_errors.end());
         return false;
@@ -406,7 +407,8 @@ bool validate_json_document_in_place(json& doc,
 bool parse_freeform_document_to_json(Document& doc, json& output,
                                      std::vector<std::string>& errors,
                                      const std::string& context,
-                                     bool debug) {
+                                     bool debug,
+                                     bool compute_fields = true) {
     if (!validate_document(doc)) {
         errors.push_back("Constraint validation failed for Dakota freeform input: " + context);
         return false;
@@ -421,7 +423,7 @@ bool parse_freeform_document_to_json(Document& doc, json& output,
     }
 
     output = ast_to_json(doc);
-    return validate_json_document_in_place(output, errors, debug);
+    return validate_json_document_in_place(output, errors, debug, false, compute_fields);
 }
 
 // JSON input joins the freeform pipeline at the AST: check it against the
@@ -637,7 +639,8 @@ json read_freeform_input_file_to_json(const std::string& filename,
 bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
-                                        bool debug)
+                                        bool debug,
+                                        bool compute_fields)
 {
     g_enable_debug = debug;
 
@@ -647,7 +650,7 @@ bool read_freeform_input_string_to_json(const std::string& input,
         return false;
     }
     return parse_freeform_document_to_json(doc, output, errors,
-                                           "<dakota-input-string>", debug);
+                                           "<dakota-input-string>", debug, compute_fields);
 }
 
 json read_freeform_input_string_to_json(const std::string& input,

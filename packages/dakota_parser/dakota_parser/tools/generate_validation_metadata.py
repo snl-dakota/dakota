@@ -78,9 +78,7 @@ class ValidationMetadataGenerator:
         if not required:
             return
         props = defn.get('properties', {})
-        # Filter out x-internal-only fields (safety guard)
-        filtered = [r for r in required
-                    if not props.get(r, {}).get('x-internal-only', False)]
+        filtered = list(required)
         if filtered:
             self.required_fields[def_name] = filtered
         # Identify which required fields are block pointers
@@ -337,7 +335,6 @@ class ValidationMetadataGenerator:
         lines.append(self._generate_schema_walk_map_function())
         lines.append(self._generate_block_definitions_function())
         lines.append(self._generate_union_block_selector_function())
-        lines.append(self._generate_internal_only_defaults_function())
         lines.append(self._generate_float_field_coercion_function())
         lines.append(self._generate_integer_field_coercion_function())
         lines.append(self._generate_required_fields_function())
@@ -437,55 +434,6 @@ class ValidationMetadataGenerator:
             lines.append(f'        "{block_name}",')
         lines.append("    };")
         lines.append("    return data;")
-        lines.append("}")
-        lines.append("")
-        return '\n'.join(lines)
-
-    def _generate_internal_only_defaults_function(self) -> str:
-        """Generate accessor for x-internal-only field defaults.
-
-        These fields must NOT be in the instance when the validator runs
-        (the library rejects them as user-provided).  After validation they
-        must be present with their schema default if the library did not set
-        them via mutation.  This mirrors pydantic's field-default behaviour.
-        """
-        # Collect x-internal-only fields that have a non-null default
-        internal: Dict[str, Dict[str, Any]] = {}
-        for defname, defn in self.defs.items():
-            for prop, pschema in defn.get('properties', {}).items():
-                if (pschema.get('x-internal-only')
-                        and 'default' in pschema
-                        and pschema['default'] is not None):
-                    internal.setdefault(defname, {})[prop] = pschema['default']
-
-        lines = []
-        lines.append("// ============================================================================")
-        lines.append("// x-internal-only field defaults (post-validation insertion)")
-        lines.append("// ============================================================================")
-        lines.append("")
-        lines.append("inline const json& get_internal_only_defaults(const std::string& def_name) {")
-        lines.append("    static const std::map<std::string, json> data = []() {")
-        lines.append("        std::map<std::string, json> m;")
-
-        for defname in sorted(internal):
-            fields = internal[defname]
-            field_parts = []
-            for fname, fval in fields.items():
-                if isinstance(fval, bool):
-                    jval = 'true' if fval else 'false'
-                elif isinstance(fval, str):
-                    escaped = fval.replace('\\', '\\\\'').replace('"\', '\\"'')
-                    jval = f'"{escaped}"'
-                else:
-                    jval = str(fval)
-                field_parts.append(f'{{"{fname}", {jval}}}')
-            lines.append(f'        m["{defname}"] = json::object({{{", ".join(field_parts)}}});')
-
-        lines.append("        return m;")
-        lines.append("    }();")
-        lines.append("    static const json empty = json::object();")
-        lines.append("    auto it = data.find(def_name);")
-        lines.append("    return it != data.end() ? it->second : empty;")
         lines.append("}")
         lines.append("")
         return '\n'.join(lines)
@@ -643,6 +591,7 @@ struct FieldConstraint {{
         lines.append("// ============================================================================")
         lines.append("// x-computed-fields per definition")
         lines.append("// ============================================================================")
+        lines.append("// Each entry is a JSON array of [name, meta] pairs in declaration order.")
         lines.append("")
         lines.append("inline const json& get_computed_fields(const std::string& def_name) {")
         lines.append("    static const std::map<std::string, json> data = []() {")
@@ -650,12 +599,16 @@ struct FieldConstraint {{
 
         for def_name in sorted(self.computed_fields.keys()):
             cf = self.computed_fields[def_name]
-            json_str = json.dumps(cf, separators=(',', ':'))
+            # Declaration order.  Computed functions never read other computed
+            # fields from the instance (they call the dependency's function), so
+            # no dependency ordering is needed.
+            ordered_pairs = [[name, meta] for name, meta in cf.items()]
+            json_str = json.dumps(ordered_pairs, separators=(',', ':'))
             lines.append(f'        m["{def_name}"] = json::parse(R"__cf__({json_str})__cf__");')
 
         lines.append("        return m;")
         lines.append("    }();")
-        lines.append("    static const json empty = json::object();")
+        lines.append("    static const json empty = json::array();")
         lines.append("    auto it = data.find(def_name);")
         lines.append("    return it != data.end() ? it->second : empty;")
         lines.append("}")
@@ -1218,7 +1171,8 @@ inline std::string missing_required_error(const json& instance, const std::strin
 }
 
 inline json validate_definition(const std::string& def_name, json instance,
-                               bool api_mode = false) {
+                               bool api_mode = false,
+                               bool compute_fields = true) {
     // 0. Check required fields (before any mutation steps).
     {
         const std::string missing = missing_required_error(instance, def_name, api_mode);
@@ -1272,8 +1226,7 @@ inline json validate_definition(const std::string& def_name, json instance,
             // instance already has populated fields.
             const bool restore_real_infinity_literals =
                 (rule_name == "check_real_upper_bound" ||
-                 rule_name == "check_real_lower_bound" ||
-                 rule_name == "default_bounds_real");
+                 rule_name == "check_real_lower_bound");
 
             json resolved_literals = literals;
             if (restore_real_infinity_literals) {
@@ -1330,32 +1283,49 @@ inline json validate_definition(const std::string& def_name, json instance,
         }
     }
 
-    // 4. Compute x-computed-fields
-    const auto& cf = get_computed_fields(def_name);
-    if (!cf.empty()) {
-        auto& registry = computed_fields::ComputedFieldRegistry::instance();
-        for (auto& [field_name, field_meta] : cf.items()) {
-            if (!field_meta.contains("function")) continue;
-            const std::string& func_name = field_meta["function"].get_ref<const std::string&>();
-            if (g_validation_debug) {
-                std::cerr << "[VAL_DEBUG] computed_field: " << def_name
-                          << "." << field_name << " = " << func_name << "()\\n";
-            }
-            try {
-                instance[field_name] = registry.compute(instance, func_name);
-            } catch (const std::exception& e) {
+    // 5. Compute x-computed-fields after validation rules and before integer
+    //    coercion.  Running after rules ensures malformed input (e.g. mismatched
+    //    array lengths) is rejected by compare_len/check_* rules before computed
+    //    functions index into those arrays — preventing SIGABRT on out-of-bounds
+    //    access.  No active x-model-validations rule reads a computed_*/inferred_*
+    //    field, so the rules loop does not need them.
+    //    NOTE: computed functions run before integer coercion (step 6) to match
+    //    the original pre-refactor order; this keeps output identical for valid
+    //    inputs because functions like discrete_design_range_lower_bounds return
+    //    user-provided float arrays as-is, and integer coercion then normalises
+    //    only the user fields.
+    //    When compute_fields=false the step is skipped entirely; the output is
+    //    suitable as JSON input (round-trip) since IR consumers do not see it.
+    if (compute_fields) {
+        const auto& cf = get_computed_fields(def_name);
+        if (!cf.empty()) {
+            auto& registry = computed_fields::ComputedFieldRegistry::instance();
+            for (auto& entry : cf) {
+                // cf is an array of [name, meta] pairs, preserving declaration order
+                const std::string& field_name = entry[0].get_ref<const std::string&>();
+                const auto& field_meta = entry[1];
+                if (!field_meta.contains("function")) continue;
+                const std::string& func_name = field_meta["function"].get_ref<const std::string&>();
                 if (g_validation_debug) {
-                    std::cerr << "[VAL_DEBUG] computed_field FAILED: "
-                              << func_name << ": " << e.what() << "\\n";
+                    std::cerr << "[VAL_DEBUG] computed_field: " << def_name
+                              << "." << field_name << " = " << func_name << "()\\n";
                 }
-                throw std::runtime_error(
-                    "computed_field '" + field_name + "' (function '" +
-                    func_name + "') in def '" + def_name + "': " + e.what());
+                try {
+                    instance[field_name] = registry.compute(instance, func_name);
+                } catch (const std::exception& e) {
+                    if (g_validation_debug) {
+                        std::cerr << "[VAL_DEBUG] computed_field FAILED: "
+                                  << func_name << ": " << e.what() << "\\n";
+                    }
+                    throw std::runtime_error(
+                        "computed_field '" + field_name + "' (function '" +
+                        func_name + "') in def '" + def_name + "': " + e.what());
+                }
             }
         }
     }
 
-    // 5. Enforce schema integer types: coerce whole-number doubles to int64_t.
+    // 6. Enforce schema integer types: coerce whole-number doubles to int64_t.
     // Needed when REALLIST grammar parses "0." as 0.0 but the schema
     // declares the field as items.type=integer.
     {
@@ -1367,20 +1337,6 @@ inline json validate_definition(const std::string& def_name, json instance,
                 if (elem.is_number_float() && whole_number_as_int64(elem.get<double>(), iv)) {
                     elem = iv;
                 }
-            }
-        }
-    }
-
-    // 6. Post-validation: insert x-internal-only field defaults where absent.
-    // Pydantic sets these via field defaults BEFORE validation so the validator
-    // can read but not modify them directly.  We insert them AFTER validation
-    // so the library\'s "must not be user-provided" guard never sees them,
-    // but they still appear in the final output with the correct default value.
-    const auto& internal_defs = get_internal_only_defaults(def_name);
-    if (!internal_defs.empty()) {
-        for (auto& [field, default_val] : internal_defs.items()) {
-            if (!instance.contains(field)) {
-                instance[field] = default_val;
             }
         }
     }
@@ -1397,7 +1353,8 @@ inline void walk_and_validate(
     const std::string& def_name,
     const std::string& path,
     std::vector<std::string>& errors,
-    bool api_mode = false)
+    bool api_mode = false,
+    bool compute_fields = true)
 {
     if (!instance.is_object()) return;
 
@@ -1415,7 +1372,7 @@ inline void walk_and_validate(
     }
 
     try {
-        instance = validate_definition(def_name, std::move(instance), api_mode);
+        instance = validate_definition(def_name, std::move(instance), api_mode, compute_fields);
     } catch (const validation::ValidationError& e) {
         if (g_validation_debug) {
             std::cerr << "[VAL_DEBUG] ValidationError at " << path
@@ -1424,7 +1381,7 @@ inline void walk_and_validate(
         errors.push_back(path + ": " + e.what());
         return;  // instance is moved-from; cannot walk children
     } catch (const std::exception& e) {
-        errors.push_back(path + " (def=" + def_name + "): [internal] " + e.what());
+        errors.push_back(path + " (def=" + def_name + "): " + e.what());
         if (g_validation_debug) {
             std::cerr << "[VAL_DEBUG] EXCEPTION at " << path
                       << " (def=" << def_name << "): " << e.what() << "\\n";
@@ -1443,7 +1400,7 @@ inline void walk_and_validate(
         std::string child_path = path + "." + prop_name;
 
         if (child.is_object()) {
-            walk_and_validate(child, child_def, child_path, errors, api_mode);
+            walk_and_validate(child, child_def, child_path, errors, api_mode, compute_fields);
         }
     }
 }
@@ -1745,7 +1702,8 @@ inline int check_json_structure(json& doc, std::vector<std::string>& errors,
 // ============================================================================
 
 inline int validate_json_document(json& doc, std::vector<std::string>& errors,
-                                  bool api_mode = false) {
+                                  bool api_mode = false,
+                                  bool compute_fields = true) {
     const auto& block_defs = get_block_definitions();
     const auto& union_selector_map = get_union_block_selector_map();
     const auto& allowed_blocks = get_allowed_top_level_blocks();
@@ -1772,10 +1730,10 @@ inline int validate_json_document(json& doc, std::vector<std::string>& errors,
             if (block_def.is_array && block_json.is_array()) {
                 for (size_t i = 0; i < block_json.size(); ++i) {
                     std::string path = block_name + "[" + std::to_string(i) + "]";
-                    walk_and_validate(block_json[i], block_def.config_type, path, errors, api_mode);
+                    walk_and_validate(block_json[i], block_def.config_type, path, errors, api_mode, compute_fields);
                 }
             } else if (block_json.is_object()) {
-                walk_and_validate(block_json, block_def.config_type, block_name, errors, api_mode);
+                walk_and_validate(block_json, block_def.config_type, block_name, errors, api_mode, compute_fields);
             }
         } else if (block_def.is_union) {
             // Union block (method, model): validate against the explicit
@@ -1803,7 +1761,7 @@ inline int validate_json_document(json& doc, std::vector<std::string>& errors,
 
                     std::string child_path = path + "." + prop_name;
                     if (prop_val.is_object()) {
-                        walk_and_validate(prop_val, child_it->second, child_path, errors, api_mode);
+                        walk_and_validate(prop_val, child_it->second, child_path, errors, api_mode, compute_fields);
                     }
                 }
             };

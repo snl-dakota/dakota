@@ -138,6 +138,16 @@ inline double lognormal_stdev_from_error_factor(double mean, double error_factor
 // Continuous Aleatory Uncertain Validators
 // ============================================================================
 
+/// Check bounds ordering for lognormal_uncertain using effective bounds.
+/// Effective lower = user lower_bounds if set, else 0 (lognormal natural lower).
+/// Only checks when user has provided upper_bounds.
+json check_lognormal_uncertain_bounds_ordering(
+    const json& instance,
+    const std::vector<std::string>& fields,
+    const json& literals,
+    const std::string& context
+);
+
 /// Default and infer bounds for normal_uncertain.
 ///
 /// If lower_bounds specified: inferred_lower_bounds = lower_bounds.

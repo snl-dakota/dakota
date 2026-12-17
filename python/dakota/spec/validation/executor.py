@@ -56,7 +56,7 @@ def collect_and_execute_validation_rules(
                     {
                         "type": "value_error",
                         "loc": (rule.context, rule.rule_name, *rule.fields),
-                        "input": instance.model_dump(mode="python"),
+                        "input": instance.model_dump(mode="python", exclude_computed_fields=True),
                         "ctx": {"error": ValueError(full_msg)},
                     }
                 ],

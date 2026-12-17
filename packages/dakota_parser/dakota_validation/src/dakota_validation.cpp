@@ -4,10 +4,10 @@
 #define _USE_MATH_DEFINES // required for MSVS
 #include <dakota/validation.hpp>
 #include <dakota/variable_validators.hpp>
+#include <dakota/computed_fields.hpp>
 #include <math.h>
 #include <cctype>
 #include <string>
-#include <iostream>
 #include <unordered_set>
 #include <regex>
 #include <limits>
@@ -26,6 +26,14 @@ ValidationError::ValidationError(const std::string& msg)
 ValidationError::~ValidationError() = default;
 
 // ============================================================================
+// Forward declarations
+// ============================================================================
+
+json compare_length(const json&, const std::vector<std::string>&, const json&, const std::string&);
+json compare_list_lengths(const json&, const std::vector<std::string>&, const json&, const std::string&);
+json compare_length_one(const json&, const std::vector<std::string>&, const json&, const std::string&);
+
+// ============================================================================
 // ValidatorRegistry Implementation
 // ============================================================================
 
@@ -34,11 +42,7 @@ ValidatorRegistry::ValidatorRegistry() {
     register_validator("compare_len", compare_length);
     register_validator("compare_list_len", compare_list_lengths);
     register_validator("compare_len1", compare_length_one);
-    register_validator("default_bounds_real", default_bounds_real);
-    register_validator("default_bounds_int", default_bounds_int);
-    register_validator("default_initial_point_real", default_initial_point_real);
-    register_validator("default_initial_point_int", default_initial_point_int);
-    
+
     // List element validators
     register_validator("check_nonnegative_list", check_nonnegative_list);
     register_validator("check_positive_list", check_positive_list);
@@ -54,12 +58,9 @@ ValidatorRegistry::ValidatorRegistry() {
     register_validator("check_analysis_drivers", check_analysis_drivers);
     
     // Response block validators
-    register_validator("check_response_descriptors", check_response_descriptors);
     register_validator("check_fd_gradient_step_size", check_fd_gradient_step_size);
     register_validator("check_mixed_gradients", check_mixed_gradients);
     register_validator("check_mixed_hessians", check_mixed_hessians);
-    register_validator("default_inequality_bounds", default_inequality_bounds);
-    register_validator("default_equality_targets", default_equality_targets);
     register_validator("check_response_descriptors_length", check_response_descriptors_length);
     register_validator("check_descriptors_valid", check_descriptors_valid);
     register_validator("check_permitted_values", check_permitted_values);
@@ -67,9 +68,8 @@ ValidatorRegistry::ValidatorRegistry() {
     register_validator("check_constraint_bounds_ordering", check_constraint_bounds_ordering);
     
     // Variable validators
-    register_validator("check_variable_descriptors_length", check_variable_descriptors_length);
-    register_validator("default_variable_descriptors", default_variable_descriptors);
-    register_validator("check_variable_bounds_ordering", check_variable_bounds_ordering);
+    register_validator("check_variable_descriptors_length", check_variable_descriptors_length);    register_validator("check_variable_bounds_ordering", check_variable_bounds_ordering);
+    register_validator("check_lognormal_uncertain_bounds_ordering", check_lognormal_uncertain_bounds_ordering);
     register_validator("check_linear_inequality_bounds_ordering", check_linear_inequality_bounds_ordering);
     register_validator("check_all_variable_descriptors_unique", check_all_variable_descriptors_unique);
     register_validator("check_adjacency_matrix", check_adjacency_matrix);
@@ -77,48 +77,11 @@ ValidatorRegistry::ValidatorRegistry() {
     register_validator("default_set_probabilities", default_set_probabilities);
     register_validator("uncertain_correlation_matrix_size", uncertain_correlation_matrix_size);
     
-    // Continuous aleatory uncertain
-    register_validator("normal_uncertain_initial", normal_uncertain_initial);
-    register_validator("lognormal_uncertain_initial", lognormal_uncertain_initial);
-    register_validator("uniform_uncertain_initial", uniform_uncertain_initial);
-    register_validator("loguniform_uncertain_initial", loguniform_uncertain_initial);
-    register_validator("triangular_uncertain_initial", triangular_uncertain_initial);
-    register_validator("exponential_uncertain_initial", exponential_uncertain_initial);
-    register_validator("beta_uncertain_initial", beta_uncertain_initial);
-    register_validator("gamma_uncertain_initial", gamma_uncertain_initial);
-    register_validator("gumbel_uncertain_initial", gumbel_uncertain_initial);
-    register_validator("frechet_uncertain_initial", frechet_uncertain_initial);
-    register_validator("weibull_uncertain_initial", weibull_uncertain_initial);
-    register_validator("normal_uncertain_bounds", normal_uncertain_bounds);
-    register_validator("lognormal_uncertain_bounds", lognormal_uncertain_bounds);
-    
-    // Discrete aleatory uncertain
-    register_validator("poisson_uncertain_initial", poisson_uncertain_initial);
-    register_validator("binomial_uncertain_initial", binomial_uncertain_initial);
-    register_validator("negative_binomial_uncertain_initial", negative_binomial_uncertain_initial);
-    register_validator("geometric_uncertain_initial", geometric_uncertain_initial);
-    register_validator("hypergeometric_uncertain_initial", hypergeometric_uncertain_initial);
-    
-    // Epistemic uncertain - interval types
-    register_validator("continuous_interval_uncertain_initial", continuous_interval_uncertain_initial);
-    register_validator("discrete_interval_uncertain_initial", discrete_interval_uncertain_initial);
-    
-    // Histogram uncertain
-    register_validator("histogram_bin_uncertain_initial", histogram_bin_uncertain_initial);
-    register_validator("histogram_point_int_uncertain_initial", histogram_point_numeric_uncertain_initial);
-    register_validator("histogram_point_real_uncertain_initial", histogram_point_numeric_uncertain_initial);
-    register_validator("histogram_point_str_uncertain_initial", histogram_point_str_uncertain_initial);
-    
+    // Continuous aleatory uncertain    
+    // Discrete aleatory uncertain    
+    // Epistemic uncertain - interval types    
+    // Histogram uncertain    
     // Discrete set types (design, state, uncertain) - all use default_initial_from_set
-    register_validator("discrete_design_set_int_initial", default_initial_from_set);
-    register_validator("discrete_design_set_str_initial", default_initial_from_set);
-    register_validator("discrete_design_set_real_initial", default_initial_from_set);
-    register_validator("discrete_state_set_int_initial", default_initial_from_set);
-    register_validator("discrete_state_set_str_initial", default_initial_from_set);
-    register_validator("discrete_state_set_real_initial", default_initial_from_set);
-    register_validator("discrete_uncertain_set_int_initial", default_initial_from_set);
-    register_validator("discrete_uncertain_set_str_initial", default_initial_from_set);
-    register_validator("discrete_uncertain_set_real_initial", default_initial_from_set);
 }
 
 ValidatorRegistry& ValidatorRegistry::instance() {
@@ -354,268 +317,20 @@ json compare_length_one(
     
     int required_length = target_ptr->get<int>();
     auto actual_length = static_cast<int>(list_value.size());
-    
+
+    // Check only: a single value applies to all entries and is left as written
+    // (Dakota's consumers broadcast length-1 lists).  Expanding it here would
+    // store a value that depends on the target count, which goes stale when
+    // the count is edited.
     if (actual_length == 1) {
-        // Expand single value to required length
-        json expanded = json::array();
-        const auto& single_value = list_value[0];
-        for (int i = 0; i < required_length; ++i) {
-            expanded.push_back(single_value);
-        }
-        
-        // Note: mutations use the full dotted path as the key.
-        // The caller is responsible for applying mutations correctly.
-        json mutations;
-        mutations[list_field] = expanded;
-        return mutations;
+        return json::object();
     }
-    
+
     if (actual_length != required_length) {
-        throw ValidationError("(" + std::to_string(actual_length) + " != " + 
+        throw ValidationError("(" + std::to_string(actual_length) + " != " +
                               std::to_string(required_length) + ")");
     }
-    
-    return json::object();  // No mutations needed
-}
 
-json default_bounds_real(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Field names are hardcoded
-    // literals[0] = lower_default, literals[1] = upper_default
-    const std::string lower_field = "lower_bounds";
-    const std::string upper_field = "upper_bounds";
-    const std::string count_field = "count";
-    
-    double lower_default = literals[0].get<double>();
-    double upper_default = literals[1].get<double>();
-    
-    if (!instance.contains(count_field)) {
-        throw ValidationError("count field '" + count_field + "' not found");
-    }
-    
-    int required_length = instance.at(count_field).get<int>();
-    json mutations;
-    
-    bool lower_missing = !instance.contains(lower_field) || 
-                         instance.at(lower_field).is_null();
-    if (lower_missing) {
-        mutations[lower_field] = json::array_t(required_length, lower_default);
-    }
-    
-    bool upper_missing = !instance.contains(upper_field) || 
-                         instance.at(upper_field).is_null();
-    if (upper_missing) {
-        mutations[upper_field] = json::array_t(required_length, upper_default);
-    }
-    
-    return mutations;
-}
-
-json default_bounds_int(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Field names are hardcoded
-    // literals[0] = lower_default, literals[1] = upper_default
-    const std::string lower_field = "lower_bounds";
-    const std::string upper_field = "upper_bounds";
-    const std::string count_field = "count";
-    
-    int lower_default = literals[0].get<int>();
-    int upper_default = literals[1].get<int>();
-    
-    if (!instance.contains(count_field)) {
-        throw ValidationError("count field '" + count_field + "' not found");
-    }
-    
-    int required_length = instance.at(count_field).get<int>();
-    json mutations;
-    
-    bool lower_missing = !instance.contains(lower_field) || 
-                         instance.at(lower_field).is_null();
-    if (lower_missing) {
-        mutations[lower_field] = json::array_t(required_length, lower_default);
-    }
-    
-    bool upper_missing = !instance.contains(upper_field) || 
-                         instance.at(upper_field).is_null();
-    if (upper_missing) {
-        mutations[upper_field] = json::array_t(required_length, upper_default);
-    }
-    
-    return mutations;
-}
-
-json default_initial_point_real(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // fields[0] = target field (initial_point or initial_state)
-    // lower_bounds, upper_bounds, count are hardcoded
-    const std::string& ip_field = fields[0];
-    const std::string lower_field = "lower_bounds";
-    const std::string upper_field = "upper_bounds";
-    const std::string count_field = "count";
-    
-    if (!instance.contains(count_field)) {
-        throw ValidationError("field '" + count_field + "' not found");
-    }
-    if (!instance.contains(lower_field) || instance.at(lower_field).is_null()) {
-        throw ValidationError("field '" + lower_field + "' not found or null");
-    }
-    if (!instance.contains(upper_field) || instance.at(upper_field).is_null()) {
-        throw ValidationError("field '" + upper_field + "' not found or null");
-    }
-    
-    int required_length = instance.at(count_field).get<int>();
-    const auto& lower_bounds = instance.at(lower_field);
-    const auto& upper_bounds = instance.at(upper_field);
-    
-    bool ip_missing = !instance.contains(ip_field) || 
-                       instance.at(ip_field).is_null();
-    
-    if (ip_missing) {
-        json initial_point = json::array();
-        
-        for (int i = 0; i < required_length; ++i) {
-            double lb = lower_bounds[i].get<double>();
-            double ub = upper_bounds[i].get<double>();
-            
-            bool lb_finite = std::isfinite(lb);
-            bool ub_finite = std::isfinite(ub);
-            
-            double val;
-            if (lb_finite && ub_finite) {
-                val = (lb + ub) / 2.0;
-            } else if (lb_finite) {
-                val = lb;
-            } else if (ub_finite) {
-                val = ub;
-            } else {
-                val = 0.0;
-            }
-            initial_point.push_back(val);
-        }
-        
-        json mutations;
-        mutations[ip_field] = initial_point;
-        return mutations;
-    } else {
-        json initial_point = instance.at(ip_field);
-        bool changed = false;
-        
-        for (int i = 0; i < required_length; ++i) {
-            double val = initial_point[i].get<double>();
-            double lb = lower_bounds[i].get<double>();
-            double ub = upper_bounds[i].get<double>();
-            
-            if (val < lb) {
-                initial_point[i] = lb;
-                changed = true;
-            } else if (val > ub) {
-                initial_point[i] = ub;
-                changed = true;
-            }
-        }
-        
-        if (changed) {
-            json mutations;
-            mutations[ip_field] = initial_point;
-            return mutations;
-        }
-    }
-    
-    return json::object();
-}
-
-json default_initial_point_int(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // fields[0] = target field (initial_point or initial_state)
-    // lower_bounds, upper_bounds, count are hardcoded
-    const std::string& ip_field = fields[0];
-    const std::string lower_field = "lower_bounds";
-    const std::string upper_field = "upper_bounds";
-    const std::string count_field = "count";
-    
-    if (!instance.contains(count_field)) {
-        throw ValidationError("field '" + count_field + "' not found");
-    }
-    if (!instance.contains(lower_field) || instance.at(lower_field).is_null()) {
-        throw ValidationError("field '" + lower_field + "' not found or null");
-    }
-    if (!instance.contains(upper_field) || instance.at(upper_field).is_null()) {
-        throw ValidationError("field '" + upper_field + "' not found or null");
-    }
-    
-    int required_length = instance.at(count_field).get<int>();
-    const auto& lower_bounds = instance.at(lower_field);
-    const auto& upper_bounds = instance.at(upper_field);
-    
-    bool ip_missing = !instance.contains(ip_field) || 
-                       instance.at(ip_field).is_null();
-    
-    if (ip_missing) {
-        json initial_point = json::array();
-        const int int_min = std::numeric_limits<int>::min();
-        const int int_max = std::numeric_limits<int>::max();
-        
-        for (int i = 0; i < required_length; ++i) {
-            int lb = lower_bounds[i].get<int>();
-            int ub = upper_bounds[i].get<int>();
-            int val;
-            if (int_min < lb && ub < int_max) {
-                // Integer midpoint, truncating toward zero to match C++.
-                val = lb + (ub - lb) / 2;
-            } else if (lb > 0) {
-                val = lb;
-            } else if (ub < 0) {
-                val = ub;
-            } else {
-                val = 0;
-            }
-            initial_point.push_back(val);
-        }
-        
-        json mutations;
-        mutations[ip_field] = initial_point;
-        return mutations;
-    } else {
-        json initial_point = instance.at(ip_field);
-        bool changed = false;
-        
-        for (int i = 0; i < required_length; ++i) {
-            int val = initial_point[i].get<int>();
-            int lb = lower_bounds[i].get<int>();
-            int ub = upper_bounds[i].get<int>();
-            
-            if (val < lb) {
-                initial_point[i] = lb;
-                changed = true;
-            } else if (val > ub) {
-                initial_point[i] = ub;
-                changed = true;
-            }
-        }
-        
-        if (changed) {
-            json mutations;
-            mutations[ip_field] = initial_point;
-            return mutations;
-        }
-    }
-    
     return json::object();
 }
 
@@ -860,20 +575,28 @@ json check_sum_equals_length(
         throw ValidationError("field '" + levels_list_field + "' is not an array");
     }
     
-    // Sum the num_list
+    // Sum the num_list.  When num_list has exactly 1 element and the instance
+    // carries a "count" field, broadcast: treat the single entry as applying to
+    // all `count` variables (compare_len1 no longer expands the array itself).
     int64_t sum = 0;
-    for (const auto& elem : num_list) {
-        sum += elem.get<int64_t>();
+    if (num_list.size() == 1 &&
+        instance.contains("count") && instance["count"].is_number_integer()) {
+        int64_t count = instance["count"].get<int64_t>();
+        sum = count * num_list[0].get<int64_t>();
+    } else {
+        for (const auto& elem : num_list) {
+            sum += elem.get<int64_t>();
+        }
     }
-    
+
     auto levels_length = static_cast<int64_t>(levels_list.size());
-    
+
     if (sum != levels_length) {
-        throw ValidationError("sum of " + num_list_field + " (" + std::to_string(sum) + 
-                              ") does not equal length of " + levels_list_field + 
+        throw ValidationError("sum of " + num_list_field + " (" + std::to_string(sum) +
+                              ") does not equal length of " + levels_list_field +
                               " (" + std::to_string(levels_length) + ")");
     }
-    
+
     return json::object();
 }
 
@@ -1207,95 +930,6 @@ namespace {
     }
 }  // anonymous namespace
 
-json check_response_descriptors(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Check if descriptors already provided
-    size_t descriptors_len = get_array_length(instance, "descriptors");
-    if (descriptors_len > 0) {
-        return json::object();  // Already set, no mutations
-    }
-    
-    json mutations;
-    std::vector<std::string> labels;
-    
-    // Navigate the nested response_type structure
-    const json* response_type = resolve_path(instance, "response_type");
-    if (response_type == nullptr) {
-        return json::object();
-    }
-    
-    // CalibrationTerms case: response_type.calibration_terms
-    const json* calibration_terms = resolve_path(*response_type, "calibration_terms");
-    if (calibration_terms != nullptr) {
-        size_t num_cal = get_or_default<size_t>(*calibration_terms, "count", 0);
-        
-        // Get constraint counts from nested models
-        const json* ineq = resolve_path(*calibration_terms, "nonlinear_inequality_constraints");
-        const json* eq = resolve_path(*calibration_terms, "nonlinear_equality_constraints");
-        size_t num_ineq = ineq ? get_or_default<size_t>(*ineq, "count", 0) : 0;
-        size_t num_eq = eq ? get_or_default<size_t>(*eq, "count", 0) : 0;
-        
-        size_t nf = num_cal + num_ineq + num_eq;
-        labels.reserve(nf);
-        
-        // Add least_sq_term labels
-        auto lsq_labels = build_labels("least_sq_term_", 0, num_cal);
-        labels.insert(labels.end(), lsq_labels.begin(), lsq_labels.end());
-        
-        // Add nonlinear inequality constraint labels
-        auto ineq_labels = build_labels("nln_ineq_con_", 0, num_ineq);
-        labels.insert(labels.end(), ineq_labels.begin(), ineq_labels.end());
-        
-        // Add nonlinear equality constraint labels
-        auto eq_labels = build_labels("nln_eq_con_", 0, num_eq);
-        labels.insert(labels.end(), eq_labels.begin(), eq_labels.end());
-    }
-    
-    // ObjectiveFunctions case: response_type.objective_functions
-    const json* objective_functions = resolve_path(*response_type, "objective_functions");
-    if (objective_functions != nullptr) {
-        size_t num_obj = get_or_default<size_t>(*objective_functions, "count", 0);
-        
-        // Get constraint counts from nested models
-        const json* ineq = resolve_path(*objective_functions, "nonlinear_inequality_constraints");
-        const json* eq = resolve_path(*objective_functions, "nonlinear_equality_constraints");
-        size_t num_ineq = ineq ? get_or_default<size_t>(*ineq, "count", 0) : 0;
-        size_t num_eq = eq ? get_or_default<size_t>(*eq, "count", 0) : 0;
-        
-        size_t nf = num_obj + num_ineq + num_eq;
-        labels.reserve(nf);
-        
-        // Add objective function labels
-        auto obj_labels = build_labels("obj_fn_", 0, num_obj);
-        labels.insert(labels.end(), obj_labels.begin(), obj_labels.end());
-        
-        // Add nonlinear inequality constraint labels  
-        auto ineq_labels = build_labels("nln_ineq_con_", 0, num_ineq);
-        labels.insert(labels.end(), ineq_labels.begin(), ineq_labels.end());
-        
-        // Add nonlinear equality constraint labels
-        auto eq_labels = build_labels("nln_eq_con_", 0, num_eq);
-        labels.insert(labels.end(), eq_labels.begin(), eq_labels.end());
-    }
-    
-    // ResponseFunctions case: response_type.response_functions
-    const json* response_functions = resolve_path(*response_type, "response_functions");
-    if (response_functions != nullptr) {
-        size_t num_resp = get_or_default<size_t>(*response_functions, "count", 0);
-        labels = build_labels("response_fn_", 0, num_resp);
-    }
-    
-    if (!labels.empty()) {
-        mutations["descriptors"] = labels;
-    }
-    
-    return mutations;
-}
-
 json check_fd_gradient_step_size(
     const json& instance,
     const std::vector<std::string>& fields,
@@ -1473,65 +1107,6 @@ json check_mixed_hessians(
     return json::object();
 }
 
-json default_inequality_bounds(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Set default values for inequality constraint bounds
-    // Applied to nested models like ObjectiveFunctionsNonlinearInequalityConstraints
-    // Uses fields: count, lower_bounds, upper_bounds
-    
-    double dbl_inf = std::numeric_limits<double>::infinity();
-    json mutations;
-    
-    size_t count = get_or_default<size_t>(instance, "count", 0);
-    if (count == 0) {
-        return json::object();
-    }
-    
-    // Default lower bounds to -inf
-    size_t lower_len = get_array_length(instance, "lower_bounds");
-    if (lower_len == 0) {
-        mutations["lower_bounds"] = json::array_t(count, -dbl_inf);
-    }
-    
-    // Default upper bounds to 0.0 (one-sided g(x) <= 0)
-    size_t upper_len = get_array_length(instance, "upper_bounds");
-    if (upper_len == 0) {
-        mutations["upper_bounds"] = json::array_t(count, 0.0);
-    }
-    
-    return mutations;
-}
-
-json default_equality_targets(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Set default values for equality constraint targets
-    // Applied to nested models like ObjectiveFunctionsNonlinearEqualityConstraints
-    // Uses fields: count, targets
-    
-    json mutations;
-    
-    size_t count = get_or_default<size_t>(instance, "count", 0);
-    if (count == 0) {
-        return json::object();
-    }
-    
-    // Default targets to 0.0
-    size_t targets_len = get_array_length(instance, "targets");
-    if (targets_len == 0) {
-        mutations["targets"] = json::array_t(count, 0.0);
-    }
-    
-    return mutations;
-}
-
 json check_response_descriptors_length(
     const json& instance,
     const std::vector<std::string>& fields,
@@ -1542,7 +1117,7 @@ json check_response_descriptors_length(
     
     size_t descriptors_len = get_array_length(instance, "descriptors");
     if (descriptors_len == 0) {
-        return json::object();  // Will be set to defaults by check_response_descriptors
+        return json::object();  // Defaults are provided by the _computed_descriptors computed field
     }
     
     // Calculate total number of functions
@@ -1757,29 +1332,25 @@ json check_constraint_bounds_ordering(
     const json& literals,
     const std::string& context
 ) {
-    // Verify that lower_bounds are element-wise less than upper_bounds
-    // Applied to nonlinear_inequality_constraints
-    
-    const json* lower_ptr = resolve_path(instance, "lower_bounds");
-    const json* upper_ptr = resolve_path(instance, "upper_bounds");
-    
-    if (lower_ptr == nullptr || upper_ptr == nullptr) {
-        return json::object();
-    }
-    
-    const json& lower = *lower_ptr;
-    const json& upper = *upper_ptr;
-    
+    // Verify that lower_bounds are element-wise <= upper_bounds.
+    // Uses effective bounds by calling the computed functions directly so that
+    // absent user bounds are treated as their defaults (-inf / 0.0) rather than
+    // skipped.  This catches e.g. user lower_bound = 0.5 with no upper_bound
+    // (effective upper = 0.0, which would be violated).
+
+    const json lower = dakota::computed_fields::nln_inequality_lower_bounds(instance);
+    const json upper = dakota::computed_fields::nln_inequality_upper_bounds(instance);
+
     if (!lower.is_array() || !upper.is_array()) {
         return json::object();
     }
-    
+
     size_t n = std::min(lower.size(), upper.size());
-    
+
     for (size_t i = 0; i < n; ++i) {
         double lb = lower[i].get<double>();
         double ub = upper[i].get<double>();
-        
+
         // Allow equal bounds (equality constraint behavior)
         // but lower must not exceed upper
         if (lb > ub) {
@@ -1789,7 +1360,7 @@ json check_constraint_bounds_ordering(
             );
         }
     }
-    
+
     return json::object();
 }
 
@@ -1820,41 +1391,6 @@ json check_variable_descriptors_length(
     }
     
     return json::object();
-}
-
-json default_variable_descriptors(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-) {
-    // Generate default descriptors with prefix from literals[0]
-    // Format: prefix + "1", prefix + "2", etc.
-    
-    size_t descriptors_len = get_array_length(instance, "descriptors");
-    if (descriptors_len > 0) {
-        return json::object();  // Already has descriptors
-    }
-    
-    size_t count = get_or_default<size_t>(instance, "count", 0);
-    if (count == 0) {
-        return json::object();
-    }
-    
-    // Get prefix from literals
-    std::string prefix = "var_";
-    if (!literals.empty() && literals[0].is_string()) {
-        prefix = literals[0].get<std::string>();
-    }
-    
-    json mutations;
-    json labels = json::array();
-    for (size_t i = 1; i <= count; ++i) {
-        labels.push_back(prefix + std::to_string(i));
-    }
-    mutations["descriptors"] = labels;
-    
-    return mutations;
 }
 
 json check_variable_bounds_ordering(
@@ -1942,71 +1478,104 @@ json check_all_variable_descriptors_unique(
     const json& literals,
     const std::string& context
 ) {
-    // Check that all variable descriptors across all variable types are unique
-    // Runs on VariablesConfig
-    
-    // List of all variable type field paths that have descriptors
-    static const std::vector<std::string> var_paths = {
-        "continuous_design.descriptors",
-        "discrete_design_range.descriptors",
-        "discrete_design_set.integer.descriptors",
-        "discrete_design_set.string.descriptors",
-        "discrete_design_set.real.descriptors",
-        "normal_uncertain.descriptors",
-        "lognormal_uncertain.descriptors",
-        "uniform_uncertain.descriptors",
-        "loguniform_uncertain.descriptors",
-        "triangular_uncertain.descriptors",
-        "exponential_uncertain.descriptors",
-        "beta_uncertain.descriptors",
-        "gamma_uncertain.descriptors",
-        "gumbel_uncertain.descriptors",
-        "frechet_uncertain.descriptors",
-        "weibull_uncertain.descriptors",
-        "histogram_bin_uncertain.descriptors",
-        "poisson_uncertain.descriptors",
-        "binomial_uncertain.descriptors",
-        "negative_binomial_uncertain.descriptors",
-        "geometric_uncertain.descriptors",
-        "hypergeometric_uncertain.descriptors",
-        "histogram_point_uncertain.integer.descriptors",
-        "histogram_point_uncertain.string.descriptors",
-        "histogram_point_uncertain.real.descriptors",
-        "continuous_interval_uncertain.descriptors",
-        "discrete_interval_uncertain.descriptors",
-        "discrete_uncertain_set.integer.descriptors",
-        "discrete_uncertain_set.string.descriptors",
-        "discrete_uncertain_set.real.descriptors",
-        "continuous_state.descriptors",
-        "discrete_state_range.descriptors",
-        "discrete_state_set.integer.descriptors",
-        "discrete_state_set.string.descriptors",
-        "discrete_state_set.real.descriptors"
+    // Check that all variable descriptors across all variable types are unique.
+    // Runs on VariablesConfig (the parent block).
+    //
+    // This check runs on the parent BEFORE children's computed fields are
+    // evaluated, so _computed_descriptors keys are not yet present in the
+    // instance JSON.  Instead we call each child's descriptor function directly
+    // on the user-only child JSON.  If a child is malformed (e.g. count
+    // mismatched with descriptors), the descriptor functions may throw; we
+    // catch and skip those children — the child's own validation will report
+    // the real error.
+
+    using DescriptorFn = json (*)(const json&);
+    using namespace dakota::computed_fields;
+
+    // Table: { navigation path into the VariablesConfig JSON, descriptor function }
+    // Path is a 1- or 2-element vector of JSON object keys.
+    // This table must match src/dakota.json x-computed-fields entries under
+    // VariablesConfig.  It is validated by the Python guard test
+    // TestCheckAllVariableDescriptorsUniqueTableGuard in test_validation.py.
+    struct VarEntry {
+        std::vector<std::string> path;
+        DescriptorFn fn;
     };
-    
+    static const std::vector<VarEntry> var_table = {
+        {{"continuous_design"},                           continuous_design_descriptors},
+        {{"discrete_design_range"},                       discrete_design_range_descriptors},
+        {{"discrete_design_set", "integer"},              discrete_design_set_integer_descriptors},
+        {{"discrete_design_set", "string"},               discrete_design_set_string_descriptors},
+        {{"discrete_design_set", "real"},                 discrete_design_set_real_descriptors},
+        {{"normal_uncertain"},                            normal_uncertain_descriptors},
+        {{"lognormal_uncertain"},                         lognormal_uncertain_descriptors},
+        {{"uniform_uncertain"},                           uniform_uncertain_descriptors},
+        {{"loguniform_uncertain"},                        loguniform_uncertain_descriptors},
+        {{"triangular_uncertain"},                        triangular_uncertain_descriptors},
+        {{"exponential_uncertain"},                       exponential_uncertain_descriptors},
+        {{"beta_uncertain"},                              beta_uncertain_descriptors},
+        {{"gamma_uncertain"},                             gamma_uncertain_descriptors},
+        {{"gumbel_uncertain"},                            gumbel_uncertain_descriptors},
+        {{"frechet_uncertain"},                           frechet_uncertain_descriptors},
+        {{"weibull_uncertain"},                           weibull_uncertain_descriptors},
+        {{"histogram_bin_uncertain"},                     histogram_bin_uncertain_descriptors},
+        {{"poisson_uncertain"},                           poisson_uncertain_descriptors},
+        {{"binomial_uncertain"},                          binomial_uncertain_descriptors},
+        {{"negative_binomial_uncertain"},                 negative_binomial_uncertain_descriptors},
+        {{"geometric_uncertain"},                         geometric_uncertain_descriptors},
+        {{"hypergeometric_uncertain"},                    hypergeometric_uncertain_descriptors},
+        {{"histogram_point_uncertain", "integer"},        histogram_point_integer_descriptors},
+        {{"histogram_point_uncertain", "string"},         histogram_point_string_descriptors},
+        {{"histogram_point_uncertain", "real"},           histogram_point_real_descriptors},
+        {{"continuous_interval_uncertain"},               continuous_interval_uncertain_descriptors},
+        {{"discrete_interval_uncertain"},                 discrete_interval_uncertain_descriptors},
+        {{"discrete_uncertain_set", "integer"},           discrete_uncertain_set_integer_descriptors},
+        {{"discrete_uncertain_set", "string"},            discrete_uncertain_set_string_descriptors},
+        {{"discrete_uncertain_set", "real"},              discrete_uncertain_set_real_descriptors},
+        {{"continuous_state"},                            continuous_state_descriptors},
+        {{"discrete_state_range"},                        discrete_state_range_descriptors},
+        {{"discrete_state_set", "integer"},               discrete_state_set_integer_descriptors},
+        {{"discrete_state_set", "string"},                discrete_state_set_string_descriptors},
+        {{"discrete_state_set", "real"},                  discrete_state_set_real_descriptors},
+    };
+
     std::unordered_set<std::string> all_descriptors;
-    
-    for (const auto& path : var_paths) {
-        const json* descriptors_ptr = resolve_path(instance, path);
-        if (descriptors_ptr == nullptr || !descriptors_ptr->is_array()) {
+
+    for (const auto& entry : var_table) {
+        // Navigate to the child JSON block.
+        const json* child = &instance;
+        for (const auto& key : entry.path) {
+            if (!child->is_object() || !child->contains(key) || (*child)[key].is_null()) {
+                child = nullptr;
+                break;
+            }
+            child = &(*child)[key];
+        }
+        if (child == nullptr || child->is_null()) continue;
+
+        // Call the descriptor function.  If the child block is malformed
+        // (e.g. count is missing or non-integer), the function may throw.
+        // Skip that child — its own validator will report the real error.
+        json descriptors;
+        try {
+            descriptors = entry.fn(*child);
+        } catch (...) {
             continue;
         }
-        
-        for (const auto& desc : *descriptors_ptr) {
-            if (!desc.is_string()) {
-                continue;
-            }
-            const std::string& descriptor = desc.get<std::string>();
-            
-            if (all_descriptors.count(descriptor) > 0) {
+
+        if (!descriptors.is_array()) continue;
+        for (const auto& desc : descriptors) {
+            if (!desc.is_string()) continue;
+            const std::string& d = desc.get<std::string>();
+            if (all_descriptors.count(d) > 0) {
                 throw ValidationError(
-                    "Duplicate variable descriptor '" + descriptor + "' found across variable types"
+                    "Duplicate variable descriptor '" + d + "' found across variable types"
                 );
             }
-            all_descriptors.insert(descriptor);
+            all_descriptors.insert(d);
         }
     }
-    
+
     return json::object();
 }
 

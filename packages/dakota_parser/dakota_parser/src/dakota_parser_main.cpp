@@ -121,6 +121,7 @@ void print_usage(const char* prog)
     std::cout << "\nCommon options (both modes):\n";
     std::cout << "  --no-validate        Skip constraint/cross-field validation\n";
     std::cout << "  --no-semantic        Skip semantic analysis\n";
+    std::cout << "  --no-computed        Validate but do not add computed fields; output is suitable as JSON input\n";
     std::cout << "  --debug              Enable debug output\n";
     std::cout << "  -h, --help           Show this help message\n";
     std::cout << "\nExamples:\n";
@@ -139,13 +140,14 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    bool enable_trace  = false;
-    bool do_analyze    = false;
-    bool do_validate   = true;
-    bool do_semantic   = true;
-    bool output_json   = false;
-    bool force_json_in = false;
-    bool force_dsl_in  = false;
+    bool enable_trace    = false;
+    bool do_analyze      = false;
+    bool do_validate     = true;
+    bool do_semantic     = true;
+    bool output_json     = false;
+    bool force_json_in   = false;
+    bool force_dsl_in    = false;
+    bool do_compute      = true;
     std::string filename;
 
     for (int i = 1; i < argc; ++i) {
@@ -158,6 +160,8 @@ int main(int argc, char* argv[])
             do_validate = false;
         } else if (arg == "--no-semantic") {
             do_semantic = false;
+        } else if (arg == "--no-computed") {
+            do_compute = false;
         } else if (arg == "--json") {
             output_json = true;
         } else if (arg == "--json-input") {
@@ -310,7 +314,8 @@ int main(int argc, char* argv[])
         dakota::validation_metadata::g_validation_debug = dakota::g_enable_debug;
         std::vector<std::string> val_errors;
         const int n_errors =
-            dakota::validation_metadata::validate_json_document(json_output, val_errors);
+            dakota::validation_metadata::validate_json_document(json_output, val_errors,
+                                                                 false, do_compute);
         if (n_errors > 0) {
             for (const auto& e : val_errors) {
                 std::cerr << "Error: " << e << "\n";

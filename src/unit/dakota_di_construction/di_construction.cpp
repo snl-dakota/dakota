@@ -142,6 +142,38 @@ std::shared_ptr<Interface> make_test_interface(
 #endif
 }
 
+// Helper: validate a JSON block through the appropriate per-block validator
+// (which adds computed fields such as _computed_descriptors) before
+// materializing it.  Real callers (Study.cpp, the Python path) always
+// validate first; this helper brings unit-test materializations in line.
+static IRStore materialize_validated(InstructionMaterializer& materializer,
+                                     const json& j,
+                                     irgen::BlockType bt)
+{
+  switch (bt) {
+    case irgen::BlockType::Environment:
+      return materializer.materialize_block(
+        dakota::validate_environment_block_json_to_json(j), bt);
+    case irgen::BlockType::Method:
+      return materializer.materialize_block(
+        dakota::validate_method_block_json_to_json(j), bt);
+    case irgen::BlockType::Model:
+      return materializer.materialize_block(
+        dakota::validate_model_block_json_to_json(j), bt);
+    case irgen::BlockType::Variables:
+      return materializer.materialize_block(
+        dakota::validate_variables_block_json_to_json(j), bt);
+    case irgen::BlockType::Interface:
+      return materializer.materialize_block(
+        dakota::validate_interface_block_json_to_json(j), bt);
+    case irgen::BlockType::Responses:
+      return materializer.materialize_block(
+        dakota::validate_responses_block_json_to_json(j), bt);
+    default:
+      return materializer.materialize_block(j, bt);
+  }
+}
+
 void materialize_pilot_blocks(InstructionMaterializer& materializer,
                               IRStore& method_store,
                               IRStore& variables_store,
@@ -181,13 +213,13 @@ void materialize_pilot_blocks(InstructionMaterializer& materializer,
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 IRStore make_nested_model_store(const IRStore& base_model_store)
@@ -224,7 +256,7 @@ IRStore make_concurrent_multistart_store(InstructionMaterializer& materializer)
     }}
   };
 
-  return materializer.materialize_block(method_json, irgen::BlockType::Method);
+  return materialize_validated(materializer, method_json, irgen::BlockType::Method);
 }
 
 void materialize_default_opt_blocks(InstructionMaterializer& materializer,
@@ -262,12 +294,12 @@ void materialize_default_opt_blocks(InstructionMaterializer& materializer,
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 void materialize_default_lsq_blocks(InstructionMaterializer& materializer,
@@ -300,12 +332,12 @@ void materialize_default_lsq_blocks(InstructionMaterializer& materializer,
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 void materialize_default_interval_blocks(InstructionMaterializer& materializer,
@@ -338,12 +370,12 @@ void materialize_default_interval_blocks(InstructionMaterializer& materializer,
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 void materialize_default_local_interval_blocks(InstructionMaterializer& materializer,
@@ -376,12 +408,12 @@ void materialize_default_local_interval_blocks(InstructionMaterializer& material
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 void materialize_default_verification_blocks(InstructionMaterializer& materializer,
@@ -412,12 +444,12 @@ void materialize_default_verification_blocks(InstructionMaterializer& materializ
     }}
   };
 
-  const json model_json = json::object();
+  const json model_json = {{"single", json::object()}};
 
-  variables_store = materializer.materialize_block(variables_json, irgen::BlockType::Variables);
-  responses_store = materializer.materialize_block(responses_json, irgen::BlockType::Responses);
-  interface_store = materializer.materialize_block(interface_json, irgen::BlockType::Interface);
-  model_store = materializer.materialize_block(model_json, irgen::BlockType::Model);
+  variables_store = materialize_validated(materializer, variables_json, irgen::BlockType::Variables);
+  responses_store = materialize_validated(materializer, responses_json, irgen::BlockType::Responses);
+  interface_store = materialize_validated(materializer, interface_json, irgen::BlockType::Interface);
+  model_store = materialize_validated(materializer, model_json, irgen::BlockType::Model);
 }
 
 TEST(di_construction_tests, can_construct_pilot_components_from_irstores_with_default_services)
@@ -641,7 +673,9 @@ TEST(di_construction_tests, study_irstore_factories_accept_materialized_configur
   EXPECT_EQ(response.num_functions(),
             Response(responses_store, *variables).num_functions());
 
-  // Direct C++ JSON callers still receive input validation.
+  // Direct C++ JSON callers still receive input validation: an unknown
+  // property (initial_point_user_provided was removed in step 7) is rejected
+  // as an unexpected property because additionalProperties is false.
   const json invalid_variables = {{"uniform_uncertain", {
     {"count", 2}, {"lower_bounds", {0.0, 0.0}},
     {"upper_bounds", {1.0, 1.0}}, {"initial_point_user_provided", false}
@@ -881,7 +915,7 @@ struct DOTTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "DOT";
@@ -896,11 +930,11 @@ struct APPSTestTraits {
     const json method_json = {
       {"asynch_pattern_search", {
         {"variable_tolerance", 1.e-10},
-        {"synchronization blocking"}
+        {"synchronization", {{"blocking", true}}}
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "APPS";
@@ -916,15 +950,15 @@ struct COLINTestTraits {
       {"coliny_ea", {
         {"seed", 11011011},
         {"population_size", 100},
-        {"fitness_type", "merit_function"},
-        {"mutation_type", "offset_normal"},
+        {"fitness_type", {{"merit_function", true}}},
+        {"mutation_type", {{"strategy", {{"offset_normal", json::object()}}}}},
         {"mutation_rate", 1.0},
-        {"crossover_type", "two_point"},
+        {"crossover_type", {{"two_point", true}}},
         {"crossover_rate", 0.0}
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "COLIN";
@@ -940,7 +974,7 @@ struct PebblTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "Pebbl";
@@ -959,7 +993,7 @@ struct CONMINTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "CONMIN";
@@ -978,7 +1012,7 @@ struct JEGATestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "JEGA";
@@ -991,10 +1025,10 @@ struct NCSUTestTraits {
 
   static IRStore make_method_store(InstructionMaterializer& materializer) {
     const json method_json = {
-      {"ncsu_direct", {} }
+      {"ncsu_direct", json::object()}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "NCSU";
@@ -1015,7 +1049,7 @@ struct ROLTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "ROL";
@@ -1028,10 +1062,10 @@ struct NomadTestTraits {
 
   static IRStore make_method_store(InstructionMaterializer& materializer) {
     const json method_json = {
-      {"mesh_adaptive_search", {} }
+      {"mesh_adaptive_search", json::object()}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "Nomad";
@@ -1053,7 +1087,7 @@ struct NPSOLTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "NPSOL";
@@ -1066,10 +1100,10 @@ struct NLPQLPTestTraits {
 
   static IRStore make_method_store(InstructionMaterializer& materializer) {
     const json method_json = {
-      {"npsol_sqp", {} }
+      {"nlpql_sqp", json::object()}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "NLPQL";
@@ -1087,7 +1121,7 @@ struct NonlinearCGTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "NonlinearCG";
@@ -1100,7 +1134,7 @@ struct NOWPACTestTraits {
   static IRStore make_method_store(InstructionMaterializer& materializer) {
     const json method_json = { {"nowpac", json::object()} };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "NOWPAC";
@@ -1112,7 +1146,7 @@ struct SNOWPACTestTraits {
   static IRStore make_method_store(InstructionMaterializer& materializer) {
     const json method_json = { {"snowpac", {{"seed", 1234}}} };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "SNOWPAC";
@@ -1129,7 +1163,7 @@ struct OptDartsTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "OptDarts";
@@ -1147,7 +1181,7 @@ struct SNLLTestTraits {
       }}
     };
 
-    return materializer.materialize_block(method_json, irgen::BlockType::Method);
+    return materialize_validated(materializer, method_json, irgen::BlockType::Method);
   }
 
   static constexpr const char* name = "SNLL";
@@ -1238,7 +1272,7 @@ TEST(di_construction_tests, pebbl_minimizer_uses_injected_method)
 
   method_store = PebblTestTraits::make_method_store(materializer);
   const IRStore sub_store = SNLLTestTraits::make_method_store(materializer);
-  const IRStore name_store = materializer.materialize_block(
+  const IRStore name_store = materialize_validated(materializer, 
     json{{"branch_and_bound",
           {{"sub_method", {{"method_name", {{"name", "optpp_q_newton"}}}}}}}},
     irgen::BlockType::Method);
@@ -1356,7 +1390,7 @@ TEST(di_construction_tests, can_construct_nl2sol_leastsq_from_irstore)
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_lsq_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -1394,7 +1428,7 @@ TEST(di_construction_tests, nl2sol_leastsq_throws_on_inconsistent_runtime_servic
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_lsq_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -1422,19 +1456,19 @@ TEST(di_construction_tests, can_construct_nond_local_single_interval_from_irstor
 #ifdef HAVE_NPSOL
   const json method_json = {
     {"local_interval_est", {
-      {"solution_approach", {{"sqp", true}}},
+      {"optimization_solver", {{"sqp", true}}},
       {"convergence_tolerance", 1.e-4}
     }}
   };
 #else
   const json method_json = {
     {"local_interval_est", {
-      {"solution_approach", {{"nip", true}}},
+      {"optimization_solver", {{"nip", true}}},
       {"convergence_tolerance", 1.e-4}
     }}
   };
 #endif
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_local_interval_blocks(materializer, variables_store,
                                             responses_store, interface_store, model_store);
 
@@ -1461,19 +1495,19 @@ TEST(di_construction_tests, nond_local_single_interval_throws_on_inconsistent_ru
 #ifdef HAVE_NPSOL
   const json method_json = {
     {"local_interval_est", {
-      {"solution_approach", {{"sqp", true}}},
+      {"optimization_solver", {{"sqp", true}}},
       {"convergence_tolerance", 1.e-4}
     }}
   };
 #else
   const json method_json = {
     {"local_interval_est", {
-      {"solution_approach", {{"nip", true}}},
+      {"optimization_solver", {{"nip", true}}},
       {"convergence_tolerance", 1.e-4}
     }}
   };
 #endif
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_local_interval_blocks(materializer, variables_store,
                                             responses_store, interface_store, model_store);
 
@@ -1505,7 +1539,7 @@ TEST(di_construction_tests, can_construct_rich_extrap_verification_from_irstore)
       {"max_iterations", 4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_verification_blocks(materializer, variables_store,
                                           responses_store, interface_store, model_store);
 
@@ -1537,7 +1571,7 @@ TEST(di_construction_tests, rich_extrap_verification_throws_on_inconsistent_runt
       {"max_iterations", 4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_verification_blocks(materializer, variables_store,
                                           responses_store, interface_store, model_store);
 
@@ -1561,12 +1595,13 @@ TEST(di_construction_tests, can_construct_nond_lhs_single_interval_from_irstore)
   IRStore method_store, variables_store, responses_store, interface_store, model_store;
 
   const json method_json = {
-    {"local_interval_est", {
+    {"global_interval_est", {
+      {"solution_approach", {{"lhs", true}}},
       {"samples", 4},
       {"seed", 1234}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_interval_blocks(materializer, variables_store,
                                       responses_store, interface_store, model_store);
 
@@ -1591,12 +1626,13 @@ TEST(di_construction_tests, nond_lhs_single_interval_throws_on_inconsistent_runt
   IRStore method_store, variables_store, responses_store, interface_store, model_store;
 
   const json method_json = {
-    {"local_interval_est", {
+    {"global_interval_est", {
+      {"solution_approach", {{"lhs", true}}},
       {"samples", 4},
       {"seed", 1234}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_interval_blocks(materializer, variables_store,
                                       responses_store, interface_store, model_store);
 
@@ -1625,7 +1661,7 @@ TEST(di_construction_tests, can_construct_param_study_from_irstore)
       {"num_steps", 2}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -1655,7 +1691,7 @@ TEST(di_construction_tests, param_study_throws_on_inconsistent_runtime_services)
       {"num_steps", 2}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -1688,7 +1724,7 @@ TEST(di_construction_tests, can_construct_nond_global_single_interval_from_irsto
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_interval_blocks(materializer, variables_store,
                                       responses_store, interface_store, model_store);
 
@@ -1721,7 +1757,7 @@ TEST(di_construction_tests, nond_global_single_interval_throws_on_inconsistent_r
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_interval_blocks(materializer, variables_store,
                                       responses_store, interface_store, model_store);
 
@@ -1754,7 +1790,7 @@ TEST(di_construction_tests, can_construct_effglobal_minimizer_from_irstore)
       {"gaussian_process", {{"dakota", true}}}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -1788,7 +1824,7 @@ TEST(di_construction_tests, effglobal_minimizer_throws_on_inconsistent_runtime_s
       {"gaussian_process", {{"dakota", true}}}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2134,7 +2170,7 @@ static std::shared_ptr<SimulationModel> make_sim_model_for_view_test(
     dakota::validate_variables_block_json_to_json(variables_json);
   const IRStore vars_store = materializer.materialize_block(
     validated_vars_json, irgen::BlockType::Variables);
-  const IRStore resp_store = materializer.materialize_block(
+  const IRStore resp_store = materialize_validated(materializer, 
     responses_json, irgen::BlockType::Responses);
 
   const json interface_json = {
@@ -2143,10 +2179,10 @@ static std::shared_ptr<SimulationModel> make_sim_model_for_view_test(
       {"interface_type", {{"fork", json::object()}}}
     }}
   };
-  const IRStore iface_store = materializer.materialize_block(
+  const IRStore iface_store = materialize_validated(materializer, 
     interface_json, irgen::BlockType::Interface);
-  const IRStore model_store = materializer.materialize_block(
-    json::object(), irgen::BlockType::Model);
+  const IRStore model_store = materialize_validated(materializer,
+    json{{"single", json::object()}}, irgen::BlockType::Model);
 
   auto variables = Variables::temp_create(vars_store);
   Response response(resp_store, *variables);
@@ -2166,7 +2202,7 @@ static IRStore make_lhs_store(int seed)
       {"seed", seed}
     }}
   };
-  return materializer.materialize_block(method_json, irgen::BlockType::Method);
+  return materialize_validated(materializer, method_json, irgen::BlockType::Method);
 }
 
 /// Vector parameter study store with the given final point.
@@ -2179,7 +2215,7 @@ static IRStore make_vector_pstudy_store(const std::vector<double>& final_point)
       {"num_steps", 2}
     }}
   };
-  return materializer.materialize_block(method_json, irgen::BlockType::Method);
+  return materialize_validated(materializer, method_json, irgen::BlockType::Method);
 }
 
 static const json kGenericResponses = {
@@ -2285,7 +2321,7 @@ TEST(di_construction_tests, optimizer_with_objectives_infers_design_view)
     }}
   };
   InstructionMaterializer materializer;
-  const IRStore method_store = materializer.materialize_block(
+  const IRStore method_store = materialize_validated(materializer, 
     method_json, irgen::BlockType::Method);
   NonlinearCGOptimizer optimizer(method_store, model, runtime.services);
 
@@ -2388,7 +2424,7 @@ TEST(di_construction_tests, can_construct_snll_leastsq_from_irstore)
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_lsq_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2420,7 +2456,7 @@ TEST(di_construction_tests, can_construct_nlssol_leastsq_from_irstore)
       {"convergence_tolerance", 1.e-4}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_lsq_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2453,7 +2489,7 @@ TEST(di_construction_tests, can_construct_ddace_from_irstore)
       {"seed", 5}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2485,7 +2521,7 @@ TEST(di_construction_tests, can_construct_fsu_design_comp_exp_from_irstore)
       {"samples", 25}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2518,7 +2554,7 @@ TEST(di_construction_tests, can_construct_psuade_moat_from_irstore)
       {"seed", 500}
     }}
   };
-  method_store = materializer.materialize_block(method_json, irgen::BlockType::Method);
+  method_store = materialize_validated(materializer, method_json, irgen::BlockType::Method);
   materialize_default_opt_blocks(materializer, variables_store,
                                  responses_store, interface_store, model_store);
 
@@ -2557,7 +2593,7 @@ TEST(di_construction_tests, can_construct_concurrent_pareto_set_from_irstore)
       {"weight_sets", {1.0, 0.0, 0.0, 1.0}}
     }}
   };
-  IRStore pareto_method_store = materializer.materialize_block(
+  IRStore pareto_method_store = materialize_validated(materializer, 
     pareto_method_json, irgen::BlockType::Method);
 
   ExplicitRuntime runtime;

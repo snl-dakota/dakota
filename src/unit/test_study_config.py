@@ -2,6 +2,10 @@
 
 import copy
 import importlib.util
+import os
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
 import unittest
 
@@ -30,7 +34,7 @@ _signature_spec.loader.exec_module(_study_signature)
 
 
 class ConfigNormalizationTests(unittest.TestCase):
-    def test_dict_kwargs_validate_once_and_models_are_not_revalidated(self):
+    def test_dict_kwargs_validate_once_and_instances_are_revalidated(self):
         from unittest.mock import patch
 
         data = {"samples": 10, "seed": 1234}
@@ -43,8 +47,9 @@ class ConfigNormalizationTests(unittest.TestCase):
             self.assertEqual(validate.call_count, 1)
             self.assertEqual(normalize(None, data, "MethodFactory.sampling"), expected)
             self.assertEqual(validate.call_count, 2)
+            # Instances are now revalidated to catch post-construction mutations.
             self.assertEqual(normalize(config, {}, "MethodFactory.sampling"), expected)
-            self.assertEqual(validate.call_count, 2)
+            self.assertEqual(validate.call_count, 3)
         self.assertEqual(data, before)
 
     def test_conflicts_and_wrong_types(self):
@@ -99,8 +104,14 @@ class ConfigNormalizationTests(unittest.TestCase):
                 self.assertEqual(normalize(config, {}, name), expected)
 
     def test_variable_internal_and_derived_values_are_preserved(self):
-        from unittest.mock import patch
-
+        # Originally this test patched VariablesConfig.model_validate with
+        # side_effect=AssertionError("must not revalidate") to encode the old
+        # trust-instances design (commit 45d5aca00, "Fix unit tests"). The
+        # trust behavior was intentional at the time but is now changed: the
+        # study build revalidates all instances to prevent SIGABRT from C++
+        # computed-field code that assumes validated inputs. The assertions
+        # below verify the new behaviour: revalidation produces the same dump
+        # as the original, and computed values reflect the user-supplied data.
         for kind, fragment in [
             ("uniform_uncertain", {"count": 2, "lower_bounds": [0., 0.], "upper_bounds": [1., 1.]}),
             ("normal_uncertain", {"count": 2, "means": [0., 1.], "std_deviations": [1., 2.]}),
@@ -110,30 +121,101 @@ class ConfigNormalizationTests(unittest.TestCase):
                 config = VariablesConfig.model_validate(data)
                 before = config.model_dump(mode="json", exclude_none=True)
                 with self.subTest(kind=kind, initial=initial):
-                    with patch.object(VariablesConfig, "model_validate",
-                                      side_effect=AssertionError("must not revalidate")):
-                        result = normalize(config, {}, "Study.variables")
+                    # Revalidation now happens; result must equal the original dump.
+                    result = normalize(config, {}, "Study.variables")
                     self.assertEqual(result, before)
-                    self.assertEqual(result[kind]["initial_point_user_provided"], initial is not None)
-                    self.assertIn("initial_point", result[kind])
+                    # _computed_initial_point_user_provided is gone; replaced by
+                    # PRESENCE_TRUE materialization on initial_point directly.
+                    self.assertNotIn("_computed_initial_point_user_provided", result[kind])
+                    self.assertIn("_computed_initial_point", result[kind])
+                    self.assertEqual("initial_point" in result[kind], initial is not None)
                     if kind == "normal_uncertain":
-                        self.assertIn("inferred_lower_bounds", result[kind])
+                        self.assertIn("_computed_inferred_lower_bounds", result[kind])
                     self.assertEqual(normalize(data, {}, "Study.variables"), before)
                     self.assertEqual(config.model_dump(mode="json", exclude_none=True), before)
+        # initial_point_user_provided was removed in step 7; it is now an
+        # unknown field rejected by Pydantic (extras = "forbid").
         invalid = {"uniform_uncertain": {"count": 1, "lower_bounds": [0.0],
                     "upper_bounds": [1.0], "initial_point_user_provided": False}}
         with self.assertRaises(ValidationError):
             normalize(invalid, {}, "Study.variables")
 
-    def test_legacy_method_validators_are_registered_and_trust_instances(self):
+    def test_legacy_method_validators_are_registered_and_instances_are_revalidated(self):
         from unittest.mock import patch
 
         config = SamplingConfig(samples=10)
+        expected = config.model_dump(mode="json", exclude_none=True)
+        # Instances are now revalidated; model_validate must be called once.
         with patch.object(SamplingConfig, "model_validate",
-                          side_effect=AssertionError("must not revalidate")):
-            self.assertEqual(_validation.validate_sampling_fragment(config),
-                             config.model_dump(mode="json", exclude_none=True))
+                          wraps=SamplingConfig.model_validate) as validate:
+            self.assertEqual(_validation.validate_sampling_fragment(config), expected)
+            self.assertEqual(validate.call_count, 1)
         self.assertTrue(callable(_validation.validate_vector_parameter_study_fragment))
+
+
+    def test_bad_instance_rejected_before_computed_field_crash(self):
+        """model_copy(update=…) can silently violate cross-field constraints.
+        Without revalidation, passing such an instance to normalize would
+        SIGABRT the process when C++ computed-field code indexes past the end
+        of a list. This test runs the scenario in a subprocess so a regression
+        (SIGABRT) fails the test without killing the test runner.
+        """
+        # Use the test runner's import path (build-tree python first, which has
+        # the dakota_validation_cpp extension); the source tree has no extension.
+        python_path = os.pathsep.join(p for p in sys.path if p)
+        validation_path = str(
+            Path(__file__).resolve().parents[2] / "python/dakota/study/_validation.py"
+        )
+        script = textwrap.dedent(f"""\
+            import sys, importlib.util
+            from dakota.spec.variables import VariablesConfig
+            from pydantic import ValidationError
+            spec = importlib.util.spec_from_file_location("_validation", {validation_path!r})
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            # Build a VariablesConfig whose normal_uncertain has count=3 but only
+            # 1-element means / std_deviations — a cross-field constraint violation.
+            nu_data = {{"normal_uncertain": {{"count": 1, "means": [10.0], "std_deviations": [1.0]}}}}
+            vc = VariablesConfig.model_validate(nu_data)
+            bad_nu = vc.normal_uncertain.model_copy(update={{"count": 3}})
+            bad_vc = vc.model_copy(update={{"normal_uncertain": bad_nu}})
+            try:
+                mod.normalize_factory_config(bad_vc, {{}}, "Study.variables")
+                # Reached here: no error raised — unexpected.
+                sys.exit(2)
+            except ValidationError:
+                # Clean ValidationError raised — expected.
+                sys.exit(0)
+        """)
+        result = subprocess.run(
+            [sys.executable, "-W", "ignore", "-c", script],
+            capture_output=True, text=True, timeout=30,
+            env={**os.environ, "PYTHONPATH": python_path},
+        )
+        self.assertEqual(
+            result.returncode, 0,
+            f"Expected ValidationError in subprocess (returncode 0), got "
+            f"{result.returncode}. stderr: {result.stderr[:500]}"
+        )
+
+    def test_attribute_assignment_gives_fresh_computed_values(self):
+        """An instance mutated via attribute assignment (which validate_assignment
+        accepts field-by-field but does not re-run cross-model validators) must
+        still produce correct computed values after normalize, because normalize
+        revalidates the whole instance from its current field values.
+        """
+        nu_data = {"normal_uncertain": {"count": 1, "means": [10.0], "std_deviations": [1.0]}}
+        vc = VariablesConfig.model_validate(nu_data)
+        original_result = normalize(vc, {}, "Study.variables")
+        self.assertEqual(original_result["normal_uncertain"]["_computed_initial_point"], [10.0])
+
+        # Assign a new (still valid) means value via attribute access.
+        vc.normal_uncertain.means = [20.0]
+
+        result = normalize(vc, {}, "Study.variables")
+        # Computed initial point must reflect the new means, not the old ones.
+        self.assertEqual(result["normal_uncertain"]["_computed_initial_point"], [20.0])
+        self.assertNotEqual(result, original_result)
 
 
 class StudySignatureDocumentationTests(unittest.TestCase):

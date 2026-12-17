@@ -113,32 +113,63 @@ TEST(instruction_materializer_tests, presence_false_treats_object_as_false)
   EXPECT_FALSE(store.get<bool>("enabled"));
 }
 
-TEST(instruction_materializer_tests, uncertain_init_point_flag_sets_global_flag_when_true)
+// Tests for the new PRESENCE_TRUE semantics used by uncertain initial_point_flag.
+// PRESENCE_TRUE: any non-null value (including arrays) writes true; null is a no-op.
+
+TEST(instruction_materializer_tests, presence_true_treats_array_as_true)
 {
-  const auto op = make_op(irgen::OpKind::UncertainInitPointFlag, "uncertain.initial_point_flag");
+  // initial_point is an array; PRESENCE_TRUE must set the flag to true.
+  const auto op = make_op(irgen::OpKind::PresenceTrue, "uncertain.initial_point_flag");
   const auto store = invoke_handler(
     op,
     make_contract(irgen::IrValueType::Bool),
-    json{{"flag", true}},
-    "flag");
+    json{{"initial_point", json::array({1.0, 2.0})}},
+    "initial_point");
 
   EXPECT_TRUE(store.get<bool>("uncertain.initial_point_flag"));
 }
 
-TEST(instruction_materializer_tests, uncertain_init_point_flag_leaves_existing_false_when_false)
+TEST(instruction_materializer_tests, presence_true_treats_null_as_noop)
 {
+  // null should not appear in practice (exclude_none=True), but must be a no-op.
   IRStore store;
   store.set_value("uncertain.initial_point_flag", IRValue(false));
-  const auto op = make_op(irgen::OpKind::UncertainInitPointFlag, "uncertain.initial_point_flag");
+  const auto op = make_op(irgen::OpKind::PresenceTrue, "uncertain.initial_point_flag");
 
   InstructionMaterializerTestAccess::invoke_handler(
     op,
     make_contract(irgen::IrValueType::Bool),
-    json{{"flag", false}},
-    "flag",
+    json{{"initial_point", nullptr}},
+    "initial_point",
     store);
 
   EXPECT_FALSE(store.get<bool>("uncertain.initial_point_flag"));
+}
+
+TEST(instruction_materializer_tests, presence_true_flag_true_when_multiple_types_first_has_initial_point)
+{
+  // If the first uncertain type writes true, a second write of true leaves it true.
+  // (Both writes happen only when initial_point is present, so both write true.)
+  IRStore store;
+  store.set_value("uncertain.initial_point_flag", IRValue(false));
+  const auto op = make_op(irgen::OpKind::PresenceTrue, "uncertain.initial_point_flag");
+
+  InstructionMaterializerTestAccess::invoke_handler(
+    op,
+    make_contract(irgen::IrValueType::Bool),
+    json{{"initial_point", json::array({1.0})}},
+    "initial_point",
+    store);
+  EXPECT_TRUE(store.get<bool>("uncertain.initial_point_flag"));
+
+  // Second write (another type also has initial_point) must keep it true.
+  InstructionMaterializerTestAccess::invoke_handler(
+    op,
+    make_contract(irgen::IrValueType::Bool),
+    json{{"initial_point", json::array({2.0})}},
+    "initial_point",
+    store);
+  EXPECT_TRUE(store.get<bool>("uncertain.initial_point_flag"));
 }
 
 TEST(instruction_materializer_tests, literal_assign_writes_literal_when_path_exists)

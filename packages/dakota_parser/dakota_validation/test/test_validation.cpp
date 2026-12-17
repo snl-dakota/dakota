@@ -190,21 +190,24 @@ TEST(CompareLength, SkipsMissingNestedField) {
     EXPECT_TRUE(mutations.empty());
 }
 
-TEST(VariableValidators, NormalUncertainInitialRejectsInternalFlagInput) {
+TEST(VariableValidators, NormalUncertainInitialIgnoresUnknownFieldInValidator) {
+    // initial_point_user_provided is no longer an internal field; it is now
+    // rejected at the walk_and_validate level (unexpected property) before
+    // the validator runs.  The validator itself simply ignores unknown fields.
     json instance = {
         {"count", 1},
         {"means", {1.0}},
-        {"std_deviations", {0.5}},
-        {"initial_point_user_provided", true}
+        {"std_deviations", {0.5}}
     };
-
-    EXPECT_THROW(
-        normal_uncertain_initial(instance, {}, json::array(), "normal_uncertain"),
-        ValidationError
-    );
+    // With no initial_point, the validator should compute a default.
+    json mutations = normal_uncertain_initial(instance, {}, json::array(), "normal_uncertain");
+    EXPECT_TRUE(mutations.contains("initial_point"));
 }
 
-TEST(VariableValidators, NormalUncertainBoundsRejectsInferredBoundsInput) {
+TEST(VariableValidators, NormalUncertainBoundsIgnoresExtraFieldInValidator) {
+    // After step 7: inferred_lower_bounds is not a schema property; rejection
+    // of unknown properties happens at walk_and_validate, not inside the validator.
+    // The validator itself no longer rejects extra fields.
     json instance = {
         {"count", 1},
         {"means", {1.0}},
@@ -212,13 +215,15 @@ TEST(VariableValidators, NormalUncertainBoundsRejectsInferredBoundsInput) {
         {"inferred_lower_bounds", {0.0}}
     };
 
-    EXPECT_THROW(
-        normal_uncertain_bounds(instance, {}, json::array(), "normal_uncertain"),
-        ValidationError
+    // The validator should run without throwing; it will just ignore the
+    // unknown field and compute its mutations normally.
+    EXPECT_NO_THROW(
+        normal_uncertain_bounds(instance, {}, json::array(), "normal_uncertain")
     );
 }
 
-TEST(VariableValidators, LognormalUncertainBoundsRejectsInferredBoundsInput) {
+TEST(VariableValidators, LognormalUncertainBoundsIgnoresExtraFieldInValidator) {
+    // Same as above for lognormal_uncertain.
     json instance = {
         {"count", 1},
         {"parameters", {
@@ -230,9 +235,8 @@ TEST(VariableValidators, LognormalUncertainBoundsRejectsInferredBoundsInput) {
         {"inferred_upper_bounds", {2.0}}
     };
 
-    EXPECT_THROW(
-        lognormal_uncertain_bounds(instance, {}, json::array(), "lognormal_uncertain"),
-        ValidationError
+    EXPECT_NO_THROW(
+        lognormal_uncertain_bounds(instance, {}, json::array(), "lognormal_uncertain")
     );
 }
 
@@ -255,46 +259,41 @@ TEST(CompareLengthOne, PassesWhenLengthMatches) {
     EXPECT_TRUE(mutations.empty());
 }
 
-TEST(CompareLengthOne, ExpandsSingleValue) {
+TEST(CompareLengthOne, Len1AcceptedNoMutation) {
+    // compare_len1 is check-only: a length-1 list is accepted and left as written.
+    // Dakota's consumers broadcast length-1 lists themselves.
     json instance = {
         {"count", 3},
         {"scale", {1.5}}
     };
-    
+
     json mutations = compare_length_one(
         instance,
         {"scale", "count"},
         json::array(),
         "test"
     );
-    
-    ASSERT_TRUE(mutations.contains("scale"));
-    auto expanded = mutations["scale"];
-    ASSERT_EQ(expanded.size(), 3);
-    EXPECT_DOUBLE_EQ(expanded[0].get<double>(), 1.5);
-    EXPECT_DOUBLE_EQ(expanded[1].get<double>(), 1.5);
-    EXPECT_DOUBLE_EQ(expanded[2].get<double>(), 1.5);
+
+    // No mutation: length-1 is accepted without expansion.
+    EXPECT_TRUE(mutations.empty()) << "Length-1 input must NOT be expanded";
 }
 
-TEST(CompareLengthOne, ExpandsStringList) {
+TEST(CompareLengthOne, Len1StringAcceptedNoMutation) {
+    // Same check-only semantics for a string list: length-1 accepted without mutation.
     json instance = {
         {"count", 3},
         {"labels", {"auto"}}
     };
-    
+
     json mutations = compare_length_one(
         instance,
         {"labels", "count"},
         json::array(),
         "test"
     );
-    
-    ASSERT_TRUE(mutations.contains("labels"));
-    auto expanded = mutations["labels"];
-    ASSERT_EQ(expanded.size(), 3);
-    EXPECT_EQ(expanded[0].get<std::string>(), "auto");
-    EXPECT_EQ(expanded[1].get<std::string>(), "auto");
-    EXPECT_EQ(expanded[2].get<std::string>(), "auto");
+
+    // No mutation: length-1 string list is accepted as written.
+    EXPECT_TRUE(mutations.empty()) << "Length-1 string input must NOT be expanded";
 }
 
 TEST(CompareLengthOne, ThrowsOnInvalidLength) {
@@ -326,24 +325,24 @@ TEST(CompareLengthOne, SupportsDottedPathForTargetField) {
     EXPECT_TRUE(mutations.empty());
 }
 
-TEST(CompareLengthOne, ExpandsUsingDottedTarget) {
+TEST(CompareLengthOne, Len1DottedTargetAcceptedNoMutation) {
+    // Length-1 with a dotted target field: accepted and left as written (no expansion).
     json instance = {
         {"scale", {1.5}},
         {"config", {
             {"size", 3}
         }}
     };
-    
+
     json mutations = compare_length_one(
         instance,
         {"scale", "config.size"},
         json::array(),
         "test"
     );
-    
-    ASSERT_TRUE(mutations.contains("scale"));
-    auto expanded = mutations["scale"];
-    ASSERT_EQ(expanded.size(), 3);
+
+    // No mutation: length-1 is accepted without expansion even with a dotted target.
+    EXPECT_TRUE(mutations.empty()) << "Length-1 input with dotted target must NOT be expanded";
 }
 
 // ============================================================================
@@ -1265,214 +1264,6 @@ TEST(ValidatorRegistry, DispatchNewValidators) {
 }
 
 // ============================================================================
-// DefaultBoundsReal tests
-// ============================================================================
-
-TEST(DefaultBoundsReal, SetsLowerWhenNull) {
-    json instance = {
-        {"count", 3},
-        {"lower_bounds", nullptr},
-        {"upper_bounds", {1.0, 2.0, 3.0}}
-    };
-    
-    json mutations = default_bounds_real(
-        instance,
-        {},
-        json::array({-1e10, 1e10}),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("lower_bounds"));
-    EXPECT_EQ(mutations["lower_bounds"].size(), 3);
-    EXPECT_DOUBLE_EQ(mutations["lower_bounds"][0].get<double>(), -1e10);
-}
-
-TEST(DefaultBoundsReal, SetsUpperWhenNull) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {0.0, 0.0}},
-        {"upper_bounds", nullptr}
-    };
-    
-    json mutations = default_bounds_real(
-        instance,
-        {},
-        json::array({-1e10, 1e10}),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("upper_bounds"));
-    ASSERT_FALSE(mutations.contains("lower_bounds"));
-    EXPECT_EQ(mutations["upper_bounds"].size(), 2);
-    EXPECT_DOUBLE_EQ(mutations["upper_bounds"][0].get<double>(), 1e10);
-}
-
-TEST(DefaultBoundsReal, SetsBothWhenBothNull) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", nullptr},
-        {"upper_bounds", nullptr}
-    };
-    
-    json mutations = default_bounds_real(
-        instance,
-        {},
-        json::array({-100.0, 100.0}),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("lower_bounds"));
-    ASSERT_TRUE(mutations.contains("upper_bounds"));
-    EXPECT_DOUBLE_EQ(mutations["lower_bounds"][0].get<double>(), -100.0);
-    EXPECT_DOUBLE_EQ(mutations["upper_bounds"][0].get<double>(), 100.0);
-}
-
-TEST(DefaultBoundsReal, NoChangeWhenBothSet) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {0.0, 1.0}},
-        {"upper_bounds", {10.0, 20.0}}
-    };
-    
-    json mutations = default_bounds_real(
-        instance,
-        {},
-        json::array({-1e10, 1e10}),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-// ============================================================================
-// DefaultInitialPointReal tests
-// ============================================================================
-
-TEST(DefaultInitialPointReal, SetsMidpointWhenNull) {
-    json instance = {
-        {"count", 3},
-        {"lower_bounds", {0.0, -10.0, 5.0}},
-        {"upper_bounds", {10.0, 10.0, 15.0}},
-        {"initial_point", nullptr}
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("initial_point"));
-    auto ip = mutations["initial_point"];
-    EXPECT_DOUBLE_EQ(ip[0].get<double>(), 5.0);   // (0 + 10) / 2
-    EXPECT_DOUBLE_EQ(ip[1].get<double>(), 0.0);   // (-10 + 10) / 2
-    EXPECT_DOUBLE_EQ(ip[2].get<double>(), 10.0);  // (5 + 15) / 2
-}
-
-TEST(DefaultInitialPointReal, UsesFiniteBoundWhenOneInfinite) {
-    double inf = std::numeric_limits<double>::infinity();
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {-inf, 5.0}},
-        {"upper_bounds", {10.0, inf}},
-        {"initial_point", nullptr}
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("initial_point"));
-    auto ip = mutations["initial_point"];
-    EXPECT_DOUBLE_EQ(ip[0].get<double>(), 10.0);  // Uses upper
-    EXPECT_DOUBLE_EQ(ip[1].get<double>(), 5.0);   // Uses lower
-}
-
-TEST(DefaultInitialPointReal, UsesZeroWhenBothInfinite) {
-    double inf = std::numeric_limits<double>::infinity();
-    json instance = {
-        {"count", 1},
-        {"lower_bounds", {-inf}},
-        {"upper_bounds", {inf}},
-        {"initial_point", nullptr}
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("initial_point"));
-    EXPECT_DOUBLE_EQ(mutations["initial_point"][0].get<double>(), 0.0);
-}
-
-TEST(DefaultInitialPointReal, ClampsToLowerBound) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {0.0, 5.0}},
-        {"upper_bounds", {10.0, 15.0}},
-        {"initial_point", {-5.0, 10.0}}  // -5 < lower[0]=0
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("initial_point"));
-    auto ip = mutations["initial_point"];
-    EXPECT_DOUBLE_EQ(ip[0].get<double>(), 0.0);   // Clamped
-    EXPECT_DOUBLE_EQ(ip[1].get<double>(), 10.0);  // Unchanged
-}
-
-TEST(DefaultInitialPointReal, ClampsToUpperBound) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {0.0, 5.0}},
-        {"upper_bounds", {10.0, 15.0}},
-        {"initial_point", {5.0, 20.0}}  // 20 > upper[1]=15
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("initial_point"));
-    auto ip = mutations["initial_point"];
-    EXPECT_DOUBLE_EQ(ip[0].get<double>(), 5.0);   // Unchanged
-    EXPECT_DOUBLE_EQ(ip[1].get<double>(), 15.0);  // Clamped
-}
-
-TEST(DefaultInitialPointReal, NoChangeWhenWithinBounds) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {0.0, 0.0}},
-        {"upper_bounds", {10.0, 10.0}},
-        {"initial_point", {5.0, 5.0}}
-    };
-    
-    json mutations = default_initial_point_real(
-        instance,
-        {"initial_point"},
-        json::array(),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-// ============================================================================
 // CheckInterfaceBlock tests
 // ============================================================================
 
@@ -1882,147 +1673,6 @@ TEST(ValidatorRegistry, HasCheckAnalysisDrivers) {
 }
 
 // ============================================================================
-// CheckResponseDescriptors tests
-// ============================================================================
-
-TEST(CheckResponseDescriptors, SkipsWhenDescriptorsProvided) {
-    json instance = {
-        {"descriptors", {"custom1", "custom2"}},
-        {"response_type", {
-            {"objective_functions", {{"count", 2}}}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(CheckResponseDescriptors, GeneratesCalibrationTermsLabels) {
-    json instance = {
-        {"response_type", {
-            {"calibration_terms", {
-                {"count", 2},
-                {"nonlinear_inequality_constraints", {{"count", 1}}}
-            }}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 3);
-    EXPECT_EQ(labels[0], "least_sq_term_1");
-    EXPECT_EQ(labels[1], "least_sq_term_2");
-    EXPECT_EQ(labels[2], "nln_ineq_con_1");
-}
-
-TEST(CheckResponseDescriptors, GeneratesSingleObjectiveLabel) {
-    json instance = {
-        {"response_type", {
-            {"objective_functions", {{"count", 1}}}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 1);
-    EXPECT_EQ(labels[0], "obj_fn_1");
-}
-
-TEST(CheckResponseDescriptors, GeneratesMultipleObjectiveLabels) {
-    json instance = {
-        {"response_type", {
-            {"objective_functions", {{"count", 3}}}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 3);
-    EXPECT_EQ(labels[0], "obj_fn_1");
-    EXPECT_EQ(labels[1], "obj_fn_2");
-    EXPECT_EQ(labels[2], "obj_fn_3");
-}
-
-TEST(CheckResponseDescriptors, GeneratesResponseFunctionLabels) {
-    json instance = {
-        {"response_type", {
-            {"response_functions", {{"count", 2}}}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 2);
-    EXPECT_EQ(labels[0], "response_fn_1");
-    EXPECT_EQ(labels[1], "response_fn_2");
-}
-
-TEST(CheckResponseDescriptors, GeneratesFullOptimizationLabels) {
-    json instance = {
-        {"response_type", {
-            {"objective_functions", {
-                {"count", 1},
-                {"nonlinear_inequality_constraints", {{"count", 2}}},
-                {"nonlinear_equality_constraints", {{"count", 1}}}
-            }}
-        }}
-    };
-    
-    json mutations = check_response_descriptors(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 4);
-    EXPECT_EQ(labels[0], "obj_fn_1");
-    EXPECT_EQ(labels[1], "nln_ineq_con_1");
-    EXPECT_EQ(labels[2], "nln_ineq_con_2");
-    EXPECT_EQ(labels[3], "nln_eq_con_1");
-}
-
-TEST(ValidatorRegistry, HasCheckResponseDescriptors) {
-    auto& registry = ValidatorRegistry::instance();
-    EXPECT_TRUE(registry.has_validator("check_response_descriptors"));
-}
-
-// ============================================================================
 // CheckFdGradientStepSize tests
 // ============================================================================
 
@@ -2283,136 +1933,6 @@ TEST(CheckMixedHessians, RaisesOnMissingFunction) {
 TEST(ValidatorRegistry, HasCheckMixedHessians) {
     auto& registry = ValidatorRegistry::instance();
     EXPECT_TRUE(registry.has_validator("check_mixed_hessians"));
-}
-
-// ============================================================================
-// DefaultInequalityBounds tests
-// ============================================================================
-
-TEST(DefaultInequalityBounds, SetsDefaultBounds) {
-    json instance = {
-        {"count", 3}
-    };
-    
-    json mutations = default_inequality_bounds(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("lower_bounds"));
-    ASSERT_TRUE(mutations.contains("upper_bounds"));
-    
-    auto lower = mutations["lower_bounds"].get<std::vector<double>>();
-    auto upper = mutations["upper_bounds"].get<std::vector<double>>();
-    
-    ASSERT_EQ(lower.size(), 3);
-    ASSERT_EQ(upper.size(), 3);
-    
-    for (int i = 0; i < 3; ++i) {
-        EXPECT_TRUE(std::isinf(lower[i]) && lower[i] < 0);
-        EXPECT_DOUBLE_EQ(upper[i], 0.0);
-    }
-}
-
-TEST(DefaultInequalityBounds, SkipsWhenAlreadySet) {
-    json instance = {
-        {"count", 2},
-        {"lower_bounds", {-10.0, -20.0}},
-        {"upper_bounds", {5.0, 10.0}}
-    };
-    
-    json mutations = default_inequality_bounds(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(DefaultInequalityBounds, SkipsWhenCountZero) {
-    json instance = {
-        {"count", 0}
-    };
-    
-    json mutations = default_inequality_bounds(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(ValidatorRegistry, HasDefaultInequalityBounds) {
-    auto& registry = ValidatorRegistry::instance();
-    EXPECT_TRUE(registry.has_validator("default_inequality_bounds"));
-}
-
-// ============================================================================
-// DefaultEqualityTargets tests
-// ============================================================================
-
-TEST(DefaultEqualityTargets, SetsDefaultTargets) {
-    json instance = {
-        {"count", 3}
-    };
-    
-    json mutations = default_equality_targets(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("targets"));
-    
-    auto targets = mutations["targets"].get<std::vector<double>>();
-    ASSERT_EQ(targets.size(), 3);
-    
-    for (int i = 0; i < 3; ++i) {
-        EXPECT_DOUBLE_EQ(targets[i], 0.0);
-    }
-}
-
-TEST(DefaultEqualityTargets, SkipsWhenAlreadySet) {
-    json instance = {
-        {"count", 2},
-        {"targets", {1.0, 2.0}}
-    };
-    
-    json mutations = default_equality_targets(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(DefaultEqualityTargets, SkipsWhenCountZero) {
-    json instance = {
-        {"count", 0}
-    };
-    
-    json mutations = default_equality_targets(
-        instance,
-        {},
-        json::array(),
-        "test"
-    );
-    
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(ValidatorRegistry, HasDefaultEqualityTargets) {
-    auto& registry = ValidatorRegistry::instance();
-    EXPECT_TRUE(registry.has_validator("default_equality_targets"));
 }
 
 // ============================================================================
@@ -2876,48 +2396,6 @@ TEST(ValidatorRegistry, HasCheckVariableDescriptorsLength) {
     EXPECT_TRUE(registry.has_validator("check_variable_descriptors_length"));
 }
 
-TEST(DefaultVariableDescriptors, SkipsWhenAlreadySet) {
-    json instance = {
-        {"count", 2},
-        {"descriptors", {"custom1", "custom2"}}
-    };
-    
-    json literals = {"cdv_"};
-    json mutations = default_variable_descriptors(
-        instance,
-        {},
-        literals,
-        "test"
-    );
-    EXPECT_TRUE(mutations.empty());
-}
-
-TEST(DefaultVariableDescriptors, GeneratesDefaultDescriptors) {
-    json instance = {
-        {"count", 3}
-    };
-    
-    json literals = {"cdv_"};
-    json mutations = default_variable_descriptors(
-        instance,
-        {},
-        literals,
-        "test"
-    );
-    
-    ASSERT_TRUE(mutations.contains("descriptors"));
-    auto labels = mutations["descriptors"].get<std::vector<std::string>>();
-    ASSERT_EQ(labels.size(), 3);
-    EXPECT_EQ(labels[0], "cdv_1");
-    EXPECT_EQ(labels[1], "cdv_2");
-    EXPECT_EQ(labels[2], "cdv_3");
-}
-
-TEST(ValidatorRegistry, HasDefaultVariableDescriptors) {
-    auto& registry = ValidatorRegistry::instance();
-    EXPECT_TRUE(registry.has_validator("default_variable_descriptors"));
-}
-
 TEST(CheckVariableBoundsOrdering, PassesValidOrdering) {
     json instance = {
         {"lower_bounds", {-10.0, 0.0, 1.0}},
@@ -3036,7 +2514,9 @@ TEST(ValidatorRegistry, HasUncertainCorrelationMatrixSize) {
     EXPECT_TRUE(registry.has_validator("uncertain_correlation_matrix_size"));
 }
 
-TEST(VariableValidators, NormalUncertainInitialMarksUserProvidedFlag) {
+TEST(VariableValidators, NormalUncertainInitialReturnsEmptyWhenUserProvided) {
+    // After step 7: the validator no longer writes initial_point_user_provided.
+    // When the user provides initial_point, it returns an empty mutations object.
     json instance = {
         {"count", 2},
         {"means", {1.0, 2.0}},
@@ -3051,12 +2531,11 @@ TEST(VariableValidators, NormalUncertainInitialMarksUserProvidedFlag) {
         "normal_uncertain"
     );
 
-    ASSERT_TRUE(mutations.contains("initial_point_user_provided"));
-    EXPECT_TRUE(mutations["initial_point_user_provided"].get<bool>());
+    EXPECT_FALSE(mutations.contains("initial_point_user_provided"));
     EXPECT_FALSE(mutations.contains("initial_point"));
 }
 
-TEST(VariableValidators, NormalUncertainInitialLeavesFlagUnsetWhenDefaulted) {
+TEST(VariableValidators, NormalUncertainInitialDefaultsWhenNotProvided) {
     json instance = {
         {"count", 2},
         {"means", {1.0, 2.0}},

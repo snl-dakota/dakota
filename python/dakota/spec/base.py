@@ -102,7 +102,6 @@ def DakotaField(*, dakota: dict | None = None, **field_kwargs):
             "union_pattern": "x-union-pattern",
             "model_default": "x-model-default",
             "materialization": "x-materialization",
-            "internal_only": "x-internal-only",
             "argument": "argument",
             "anchor": "anchor",
             "pointer_group": "x-pointer-group",
@@ -169,6 +168,12 @@ class ComputedFieldSpec:
         description: Human-readable description of the field
         return_type: Python type (e.g., int, list[int], list[float])
         materialization: Optional IR materialization metadata to expose in schema
+
+    A computed function must not read another computed field from the instance.
+    If it needs one (e.g. an initial point needs the effective bounds), the C++
+    function calls that field's function directly.  Python passes only user
+    fields, and the C++ pipeline evaluates fields in declaration order with no
+    dependency ordering.
     """
 
     function: str
@@ -395,15 +400,18 @@ class DakotaBaseModel(BaseModel):
         if not isinstance(data, dict):
             return data
 
-        for field_name, field_info in cls.model_fields.items():
-            extra = field_info.json_schema_extra
-            if (
-                field_name in data
-                and isinstance(extra, dict)
-                and extra.get("x-internal-only")
-            ):
+        # Reject computed fields — they are read-only and cannot be provided
+        # as input.  To round-trip a validated model back through validation
+        # use model_dump(exclude_computed_fields=True).
+        computed = set(cls.model_computed_fields.keys())
+        if computed:
+            provided_computed = sorted(k for k in data if k in computed)
+            if provided_computed:
                 raise ValueError(
-                    f"{field_name} is internal-only and cannot be provided by users"
+                    f"Computed fields are read-only and cannot be provided as "
+                    f"input: {', '.join(provided_computed)}. "
+                    f"To round-trip a model, use "
+                    f"model_dump(exclude_computed_fields=True)."
                 )
 
         for field_name, field_info in cls.model_fields.items():
@@ -621,12 +629,6 @@ class DakotaBaseModel(BaseModel):
                 data[field_name] = POINTER_SENTINEL
         return data
 
-
-    @model_validator(mode="after")
-    def universal_validator(self):
-        """Example universal validator that runs for all models"""
-        # Could add logging, tracking, etc.
-        return self
 
     def __init_subclass__(cls, **kwargs):
         """Automatically add validation and computed fields support to subclasses"""

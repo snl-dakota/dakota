@@ -137,20 +137,19 @@ json compare_list_lengths(
     const std::string& context
 );
 
-/// Validate that a list field has length 1 (auto-expand) or equals target.
-/// 
+/// Check that a list field has length 1 or equals target (check-only, no expansion).
+///
 /// Fields: [list_field, target_field]
 /// Literals: []
-/// 
+///
 /// Both list_field and target_field support dotted paths for accessing
 /// nested model fields (e.g., "child.values", "config.size").
-/// 
-/// If length is 1, returns mutation to expand list to target length.
-/// Note: When list_field is a dotted path, the mutation key will be
-/// the full dotted path; the caller must apply it appropriately.
-/// 
+///
+/// A length-1 list is accepted and left as written; Dakota's consumers
+/// broadcast length-1 lists themselves.
+///
 /// Skips validation if list field is null/missing.
-/// 
+///
 /// @throws ValidationError if list length is neither 1 nor target
 json compare_length_one(
     const json& instance,
@@ -159,75 +158,6 @@ json compare_length_one(
     const std::string& context
 );
 
-/// Set default lower/upper bounds when not provided (real-valued).
-/// 
-/// Fields: [] (lower_bounds, upper_bounds, count are hardcoded)
-/// Literals: [lower_default, upper_default] (as doubles)
-/// 
-/// @return Mutations for lower_bounds and/or upper_bounds if they were null
-json default_bounds_real(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Set default lower/upper bounds when not provided (integer-valued).
-/// 
-/// Fields: [] (lower_bounds, upper_bounds, count are hardcoded)
-/// Literals: [lower_default, upper_default] (as ints)
-/// 
-/// @return Mutations for lower_bounds and/or upper_bounds if they were null
-json default_bounds_int(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Set initial point/state to midpoint of bounds, or clamp existing values (real-valued).
-/// 
-/// Fields: [target_field] - The field to set (e.g., "initial_point" or "initial_state")
-/// Literals: []
-/// 
-/// Hardcoded field names: lower_bounds, upper_bounds, count
-/// 
-/// If target field is null:
-///   - Sets each element to midpoint of (lower, upper)
-///   - If one bound is infinite, uses the finite bound
-///   - If both infinite, uses 0.0
-/// 
-/// If target field exists:
-///   - Clamps each value to [lower, upper]
-/// 
-/// @return Mutation for target field if set or clamped
-json default_initial_point_real(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Set initial point/state to midpoint of bounds, or clamp existing values (integer-valued).
-/// 
-/// Fields: [target_field] - The field to set (e.g., "initial_point" or "initial_state")
-/// Literals: []
-/// 
-/// Hardcoded field names: lower_bounds, upper_bounds, count
-/// 
-/// If target field is null:
-///   - Sets each element to integer midpoint of (lower, upper)
-/// 
-/// If target field exists:
-///   - Clamps each value to [lower, upper]
-/// 
-/// @return Mutation for target field if set or clamped
-json default_initial_point_int(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
 
 // ============================================================================
 // List Element Validators
@@ -419,27 +349,6 @@ json check_analysis_drivers(
 // Based on make_response_defaults() from NIDRProblemDescDB.cpp
 // ============================================================================
 
-/// Set default response descriptors when not provided.
-/// 
-/// This validator runs on ResponsesConfig and generates default descriptors
-/// based on the response_type Union variant (nested structure).
-/// 
-/// Generates labels based on response type:
-/// - calibration_terms: least_sq_term_N, nln_ineq_con_N, nln_eq_con_N
-/// - objective_functions: obj_fn or obj_fn_N, nln_ineq_con_N, nln_eq_con_N  
-/// - response_functions: response_fn_N
-///
-/// Fields: [] (navigates nested response_type structure)
-/// Literals: []
-/// 
-/// @return Mutations for 'descriptors' field if set
-json check_response_descriptors(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
 /// Validate that vendor numerical gradients use single fd_step_size.
 /// 
 /// Checks gradient_type.numerical_gradients.method_source or
@@ -489,47 +398,6 @@ json check_mixed_gradients(
 /// 
 /// @throws ValidationError if IDs out of range or coverage incomplete/duplicate
 json check_mixed_hessians(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Set default inequality constraint bounds when not provided.
-/// 
-/// Applied to nested constraint models like:
-/// - ObjectiveFunctionsNonlinearInequalityConstraints
-/// - CalibrationTermsNonlinearInequalityConstraints
-/// 
-/// Sets defaults:
-/// - lower_bounds: -inf for each constraint
-/// - upper_bounds: 0.0 for each constraint (one-sided g(x) <= 0)
-/// 
-/// Fields: [] (uses: count, lower_bounds, upper_bounds)
-/// Literals: []
-/// 
-/// @return Mutations for bounds that were set to defaults
-json default_inequality_bounds(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Set default equality constraint targets when not provided.
-/// 
-/// Applied to nested constraint models like:
-/// - ObjectiveFunctionsNonlinearEqualityConstraints
-/// - CalibrationTermsNonlinearEqualityConstraints
-/// 
-/// Sets defaults:
-/// - targets: 0.0 for each constraint
-/// 
-/// Fields: [] (uses: count, targets)
-/// Literals: []
-/// 
-/// @return Mutations for targets if set to defaults
-json default_equality_targets(
     const json& instance,
     const std::vector<std::string>& fields,
     const json& literals,
@@ -626,21 +494,6 @@ json check_constraint_bounds_ordering(
 /// 
 /// @throws ValidationError if descriptors length doesn't match count
 json check_variable_descriptors_length(
-    const json& instance,
-    const std::vector<std::string>& fields,
-    const json& literals,
-    const std::string& context
-);
-
-/// Generate default variable descriptors with a specified prefix.
-/// 
-/// Format: prefix + "1", prefix + "2", etc.
-/// 
-/// Fields: []
-/// Literals: [prefix] - e.g., "cdv_", "nuv_"
-/// 
-/// @return Mutations for descriptors if set to defaults
-json default_variable_descriptors(
     const json& instance,
     const std::vector<std::string>& fields,
     const json& literals,

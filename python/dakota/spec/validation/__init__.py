@@ -6,7 +6,9 @@ instances and export their specifications to JSON Schema.
 
 The core validation logic is implemented in C++ (dakota_validation_cpp module)
 to ensure consistency between Python/Pydantic validation and C++ DSL reader
-validation. Pure Python fallbacks are available if the C++ module is not installed.
+validation. The extension is loaded lazily on first use: importing models and
+generating JSON schema work without it, but constructing validated instances
+requires it (raises ImportError with a clear message if missing).
 
 Usage:
     from typing import ClassVar, List
@@ -52,14 +54,6 @@ from .computed_fields import (
     cpp_computed_field,
 )
 
-# Check if C++ backend is available
-try:
-    from . import dakota_validation_cpp
-
-    CPP_BACKEND_AVAILABLE = True
-except ImportError:
-    CPP_BACKEND_AVAILABLE = False
-
 __all__ = [
     # Base
     "ValidationRule",
@@ -71,6 +65,4 @@ __all__ = [
     # Computed fields
     "computed_field_schema",
     "cpp_computed_field",
-    # Status
-    "CPP_BACKEND_AVAILABLE",
 ]
