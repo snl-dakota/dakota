@@ -1274,7 +1274,7 @@ initialize_distribution(Pecos::MultivariateDistribution& mv_dist,
       const RealVector& n_u_bnds
 	= probDescDB.get<const RealVector>("variables.normal_uncertain.upper_bounds");
       bool l_bnds = !n_l_bnds.empty(), u_bnds = !n_u_bnds.empty();
-      if (!l_bnds && !u_bnds) // won't happen: parser -> +/-inf
+      if (!l_bnds && !u_bnds) // empty when user gives no bounds
 	assign_value(rv_types, Pecos::NORMAL, start_rv, num_rv);
       else
 	for (i=0; i<num_rv; ++i)
@@ -1291,7 +1291,7 @@ initialize_distribution(Pecos::MultivariateDistribution& mv_dist,
       const RealVector& ln_u_bnds
 	= probDescDB.get<const RealVector>("variables.lognormal_uncertain.upper_bounds");
       bool l_bnds = !ln_l_bnds.empty(), u_bnds = !ln_u_bnds.empty();
-      if (!l_bnds && !u_bnds) // won't happen: parser -> 0/inf
+      if (!l_bnds && !u_bnds) // empty when user gives no bounds
 	assign_value(rv_types, Pecos::LOGNORMAL, start_rv, num_rv);
       else
 	for (i=0; i<num_rv; ++i)

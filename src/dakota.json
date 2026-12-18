@@ -13376,48 +13376,6 @@
                             "storage_type": "DIRECT_VALUE"
                         }
                     ]
-                },
-                "_computed_lower_bounds": {
-                    "args": {
-                        "direction": "min",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Lower bounds: min element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_design_set_string.lower_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "args": {
-                        "direction": "max",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Upper bounds: max element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_design_set_string.upper_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
                 }
             },
             "x-model-validations": [
@@ -14904,48 +14862,6 @@
                             "storage_type": "DIRECT_VALUE"
                         }
                     ]
-                },
-                "_computed_lower_bounds": {
-                    "args": {
-                        "direction": "min",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Lower bounds: min element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_state_set_string.lower_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "args": {
-                        "direction": "max",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Upper bounds: max element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_state_set_string.upper_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
                 }
             },
             "x-model-validations": [
@@ -15969,48 +15885,6 @@
                     "x-materialization": [
                         {
                             "ir_key": "variables.discrete_uncertain_set_string.initial_point",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_lower_bounds": {
-                    "args": {
-                        "direction": "min",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Lower bounds: min element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_uncertain_set_string.lower_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "args": {
-                        "direction": "max",
-                        "flat_key": "elements",
-                        "per_var_key": "elements_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Upper bounds: max element per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.discrete_uncertain_set_string.upper_bounds",
                             "ir_value_type": "StringArray",
                             "storage_type": "DIRECT_VALUE"
                         }
@@ -34760,48 +34634,6 @@
                             "storage_type": "DIRECT_VALUE"
                         }
                     ]
-                },
-                "_computed_lower_bounds": {
-                    "args": {
-                        "direction": "min",
-                        "flat_key": "abscissas",
-                        "per_var_key": "pairs_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Lower bounds: min abscissa per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.histogram_uncertain.point_string.lower_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "args": {
-                        "direction": "max",
-                        "flat_key": "abscissas",
-                        "per_var_key": "pairs_per_variable",
-                        "type": "str"
-                    },
-                    "description": "Upper bounds: max abscissa per variable",
-                    "function": "partitioned_min_max",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.histogram_uncertain.point_string.upper_bounds",
-                            "ir_value_type": "StringArray",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
                 }
             },
             "x-model-validations": [
@@ -40312,6 +40144,13 @@
                     "title": "Upper Bounds",
                     "x-aliases": [
                         "lnuv_upper_bounds"
+                    ],
+                    "x-materialization": [
+                        {
+                            "ir_key": "variables.lognormal_uncertain.upper_bounds",
+                            "ir_value_type": "RealVector",
+                            "storage_type": "DIRECT_VALUE"
+                        }
                     ]
                 },
                 "initial_point": {
@@ -40422,21 +40261,6 @@
                     "x-materialization": [
                         {
                             "ir_key": "variables.lognormal_uncertain.lower_bounds",
-                            "ir_value_type": "RealVector",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "description": "Effective upper bounds: user value or +inf",
-                    "function": "lognormal_uncertain_upper_bounds",
-                    "items": {
-                        "type": "number"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.lognormal_uncertain.upper_bounds",
                             "ir_value_type": "RealVector",
                             "storage_type": "DIRECT_VALUE"
                         }
@@ -60510,6 +60334,13 @@
                     "title": "Lower Bounds",
                     "x-aliases": [
                         "nuv_lower_bounds"
+                    ],
+                    "x-materialization": [
+                        {
+                            "ir_key": "variables.normal_uncertain.lower_bounds",
+                            "ir_value_type": "RealVector",
+                            "storage_type": "DIRECT_VALUE"
+                        }
                     ]
                 },
                 "upper_bounds": {
@@ -60529,6 +60360,13 @@
                     "title": "Upper Bounds",
                     "x-aliases": [
                         "nuv_upper_bounds"
+                    ],
+                    "x-materialization": [
+                        {
+                            "ir_key": "variables.normal_uncertain.upper_bounds",
+                            "ir_value_type": "RealVector",
+                            "storage_type": "DIRECT_VALUE"
+                        }
                     ]
                 },
                 "initial_point": {
@@ -60640,36 +60478,6 @@
                     "x-materialization": [
                         {
                             "ir_key": "variables.normal_uncertain.initial_point",
-                            "ir_value_type": "RealVector",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_lower_bounds": {
-                    "description": "Effective lower bounds: user value or -inf",
-                    "function": "normal_uncertain_lower_bounds",
-                    "items": {
-                        "type": "number"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.normal_uncertain.lower_bounds",
-                            "ir_value_type": "RealVector",
-                            "storage_type": "DIRECT_VALUE"
-                        }
-                    ]
-                },
-                "_computed_upper_bounds": {
-                    "description": "Effective upper bounds: user value or +inf",
-                    "function": "normal_uncertain_upper_bounds",
-                    "items": {
-                        "type": "number"
-                    },
-                    "type": "array",
-                    "x-materialization": [
-                        {
-                            "ir_key": "variables.normal_uncertain.upper_bounds",
                             "ir_value_type": "RealVector",
                             "storage_type": "DIRECT_VALUE"
                         }

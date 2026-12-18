@@ -655,30 +655,6 @@ class DiscreteDesignSetString(DakotaBaseModel):
     )
     # Extra fields (not derived from XML grammar)
 
-    _computed_lower_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Lower bounds: min element per variable",
-        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_design_set_string.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Upper bounds: max element per variable",
-        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_design_set_string.upper_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
     _computed_initial_point = cpp_computed_field_decl(
         "set_initial_from_elements", List[str],
         description="Effective initial_point: user value or computed default",
@@ -844,6 +820,13 @@ class NormalUncertain(DakotaBaseModel):
         description="Specify minimum values",
         dakota={
             "aliases": ["nuv_lower_bounds"],
+            "materialization": [
+                {
+                    "ir_key": "variables.normal_uncertain.lower_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
         },
     )
     upper_bounds: list[DakotaFloat] | None = DakotaField(
@@ -851,6 +834,13 @@ class NormalUncertain(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["nuv_upper_bounds"],
+            "materialization": [
+                {
+                    "ir_key": "variables.normal_uncertain.upper_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
         },
     )
     initial_point: list[DakotaFloat] | None = DakotaField(
@@ -874,28 +864,6 @@ class NormalUncertain(DakotaBaseModel):
         },
     )
     # Extra fields (not derived from XML grammar)
-
-    _computed_lower_bounds = cpp_computed_field_decl(
-        "normal_uncertain_lower_bounds", List[DakotaFloat],
-        description="Effective lower bounds: user value or -inf",
-        materialization=[
-            {
-                "ir_key": "variables.normal_uncertain.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "RealVector",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "normal_uncertain_upper_bounds", List[DakotaFloat],
-        description="Effective upper bounds: user value or +inf",
-        materialization=[
-            {
-                "ir_key": "variables.normal_uncertain.upper_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "RealVector",
-            }
-        ])
 
     _computed_inferred_lower_bounds = cpp_computed_field_decl(
         "normal_uncertain_inferred_lower_bounds", List[DakotaFloat],
@@ -3468,30 +3436,6 @@ class HistogramPointUncertainString(DakotaBaseModel):
     )
     # Extra fields (not derived from XML grammar)
 
-    _computed_lower_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Lower bounds: min abscissa per variable",
-        args={"type": "str", "direction": "min", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
-        materialization=[
-            {
-                "ir_key": "variables.histogram_uncertain.point_string.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Upper bounds: max abscissa per variable",
-        args={"type": "str", "direction": "max", "per_var_key": "pairs_per_variable", "flat_key": "abscissas"},
-        materialization=[
-            {
-                "ir_key": "variables.histogram_uncertain.point_string.upper_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
     _computed_initial_point = cpp_computed_field_decl(
         "histogram_point_str_uncertain_initial_point", List[str],
         description="Effective initial_point: user value or computed default",
@@ -4238,30 +4182,6 @@ class DiscreteUncertainSetString(DakotaBaseModel):
     )
     # Extra fields (not derived from XML grammar)
 
-    _computed_lower_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Lower bounds: min element per variable",
-        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_uncertain_set_string.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Upper bounds: max element per variable",
-        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_uncertain_set_string.upper_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
     _computed_initial_point = cpp_computed_field_decl(
         "set_initial_from_elements", List[str],
         description="Effective initial_point: user value or computed default",
@@ -4980,30 +4900,6 @@ class DiscreteStateSetString(DakotaBaseModel):
         dakota={},
     )
     # Extra fields (not derived from XML grammar)
-
-    _computed_lower_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Lower bounds: min element per variable",
-        args={"type": "str", "direction": "min", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_state_set_string.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "partitioned_min_max", List[str],
-        description="Upper bounds: max element per variable",
-        args={"type": "str", "direction": "max", "per_var_key": "elements_per_variable", "flat_key": "elements"},
-        materialization=[
-            {
-                "ir_key": "variables.discrete_state_set_string.upper_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "StringArray",
-            }
-        ])
 
     _computed_initial_state = cpp_computed_field_decl(
         "set_initial_from_elements", List[str],
@@ -5996,6 +5892,13 @@ class LognormalUncertain(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["lnuv_upper_bounds"],
+            "materialization": [
+                {
+                    "ir_key": "variables.lognormal_uncertain.upper_bounds",
+                    "storage_type": "DIRECT_VALUE",
+                    "ir_value_type": "RealVector",
+                }
+            ],
         },
     )
     initial_point: list[DakotaFloat] | None = DakotaField(
@@ -6026,17 +5929,6 @@ class LognormalUncertain(DakotaBaseModel):
         materialization=[
             {
                 "ir_key": "variables.lognormal_uncertain.lower_bounds",
-                "storage_type": "DIRECT_VALUE",
-                "ir_value_type": "RealVector",
-            }
-        ])
-
-    _computed_upper_bounds = cpp_computed_field_decl(
-        "lognormal_uncertain_upper_bounds", List[DakotaFloat],
-        description="Effective upper bounds: user value or +inf",
-        materialization=[
-            {
-                "ir_key": "variables.lognormal_uncertain.upper_bounds",
                 "storage_type": "DIRECT_VALUE",
                 "ir_value_type": "RealVector",
             }

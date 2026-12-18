@@ -2809,15 +2809,6 @@ class TestComputedFields(unittest.TestCase):
         self.assertEqual(ci._computed_inferred_lower_bounds, [1.0])
         self.assertEqual(ci._computed_inferred_upper_bounds, [4.0])
 
-    def test_discrete_uncertain_set_string_bounds(self):
-        """DiscreteUncertainSetString lower/upper bounds are first/last element."""
-        dss = DiscreteUncertainSetString(
-            count=1,
-            elements=["a", "b", "c"],
-        )
-        self.assertEqual(dss._computed_lower_bounds, ["a"])
-        self.assertEqual(dss._computed_upper_bounds, ["c"])
-
     def test_cpp_computed_field_decl_schema_metadata(self):
         """cpp_computed_field_decl registers function name and type in x-computed-fields."""
         schema = ContinuousDesign.model_json_schema(mode="serialization")
