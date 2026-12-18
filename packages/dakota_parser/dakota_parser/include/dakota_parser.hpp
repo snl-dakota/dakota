@@ -31,6 +31,12 @@ bool expand_defaults(Document& doc, bool api_mode = false);
 bool expand_defaults(Document& doc, std::vector<std::string>& errors,
                      bool api_mode = false);
 
+// Validate required fields only (no default expansion); used by --no-defaults.
+// api_mode=true relaxes required-ness checks for block-pointer fields.
+bool validate_required_only(Document& doc, bool api_mode = false);
+bool validate_required_only(Document& doc, std::vector<std::string>& errors,
+                            bool api_mode = false);
+
 } // namespace dakota
 
 #endif // DAKOTA_PARSER_HPP

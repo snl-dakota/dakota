@@ -623,8 +623,8 @@ json trust_region_validate(
     const std::string& contraction_factor_field = fields[4];
     const std::string& expansion_factor_field = fields[5];
     
-    // Get minimum_size (scalar, default to 0 if missing)
-    double minimum_size = 0.0;
+    // Get minimum_size (scalar, schema default 1e-06 when absent)
+    double minimum_size = 1e-06;
     if (instance.contains(minimum_size_field) && !instance.at(minimum_size_field).is_null()) {
         minimum_size = instance.at(minimum_size_field).get<double>();
         
@@ -661,9 +661,9 @@ json trust_region_validate(
         }
     }
     
-    // Get contract_threshold and expand_threshold
-    double contract_threshold = 0.0;
-    double expand_threshold = 1.0;
+    // Get contract_threshold and expand_threshold (schema defaults 0.25 and 0.75 when absent)
+    double contract_threshold = 0.25;
+    double expand_threshold = 0.75;
     
     if (instance.contains(contract_threshold_field) && !instance.at(contract_threshold_field).is_null()) {
         contract_threshold = instance.at(contract_threshold_field).get<double>();

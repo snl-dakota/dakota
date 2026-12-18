@@ -122,10 +122,9 @@ void print_usage(const char* prog)
     std::cout << "  --no-validate        Skip constraint/cross-field validation\n";
     std::cout << "  --no-semantic        Skip semantic analysis\n";
     std::cout << "  --no-computed        Validate but do not add computed fields; output is suitable as JSON input\n";
-    std::cout << "  --no-defaults        Omit grammar defaults (fields inserted by the default expander,\n";
-    std::cout << "                       including default union branches) from the output. Validation\n";
-    std::cout << "                       still runs on the fully expanded document; only the output is\n";
-    std::cout << "                       trimmed. Feeding the result back re-inserts the same defaults.\n";
+    std::cout << "  --no-defaults        Skip grammar-default expansion; output contains only what the\n";
+    std::cout << "                       user wrote. Required-field validation still runs. Feeding the\n";
+    std::cout << "                       result back gives identical output (round-trips exactly).\n";
     std::cout << "  --as-written         Combined --no-computed + --no-defaults. Output contains only\n";
     std::cout << "                       what the user wrote, with no grammar defaults and no computed\n";
     std::cout << "                       fields. Suitable for use as JSON input; round-trips exactly.\n";
@@ -302,24 +301,29 @@ int main(int argc, char* argv[])
         }
     }
 
-    if (dakota::g_enable_debug) {
-        std::cout << "\nExpanding defaults...\n";
-    }
-    if (!dakota::expand_defaults(doc)) {
-        std::cerr << "\u2717 Default expansion failed\n";
-        return 1;
-    }
-    if (dakota::g_enable_debug) {
-        std::cout << "\u2713 Default expansion successful\n";
-    }
-
-    // When --no-defaults (or --as-written) is active, build the user-only key
-    // structure BEFORE validation so we can filter the validated output later.
-    // (The filter uses J_user purely as a key reference; actual values come from
-    //  the validated J_full.)
-    dakota::json json_user;
-    if (output_json && skip_defaults) {
-        json_user = dakota::ast_to_json(doc, /*skip_defaults=*/true);
+    if (skip_defaults) {
+        // --no-defaults: validate required fields only; do not expand grammar defaults
+        if (dakota::g_enable_debug) {
+            std::cout << "\nValidating required fields (no default expansion)...\n";
+        }
+        if (!dakota::validate_required_only(doc)) {
+            std::cerr << "\u2717 Required field validation failed\n";
+            return 1;
+        }
+        if (dakota::g_enable_debug) {
+            std::cout << "\u2713 Required field validation successful\n";
+        }
+    } else {
+        if (dakota::g_enable_debug) {
+            std::cout << "\nExpanding defaults...\n";
+        }
+        if (!dakota::expand_defaults(doc)) {
+            std::cerr << "\u2717 Default expansion failed\n";
+            return 1;
+        }
+        if (dakota::g_enable_debug) {
+            std::cout << "\u2713 Default expansion successful\n";
+        }
     }
 
     dakota::json json_output;
@@ -355,12 +359,6 @@ int main(int argc, char* argv[])
                       << " keywords)\n";
         }
         std::cout << "\n\u2713 All checks passed!\n\n";
-    }
-
-    // Apply grammar-default filter after validation (preserves validation
-    // normalizations on user-written values while dropping grammar defaults).
-    if (output_json && skip_defaults) {
-        json_output = dakota::filter_defaults(json_output, json_user);
     }
 
     if (output_json) {

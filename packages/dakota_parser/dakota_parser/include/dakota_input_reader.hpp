@@ -26,12 +26,21 @@ bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
                                         bool debug = false,
-                                        bool compute_fields = true,
-                                        bool skip_defaults = false);
+                                        bool compute_fields = true);
 json read_freeform_input_string_to_json(const std::string& input,
                                         bool debug = false);
 
-// JSON input → as-written output (grammar defaults and computed fields removed)
+// DSL freeform input → as-written output (grammar defaults not expanded).
+// When compute_fields=false (default), computed fields are also omitted,
+// matching the --as-written CLI flag.  Pass compute_fields=true to match
+// --no-defaults without --no-computed.
+bool read_freeform_input_string_to_json_as_written(const std::string& input,
+                                                   json& output,
+                                                   std::vector<std::string>& errors,
+                                                   bool debug = false,
+                                                   bool compute_fields = false);
+
+// JSON input → as-written output (grammar defaults not expanded, computed fields removed)
 bool read_json_input_string_to_json_as_written(const std::string& input,
                                                json& output,
                                                std::vector<std::string>& errors,

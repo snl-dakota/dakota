@@ -1692,7 +1692,7 @@ responses
 }
 
 // ============================================================================
-// Suite 14 - AsWrittenOutput: --no-defaults removes grammar defaults from output
+// Suite 14 - AsWrittenOutput: --no-defaults skips grammar-default expansion
 //
 // Covers:
 //   14.1 Defaulted scalar (convergence_tolerance) absent from --as-written output
@@ -1701,6 +1701,8 @@ responses
 //   14.4 Computed fields absent when --no-computed is also active (--as-written)
 //   14.5 --no-defaults alone keeps computed fields
 //   14.6 JSON input mode: round-trip idempotence (as-written output fed back is identical)
+//   14.7 trust_region cross-field validation works without default expansion (nowpac)
+//   14.8 trust_region invalid value rejected even without default expansion
 // ============================================================================
 
 namespace {
@@ -1735,9 +1737,8 @@ TEST(AsWrittenOutput, DefaultedScalarAbsent)
 {
     json out;
     std::vector<std::string> errors;
-    bool ok = dakota::read_freeform_input_string_to_json(
-        k_s14_input, out, errors,
-        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
     ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
 
     // Grammar defaults like convergence_tolerance, max_iterations must be absent
@@ -1755,9 +1756,8 @@ TEST(AsWrittenOutput, DefaultUnionBranchAbsent)
 {
     json out;
     std::vector<std::string> errors;
-    bool ok = dakota::read_freeform_input_string_to_json(
-        k_s14_input, out, errors,
-        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
     ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
 
     // failure_capture is a default union branch on interface
@@ -1782,9 +1782,8 @@ TEST(AsWrittenOutput, UserValuesEqualToDefaultKept)
     // The user explicitly writes output verbose -- same as the default for local_reliability.
     json out;
     std::vector<std::string> errors;
-    bool ok = dakota::read_freeform_input_string_to_json(
-        k_s14_input, out, errors,
-        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
     ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
 
     // output.verbose was user-written so must be present even though it may equal the default
@@ -1800,9 +1799,8 @@ TEST(AsWrittenOutput, AsWrittenOmitsComputedAndDefaults)
 {
     json out;
     std::vector<std::string> errors;
-    bool ok = dakota::read_freeform_input_string_to_json(
-        k_s14_input, out, errors,
-        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
     ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
 
     // With both flags, no _computed_ fields should appear
@@ -1833,10 +1831,10 @@ TEST(AsWrittenOutput, NoDefaultsKeepsComputed)
 {
     json out;
     std::vector<std::string> errors;
-    // compute_fields=true (default), skip_defaults=true
-    bool ok = dakota::read_freeform_input_string_to_json(
+    // compute_fields=true: skip defaults but keep computed fields
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
         k_s14_input, out, errors,
-        /*debug=*/false, /*compute_fields=*/true, /*skip_defaults=*/true);
+        /*debug=*/false, /*compute_fields=*/true);
     ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
 
     // Grammar defaults gone
@@ -1865,9 +1863,8 @@ TEST(AsWrittenOutput, JsonInputIdempotent)
     // First pass: DSL → as-written JSON
     json out1;
     std::vector<std::string> e1;
-    bool ok1 = dakota::read_freeform_input_string_to_json(
-        k_s14_input, out1, e1,
-        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    bool ok1 = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out1, e1);
     ASSERT_TRUE(ok1) << (e1.empty() ? "(none)" : e1[0]);
 
     std::string json_str = out1.dump(2);
@@ -1880,4 +1877,84 @@ TEST(AsWrittenOutput, JsonInputIdempotent)
 
     EXPECT_EQ(out1, out2)
         << "as-written output must be idempotent: feeding it back gives the same JSON";
+}
+
+// 14.7 trust_region cross-field validation passes without default expansion (nowpac).
+//
+// User writes an empty trust_region block; with --as-written the DefaultExpander
+// does NOT fill in contract_threshold/expand_threshold.  The validator must use
+// schema defaults (0.25 / 0.75) rather than the previously-wrong hard-coded zeros,
+// so a bare trust_region block must pass validation.
+TEST(AsWrittenOutput, TrustRegionValidatesWithSchemaDefaults)
+{
+    constexpr const char* input = R"(
+method
+  nowpac
+    trust_region
+variables
+  continuous_design = 2
+interface
+  direct
+    analysis_driver = 'rosen_bb'
+responses
+  objective_functions = 1
+  no_gradients
+  no_hessians
+)";
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(input, out, errors);
+    EXPECT_TRUE(ok) << "trust_region with no sub-fields must pass with --as-written (schema defaults)";
+    if (!errors.empty()) {
+        for (const auto& e : errors) ADD_FAILURE() << e;
+    }
+    // trust_region is present (user wrote it) but its sub-fields are absent (not expanded)
+    ASSERT_TRUE(out.contains("method"));
+    ASSERT_FALSE(out["method"].empty());
+    const auto& method_obj = out["method"][0];
+    ASSERT_TRUE(method_obj.contains("nowpac"));
+    const auto& nowpac = method_obj["nowpac"];
+    ASSERT_TRUE(nowpac.contains("trust_region"));
+    const auto& tr = nowpac["trust_region"];
+    EXPECT_FALSE(tr.contains("contract_threshold"))
+        << "contract_threshold must be absent (not expanded by default expander)";
+    EXPECT_FALSE(tr.contains("expand_threshold"))
+        << "expand_threshold must be absent (not expanded by default expander)";
+}
+
+// 14.8 trust_region invalid values are rejected even without default expansion.
+//
+// contract_threshold (0.9) > expand_threshold (0.5) is always invalid; the
+// validator must still fire in --as-written mode.
+TEST(AsWrittenOutput, TrustRegionInvalidValuesRejected)
+{
+    constexpr const char* input = R"(
+method
+  nowpac
+    trust_region
+      contract_threshold = 0.9
+      expand_threshold = 0.5
+variables
+  continuous_design = 2
+interface
+  direct
+    analysis_driver = 'rosen_bb'
+responses
+  objective_functions = 1
+  no_gradients
+  no_hessians
+)";
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(input, out, errors);
+    EXPECT_FALSE(ok) << "contract_threshold > expand_threshold must be rejected";
+    bool found_contract_error = false;
+    for (const auto& e : errors) {
+        if (e.find("contract_threshold") != std::string::npos ||
+            e.find("expand_threshold") != std::string::npos) {
+            found_contract_error = true;
+        }
+    }
+    EXPECT_TRUE(found_contract_error)
+        << "Expected error mentioning contract_threshold or expand_threshold";
 }

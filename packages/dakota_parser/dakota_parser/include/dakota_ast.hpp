@@ -31,9 +31,6 @@ struct KeywordNode {
     bool unresolved = false;                       // True if this is a truncated/unknown keyword
     std::string resolved_name;                     // Full keyword name after resolution (empty if not resolved)
     
-    // Default-expansion provenance
-    bool from_default = false;                     // True if this node was inserted by the default expander
-
     // Alias resolution support
     bool was_alias = false;                        // True if this keyword was originally parsed as an alias
     std::string original_name;                     // Original name before alias resolution (empty if not an alias)

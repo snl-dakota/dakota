@@ -9,6 +9,9 @@ from unittest import mock
 import math
 import importlib
 import subprocess
+import json
+import re
+import tempfile
 from typing import ClassVar, List
 from pydantic import BaseModel, Field, ValidationError
 
@@ -4241,6 +4244,77 @@ class TestAsWrittenDump(unittest.TestCase):
         m2 = NormalUncertain.model_validate(d1)
         d2 = m2.as_written_dump()
         assert d1 == d2, f"as_written_dump is not idempotent:\npass1={d1}\npass2={d2}"
+
+
+# ============================================================================
+# Guard test: trust_region_validate's built-in defaults match the schema
+# ============================================================================
+
+class TestTrustRegionDefaultParity(unittest.TestCase):
+    """trust_region_validate uses built-in values for omitted thresholds, because
+    --no-defaults/--as-written skip grammar-default expansion.  Those values
+    duplicate the schema defaults.  This test derives boundary cases from the
+    schema defaults and requires normal and --as-written validation to agree on
+    them, so a default changed in the spec but not in C++ fails here."""
+
+    _SOURCE_ROOT = os.path.normpath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "src"))
+    _TEMPLATES = ["dakota_nowpac.in", "dakota_pcbdo_cantilever_trsb.in"]
+    _TR_FIELDS = ("initial_size", "minimum_size", "contract_threshold",
+                  "expand_threshold", "contraction_factor", "expansion_factor")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parser = os.environ.get("DAKOTA_PARSER_EXE", "")
+        if not cls.parser or not os.path.exists(cls.parser):
+            raise unittest.SkipTest("DAKOTA_PARSER_EXE not set")
+        with open(os.path.join(cls._SOURCE_ROOT, "dakota.json")) as f:
+            defs = json.load(f)["$defs"]
+        tr = [v for v in defs.values()
+              if any(r.get("validationRuleName") == "trust_region_validate"
+                     for r in v.get("x-model-validations") or [])]
+        assert tr, "no definition uses trust_region_validate"
+        cls.defaults = [{f: v["properties"][f].get("default")
+                         for f in cls._TR_FIELDS if f in v["properties"]} for v in tr]
+
+    def _block(self, template, body):
+        with open(os.path.join(self._SOURCE_ROOT, "..", "test", template)) as f:
+            src = f.read()
+        fields = "|".join(self._TR_FIELDS)
+        return re.sub(
+            r"(?m)^(\s*trust_region\b[^\n]*\n)((?:[ \t]+(?:" + fields + r")[^\n]*\n)+)",
+            lambda m: m.group(1) + "".join(f"    {line}\n" for line in body),
+            src, count=1)
+
+    def _exit_codes(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "tr.in")
+            with open(path, "w") as f:
+                f.write(text)
+            return [subprocess.run([self.parser, "--json", *mode, path], cwd=d,
+                                   capture_output=True).returncode
+                    for mode in ([], ["--as-written"])]
+
+    def test_defaults_identical_across_trust_region_definitions(self):
+        for d in self.defaults[1:]:
+            self.assertEqual(d, self.defaults[0])
+
+    def test_modes_agree_at_schema_default_boundaries(self):
+        d = self.defaults[0]
+        cases = [  # (lines in the trust_region block, expected to be valid)
+            ([], True),
+            ([f"expand_threshold = {d['contract_threshold']}"], True),
+            ([f"expand_threshold = {d['contract_threshold'] - 0.01}"], False),
+            ([f"contract_threshold = {d['expand_threshold']}"], True),
+            ([f"contract_threshold = {d['expand_threshold'] + 0.01}"], False),
+            ([f"initial_size = {d['minimum_size'] / 2}"], False),
+        ]
+        for template in self._TEMPLATES:
+            for body, valid in cases:
+                with self.subTest(template=template, body=body):
+                    normal, as_written = self._exit_codes(self._block(template, body))
+                    self.assertEqual(normal == 0, valid, f"normal mode exit {normal}")
+                    self.assertEqual(as_written == 0, valid, f"--as-written exit {as_written}")
 
 
 if __name__ == "__main__":
