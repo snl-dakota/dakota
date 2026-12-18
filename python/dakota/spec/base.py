@@ -401,6 +401,27 @@ def _build_pointer_branch_injection(branch_model) -> dict:
     return injection
 
 
+def _strip_sentinels(data: Any) -> Any:
+    """Recursively remove pointer-sentinel values from a model_dump result.
+
+    ``_fill_api_mode_pointer_sentinels`` inserts :data:`POINTER_SENTINEL` (and
+    lists of it) into the input dict so that API-mode users can omit required
+    pointer fields.  After ``model_dump(exclude_unset=True)`` those keys are
+    still present (because a before-validator inserted them, making them
+    'set').  This helper removes them so that :meth:`DakotaBaseModel.as_written_dump`
+    returns only genuinely user-written data.
+    """
+    if isinstance(data, dict):
+        return {
+            k: _strip_sentinels(v)
+            for k, v in data.items()
+            if v != POINTER_SENTINEL and v != [POINTER_SENTINEL]
+        }
+    if isinstance(data, list):
+        return [_strip_sentinels(item) for item in data]
+    return data
+
+
 class DakotaBaseModel(BaseModel):
     """Base model for all Dakota specification models
 
@@ -654,6 +675,28 @@ class DakotaBaseModel(BaseModel):
                 data[field_name] = POINTER_SENTINEL
         return data
 
+    def as_written_dump(self) -> dict:
+        """Dump only user-written fields: no grammar defaults, no computed fields,
+        no pointer sentinels inserted by API mode.
+
+        Equivalent to what ``dakota_parser --as-written`` outputs on the C++ side.
+        Feeding the result back through ``model_validate`` produces an identical
+        model (round-trip idempotent for the user-written fields).
+
+        Returns:
+            dict: A JSON-serialisable dict containing only the fields the user
+            explicitly provided, with Pydantic's standard in-place normalisations
+            (e.g. float coercion, string "inf" → float) already applied.
+        """
+        # mode="json": non-finite floats become "inf"/"-inf"/"nan" strings, as in
+        # dakota_parser's output, so the result is valid JSON and matches it.
+        data = self.model_dump(
+            mode="json",
+            exclude_unset=True,
+            exclude_none=True,
+            exclude_computed_fields=True,
+        )
+        return _strip_sentinels(data)
 
     def __init_subclass__(cls, **kwargs):
         """Automatically add validation and computed fields support to subclasses"""

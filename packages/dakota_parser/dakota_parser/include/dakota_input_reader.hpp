@@ -26,9 +26,16 @@ bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
                                         bool debug = false,
-                                        bool compute_fields = true);
+                                        bool compute_fields = true,
+                                        bool skip_defaults = false);
 json read_freeform_input_string_to_json(const std::string& input,
                                         bool debug = false);
+
+// JSON input → as-written output (grammar defaults and computed fields removed)
+bool read_json_input_string_to_json_as_written(const std::string& input,
+                                               json& output,
+                                               std::vector<std::string>& errors,
+                                               bool debug = false);
 
 bool read_json_input_file_to_json(const std::string& filename,
                                   json& output,

@@ -408,7 +408,8 @@ bool parse_freeform_document_to_json(Document& doc, json& output,
                                      std::vector<std::string>& errors,
                                      const std::string& context,
                                      bool debug,
-                                     bool compute_fields = true) {
+                                     bool compute_fields = true,
+                                     bool skip_defaults = false) {
     if (!validate_document(doc)) {
         errors.push_back("Constraint validation failed for Dakota freeform input: " + context);
         return false;
@@ -422,15 +423,30 @@ bool parse_freeform_document_to_json(Document& doc, json& output,
         return false;
     }
 
+    // Build user-only key structure before validation (for --no-defaults filtering)
+    json json_user;
+    if (skip_defaults) {
+        json_user = ast_to_json(doc, /*skip_defaults=*/true);
+    }
+
     output = ast_to_json(doc);
-    return validate_json_document_in_place(output, errors, debug, false, compute_fields);
+    if (!validate_json_document_in_place(output, errors, debug, false, compute_fields)) {
+        return false;
+    }
+
+    // Apply grammar-default filter: remove keys absent in the user-written structure
+    if (skip_defaults) {
+        output = filter_defaults(output, json_user);
+    }
+    return true;
 }
 
 // JSON input joins the freeform pipeline at the AST: check it against the
 // schema, convert it, then validate, resolve aliases and expand defaults as
 // for freeform input.  On success `doc` holds the expanded JSON, not yet checked
 // by validate_json_document.
-bool expand_json_input(json& doc, std::vector<std::string>& errors, bool api_mode) {
+bool expand_json_input(json& doc, std::vector<std::string>& errors, bool api_mode,
+                       bool skip_defaults = false, json* json_user_out = nullptr) {
     if (validation_metadata::check_json_structure(doc, errors, api_mode) > 0) {
         return false;
     }
@@ -440,6 +456,9 @@ bool expand_json_input(json& doc, std::vector<std::string>& errors, bool api_mod
         !analyze_semantics(ast, errors) ||
         !expand_defaults(ast, errors, api_mode)) {
         return false;
+    }
+    if (skip_defaults && json_user_out != nullptr) {
+        *json_user_out = ast_to_json(ast, /*skip_defaults=*/true);
     }
     doc = ast_to_json(ast);
     return true;
@@ -640,7 +659,8 @@ bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
                                         bool debug,
-                                        bool compute_fields)
+                                        bool compute_fields,
+                                        bool skip_defaults)
 {
     g_enable_debug = debug;
 
@@ -650,7 +670,8 @@ bool read_freeform_input_string_to_json(const std::string& input,
         return false;
     }
     return parse_freeform_document_to_json(doc, output, errors,
-                                           "<dakota-input-string>", debug, compute_fields);
+                                           "<dakota-input-string>", debug,
+                                           compute_fields, skip_defaults);
 }
 
 json read_freeform_input_string_to_json(const std::string& input,
@@ -864,6 +885,32 @@ json read_json_input_string_to_json(const std::string& input,
         return throw_for_reader_errors("Failed to read JSON input string", errors);
     }
     return output;
+}
+
+bool read_json_input_string_to_json_as_written(const std::string& input,
+                                               json& output,
+                                               std::vector<std::string>& errors,
+                                               bool debug)
+{
+    json doc;
+    try {
+        doc = json::parse(sanitize_json_for_parse(input));
+        restore_inf_sentinels(doc);
+    } catch (const json::parse_error& e) {
+        errors.push_back(std::string("JSON parse error: ") + e.what());
+        return false;
+    }
+    g_enable_debug = debug;
+    output = doc;
+    json json_user;
+    if (!expand_json_input(output, errors, false, /*skip_defaults=*/true, &json_user)) {
+        return false;
+    }
+    if (!validate_json_document_in_place(output, errors, debug, false, /*compute_fields=*/false)) {
+        return false;
+    }
+    output = filter_defaults(output, json_user);
+    return true;
 }
 
 bool read_input_file_to_json(const std::string& filename,

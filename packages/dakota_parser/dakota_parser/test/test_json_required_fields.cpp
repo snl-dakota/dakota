@@ -1690,3 +1690,194 @@ responses
               out_full["variables"][0]["discrete_design_set"]["integer"]["_computed_initial_point"])
         << "computed initial_point should be the same for len-1 and full epv";
 }
+
+// ============================================================================
+// Suite 14 - AsWrittenOutput: --no-defaults removes grammar defaults from output
+//
+// Covers:
+//   14.1 Defaulted scalar (convergence_tolerance) absent from --as-written output
+//   14.2 Default union branch (interface.failure_capture, method distribution) absent
+//   14.3 User-written values equal to their default are KEPT (not incorrectly stripped)
+//   14.4 Computed fields absent when --no-computed is also active (--as-written)
+//   14.5 --no-defaults alone keeps computed fields
+//   14.6 JSON input mode: round-trip idempotence (as-written output fed back is identical)
+// ============================================================================
+
+namespace {
+
+constexpr const char* k_s14_input = R"(
+environment
+  graphics
+method
+  local_reliability
+    output verbose
+    probability_levels = 0.1 0.5 0.9
+variables
+  lognormal_uncertain = 2
+    parameters
+      option_1
+        means = 1.0 2.0
+        std_deviations = 0.5 0.5
+    descriptors = 'TF1' 'TF2'
+interface
+  direct
+    analysis_driver = 'log_ratio'
+responses
+  response_functions = 1
+  analytic_gradients
+  analytic_hessians
+)";
+
+} // namespace (suite 14 helpers)
+
+// 14.1 Default scalar (e.g. convergence_tolerance) is absent from --as-written output.
+TEST(AsWrittenOutput, DefaultedScalarAbsent)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // Grammar defaults like convergence_tolerance, max_iterations must be absent
+    const auto& method = out["method"][0]["local_reliability"];
+    EXPECT_FALSE(method.contains("convergence_tolerance"))
+        << "convergence_tolerance is a grammar default and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("max_iterations"))
+        << "max_iterations is a grammar default and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("final_solutions"))
+        << "final_solutions is a grammar default and must be absent with --no-defaults";
+}
+
+// 14.2 Default union branches (failure_capture, distribution) are absent.
+TEST(AsWrittenOutput, DefaultUnionBranchAbsent)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // failure_capture is a default union branch on interface
+    EXPECT_FALSE(out["interface"][0].contains("failure_capture"))
+        << "failure_capture is a default union branch and must be absent with --no-defaults";
+
+    // distribution is a default union branch on method
+    const auto& method = out["method"][0]["local_reliability"];
+    EXPECT_FALSE(method.contains("distribution"))
+        << "distribution is a default union branch and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("final_moments"))
+        << "final_moments is a default union branch and must be absent with --no-defaults";
+
+    // environment.output_precision is a grammar default
+    EXPECT_FALSE(out["environment"].contains("output_precision"))
+        << "output_precision is a grammar default and must be absent with --no-defaults";
+}
+
+// 14.3 User-written values equal to their default are KEPT (must not be stripped).
+TEST(AsWrittenOutput, UserValuesEqualToDefaultKept)
+{
+    // The user explicitly writes output verbose -- same as the default for local_reliability.
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // output.verbose was user-written so must be present even though it may equal the default
+    EXPECT_TRUE(out["method"][0]["local_reliability"].contains("output"))
+        << "user-written output must be present even if it equals the grammar default";
+    // environment.graphics was user-written
+    EXPECT_TRUE(out["environment"].contains("graphics"))
+        << "user-written graphics must be present";
+}
+
+// 14.4 --as-written (combined flag): computed fields also absent.
+TEST(AsWrittenOutput, AsWrittenOmitsComputedAndDefaults)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // With both flags, no _computed_ fields should appear
+    for (auto& block : {"method", "variables", "responses"}) {
+        if (out.contains(block)) {
+            for (const auto& instance : out[block]) {
+                for (auto it = instance.begin(); it != instance.end(); ++it) {
+                    // Recurse shallowly to check direct children
+                    if (it.value().is_object()) {
+                        for (auto jt = it.value().begin(); jt != it.value().end(); ++jt) {
+                            EXPECT_FALSE(jt.key().size() >= 10 &&
+                                         jt.key().substr(0, 10) == "_computed_")
+                                << "Computed field '" << jt.key()
+                                << "' must be absent with --as-written";
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Grammar defaults also gone
+    EXPECT_FALSE(out["method"][0]["local_reliability"].contains("max_iterations"));
+    EXPECT_FALSE(out["interface"][0].contains("failure_capture"));
+}
+
+// 14.5 --no-defaults alone keeps computed fields.
+TEST(AsWrittenOutput, NoDefaultsKeepsComputed)
+{
+    json out;
+    std::vector<std::string> errors;
+    // compute_fields=true (default), skip_defaults=true
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/true, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // Grammar defaults gone
+    EXPECT_FALSE(out["method"][0]["local_reliability"].contains("max_iterations"));
+    // But computed fields present (lognormal_uncertain has _computed_ fields)
+    bool found_computed = false;
+    if (out.contains("variables")) {
+        for (const auto& vars : out["variables"]) {
+            for (auto it = vars.begin(); it != vars.end(); ++it) {
+                if (it.value().is_object()) {
+                    for (auto jt = it.value().begin(); jt != it.value().end(); ++jt) {
+                        if (jt.key().size() >= 10 && jt.key().substr(0, 10) == "_computed_")
+                            found_computed = true;
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_TRUE(found_computed)
+        << "--no-defaults should keep computed fields; none found in variables";
+}
+
+// 14.6 JSON input mode: as-written output fed back is identical (idempotence).
+TEST(AsWrittenOutput, JsonInputIdempotent)
+{
+    // First pass: DSL → as-written JSON
+    json out1;
+    std::vector<std::string> e1;
+    bool ok1 = dakota::read_freeform_input_string_to_json(
+        k_s14_input, out1, e1,
+        /*debug=*/false, /*compute_fields=*/false, /*skip_defaults=*/true);
+    ASSERT_TRUE(ok1) << (e1.empty() ? "(none)" : e1[0]);
+
+    std::string json_str = out1.dump(2);
+
+    // Second pass: JSON → as-written JSON
+    json out2;
+    std::vector<std::string> e2;
+    bool ok2 = dakota::read_json_input_string_to_json_as_written(json_str, out2, e2);
+    ASSERT_TRUE(ok2) << (e2.empty() ? "(none)" : e2[0]);
+
+    EXPECT_EQ(out1, out2)
+        << "as-written output must be idempotent: feeding it back gives the same JSON";
+}

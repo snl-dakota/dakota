@@ -122,10 +122,18 @@ void print_usage(const char* prog)
     std::cout << "  --no-validate        Skip constraint/cross-field validation\n";
     std::cout << "  --no-semantic        Skip semantic analysis\n";
     std::cout << "  --no-computed        Validate but do not add computed fields; output is suitable as JSON input\n";
+    std::cout << "  --no-defaults        Omit grammar defaults (fields inserted by the default expander,\n";
+    std::cout << "                       including default union branches) from the output. Validation\n";
+    std::cout << "                       still runs on the fully expanded document; only the output is\n";
+    std::cout << "                       trimmed. Feeding the result back re-inserts the same defaults.\n";
+    std::cout << "  --as-written         Combined --no-computed + --no-defaults. Output contains only\n";
+    std::cout << "                       what the user wrote, with no grammar defaults and no computed\n";
+    std::cout << "                       fields. Suitable for use as JSON input; round-trips exactly.\n";
     std::cout << "  --debug              Enable debug output\n";
     std::cout << "  -h, --help           Show this help message\n";
     std::cout << "\nExamples:\n";
     std::cout << "  " << prog << " study.in --json           # DSL input -> JSON output\n";
+    std::cout << "  " << prog << " study.in --json --as-written  # as-written round-trip output\n";
     std::cout << "  " << prog << " study.json                # JSON input (auto-detected)\n";
     std::cout << "  " << prog << " study.txt --json-input    # JSON input (forced)\n";
     std::cout << "\n";
@@ -148,6 +156,7 @@ int main(int argc, char* argv[])
     bool force_json_in   = false;
     bool force_dsl_in    = false;
     bool do_compute      = true;
+    bool skip_defaults   = false;  // --no-defaults / --as-written
     std::string filename;
 
     for (int i = 1; i < argc; ++i) {
@@ -162,6 +171,11 @@ int main(int argc, char* argv[])
             do_semantic = false;
         } else if (arg == "--no-computed") {
             do_compute = false;
+        } else if (arg == "--no-defaults") {
+            skip_defaults = true;
+        } else if (arg == "--as-written") {
+            do_compute = false;
+            skip_defaults = true;
         } else if (arg == "--json") {
             output_json = true;
         } else if (arg == "--json-input") {
@@ -299,6 +313,15 @@ int main(int argc, char* argv[])
         std::cout << "\u2713 Default expansion successful\n";
     }
 
+    // When --no-defaults (or --as-written) is active, build the user-only key
+    // structure BEFORE validation so we can filter the validated output later.
+    // (The filter uses J_user purely as a key reference; actual values come from
+    //  the validated J_full.)
+    dakota::json json_user;
+    if (output_json && skip_defaults) {
+        json_user = dakota::ast_to_json(doc, /*skip_defaults=*/true);
+    }
+
     dakota::json json_output;
     if (output_json) {
         if (dakota::g_enable_debug) {
@@ -332,6 +355,12 @@ int main(int argc, char* argv[])
                       << " keywords)\n";
         }
         std::cout << "\n\u2713 All checks passed!\n\n";
+    }
+
+    // Apply grammar-default filter after validation (preserves validation
+    // normalizations on user-written values while dropping grammar defaults).
+    if (output_json && skip_defaults) {
+        json_output = dakota::filter_defaults(json_output, json_user);
     }
 
     if (output_json) {

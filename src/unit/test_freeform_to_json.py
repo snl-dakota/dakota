@@ -1,8 +1,8 @@
 """Unit tests for dakota.tools.freeform_to_json (dakota_parser subprocess stubbed).
 
-The converter now delegates all stripping of computed fields to the parser
-via ``--no-computed``.  The function writes the parser's stdout verbatim to
-the output file.
+The converter delegates to the parser with ``--as-written`` (= ``--no-computed``
++ ``--no-defaults``), which omits both grammar defaults and computed fields.
+The function writes the parser's stdout verbatim to the output file.
 """
 
 import json
@@ -55,8 +55,8 @@ class ConvertFunctionTest(unittest.TestCase):
             self.assertEqual(output_path.read_text(encoding="utf-8"),
                              _SAMPLE_CLEAN_TEXT)
 
-    def test_convert_passes_no_computed_flag(self):
-        """The ``--no-computed`` flag must be in the dakota_parser command."""
+    def test_convert_passes_as_written_flag(self):
+        """The ``--as-written`` flag must be in the dakota_parser command."""
         with tempfile.TemporaryDirectory() as tmpdir:
             input_path = Path(tmpdir) / "study.in"
             input_path.write_text("# stub\n")
@@ -67,7 +67,7 @@ class ConvertFunctionTest(unittest.TestCase):
                 convert(input_path, output_path)
 
             called_cmd = mock_run.call_args[0][0]
-            self.assertIn("--no-computed", called_cmd)
+            self.assertIn("--as-written", called_cmd)
             self.assertIn("--json", called_cmd)
 
     def test_convert_default_output_extension(self):

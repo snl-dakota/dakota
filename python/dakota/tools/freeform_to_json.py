@@ -1,15 +1,15 @@
-"""Convert a Dakota freeform input file to clean JSON format.
+"""Convert a Dakota freeform input file to clean "as-written" JSON format.
 
 The conversion pipeline:
-  1. ``dakota_parser <input.in> --json --no-computed`` -- validate and
-     serialize to JSON, omitting computed/inserted fields from the output.
+  1. ``dakota_parser <input.in> --json --as-written`` -- validate and
+     serialize to JSON, omitting both grammar defaults (fields inserted by
+     the default expander, including default union branches) and computed
+     fields (inferred bounds, initial points, etc.) from the output.
   2. Write the clean JSON to the output path.
 
 The result is a JSON input file that Dakota can accept directly with
-``dakota -json <file>.json``.  Computed fields (inferred bounds, initial
-points, etc.) are excluded by the parser flag ``--no-computed`` and are
-therefore absent from the output; they will be recomputed on the next
-validation pass.
+``dakota -json <file>.json``.  Feeding it back through ``dakota_parser
+--as-written`` produces byte-identical JSON (round-trip idempotence).
 
 Usage (command line)::
 
@@ -56,7 +56,7 @@ def convert(
     parser_cmd = str(dakota_parser) if dakota_parser is not None else "dakota_parser"
 
     result = subprocess.run(
-        [parser_cmd, str(input_path), "--json", "--no-computed"],
+        [parser_cmd, str(input_path), "--json", "--as-written"],
         capture_output=True,
         text=True,
         check=True,

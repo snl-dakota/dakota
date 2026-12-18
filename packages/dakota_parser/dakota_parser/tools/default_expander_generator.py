@@ -1133,6 +1133,7 @@ bool DefaultExpander::expand_block(
         std::string child_path = parent_path + "." + child_name;
         auto variant_node = std::make_shared<KeywordNode>();
         variant_node->name = child_name;
+        variant_node->from_default = true;
         variant_node->is_flag = true;
         variant_node->param_values.push_back(true);
         
@@ -1269,7 +1270,8 @@ std::shared_ptr<KeywordNode> DefaultExpander::create_default_node(
 {
     auto node = std::make_shared<KeywordNode>();
     node->name = name;
-    
+    node->from_default = true;
+
     if (metadata.default_value.has_value()) {
         const auto& val = metadata.default_value.value();
         
@@ -1299,10 +1301,12 @@ std::shared_ptr<KeywordNode> DefaultExpander::create_union_default_node(
 {
     auto node = std::make_shared<KeywordNode>();
     node->name = name;
-    
+    node->from_default = true;
+
     // Create the variant child
     auto variant = std::make_shared<KeywordNode>();
     variant->name = variant_name;
+    variant->from_default = true;
     
     // Check if the variant child is a $ref object or a simple flag
     std::string variant_path = union_path + "." + variant_name;

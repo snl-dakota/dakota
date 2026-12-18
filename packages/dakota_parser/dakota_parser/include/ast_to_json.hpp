@@ -79,7 +79,9 @@ inline json values_to_json(const std::vector<Value>& values, bool force_float = 
 // =============================================================================
 
 // Forward declaration
-json convert_keyword(const KeywordNode& kw, const std::string& parent_def, const std::string& parent_context = "");
+json convert_keyword(const KeywordNode& kw, const std::string& parent_def,
+                     const std::string& parent_context = "",
+                     bool skip_defaults = false);
 
 // =============================================================================
 // Variable Default Generation
@@ -137,7 +139,9 @@ inline bool is_boolean_in_context(const std::string& field_name, const std::stri
 // Keyword Conversion Implementation
 // =============================================================================
 
-inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def, const std::string& parent_context) {
+inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def,
+                            const std::string& parent_context,
+                            bool skip_defaults) {
     std::string kw_name = kw.effective_name();
     
     // Get metadata from generated tables (with optional runtime schema fallback)
@@ -263,7 +267,10 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
     for (const auto& [child_name, child_list] : kw.children) {
         for (const auto& child : child_list) {
             std::string child_effective = child->effective_name();
-            
+
+            // In skip_defaults mode, omit nodes inserted by the default expander
+            if (skip_defaults && child->from_default) continue;
+
             // Skip children whose name matches the argument field when the
             // value was already placed from param_values in Case 3 above. The
             // default expansion may create a child node for the argument property,
@@ -271,7 +278,7 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
             if (!arg_field.empty() && child_effective == arg_field && !kw.param_values.empty()) {
                 continue;
             }
-            
+
             // Resolve child's config type: try context_def, then parent_def fallback
             auto child_config = lookup_with_fallback(
                 ast_metadata::get_child_config_type, context_def, parent_def, child_effective);
@@ -285,7 +292,7 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
                 if (!anchor_contents.count(anchor)) {
                     anchor_contents[anchor] = json::object();
                 }
-                json child_json = convert_keyword(*child, child_config.source_def, kw_name);
+                json child_json = convert_keyword(*child, child_config.source_def, kw_name, skip_defaults);
                 anchor_contents[anchor][child_effective] = child_json;
             } else {
                 // Suppress the boolean early-exit when the child is an object type:
@@ -304,14 +311,14 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
                         child_is_boolean = false;
                     }
                 }
-                
+
                 if (!child->has_children() && child_is_boolean &&
                     (child->is_flag || child->param_values.empty())) {
                     result[child_effective] = bool_from_value(child->param_values);
                     continue;
                 }
-                
-                json child_json = convert_keyword(*child, child_config.source_def, kw_name);
+
+                json child_json = convert_keyword(*child, child_config.source_def, kw_name, skip_defaults);
                 result[child_effective] = child_json;
             }
         }
@@ -329,24 +336,27 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
 // Block to JSON Conversion
 // =============================================================================
 
-inline json block_to_json(const Block& block) {
+inline json block_to_json(const Block& block, bool skip_defaults = false) {
     json result = json::object();
-    
+
     std::string config_type = get_config_type(block.name);
-    
+
     // Track anchor field contents for top-level keywords
     std::map<std::string, json> anchor_contents;
-    
+
     for (const auto& [kw_name, kw_list] : block.keywords) {
         for (const auto& kw : kw_list) {
+            // In skip_defaults mode, omit nodes inserted by the default expander
+            if (skip_defaults && kw->from_default) continue;
+
             std::string effective_name = kw->effective_name();
-            
+
             // Check if this top-level keyword belongs in an anchor field
             // Use config_type (definition name) to match anchor_map which is keyed by def name
             std::string anchor = ast_metadata::get_anchor_for_child(config_type, effective_name);
-            
-            json kw_json = convert_keyword(*kw, config_type, block.name);
-            
+
+            json kw_json = convert_keyword(*kw, config_type, block.name, skip_defaults);
+
             if (!anchor.empty()) {
                 // This keyword goes into an anchor wrapper
                 if (!anchor_contents.count(anchor)) {
@@ -358,12 +368,12 @@ inline json block_to_json(const Block& block) {
             }
         }
     }
-    
+
     // Add anchor contents to result
     for (const auto& [anchor_name, anchor_content] : anchor_contents) {
         result[anchor_name] = anchor_content;
     }
-    
+
     return result;
 }
 
@@ -371,20 +381,20 @@ inline json block_to_json(const Block& block) {
 // Document to JSON Conversion
 // =============================================================================
 
-inline json ast_to_json(const Document& doc) {
+inline json ast_to_json(const Document& doc, bool skip_defaults = false) {
     json result = json::object();
-    
+
     std::map<std::string, std::vector<const Block*>> blocks_by_name;
-    
+
     for (const auto& block : doc.blocks) {
         blocks_by_name[block.name].push_back(&block);
     }
-    
+
     for (const auto& [block_name, block_list] : blocks_by_name) {
         if (allows_multiple_instances(block_name)) {
             json array = json::array();
             for (const auto* block : block_list) {
-                json block_obj = block_to_json(*block);
+                json block_obj = block_to_json(*block, skip_defaults);
                 if (!block_obj.empty()) {
                     array.push_back(block_obj);
                 }
@@ -394,14 +404,57 @@ inline json ast_to_json(const Document& doc) {
             }
         } else {
             if (!block_list.empty()) {
-                json block_obj = block_to_json(*block_list[0]);
+                json block_obj = block_to_json(*block_list[0], skip_defaults);
                 if (!block_obj.empty()) {
                     result[block_name] = block_obj;
                 }
             }
         }
     }
-    
+
+    return result;
+}
+
+// =============================================================================
+// Grammar-Default Filtering
+// =============================================================================
+
+// Filter a validated JSON document to contain only user-written keys.
+//
+// full  = the fully validated JSON (may include grammar defaults and computed fields)
+// user  = JSON built with ast_to_json(doc, skip_defaults=true) — user-written
+//         key structure only; values are not used.
+//
+// Returns a copy of full with every key absent from user removed, recursively.
+// Exception: keys starting with "_computed_" are always retained so that
+// --no-defaults without --no-computed preserves computed fields.
+inline json filter_defaults(const json& full, const json& user) {
+    if (full.is_array() && user.is_array()) {
+        json result = json::array();
+        for (size_t i = 0; i < full.size(); ++i) {
+            if (i < user.size()) {
+                result.push_back(filter_defaults(full[i], user[i]));
+            }
+            // elements beyond user.size() (extra blocks added by defaults) are dropped
+        }
+        return result;
+    }
+    if (!full.is_object() || !user.is_object()) {
+        // Scalar or mismatched type: use the validated (possibly normalized) value
+        return full;
+    }
+    json result = json::object();
+    for (auto it = full.begin(); it != full.end(); ++it) {
+        const std::string& key = it.key();
+        // Always retain computed fields (they are not grammar defaults)
+        bool is_computed = (key.size() >= 10 && key.substr(0, 10) == "_computed_");
+        if (user.contains(key)) {
+            result[key] = filter_defaults(it.value(), user[key]);
+        } else if (is_computed) {
+            result[key] = it.value();
+        }
+        // Keys in full but not in user and not computed: grammar defaults → omit
+    }
     return result;
 }
 
