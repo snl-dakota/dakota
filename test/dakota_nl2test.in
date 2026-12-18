@@ -25,7 +25,8 @@ variables,
 #	lower_bounds	.3	0.7	-2	.001	.001		#s1
 #	upper_bounds	.6	1.8	0	.2	.23		#s1
 	descriptors		'x1'	'x2'	'x3'	'x4'	'x5'		#s0,#s1
-#	initial_point	0	0	-3	0	-1	0	#s2,#s3
+#	initial_point	0	0	-3	0	-1	0	#s2
+#	initial_point	0	0	0	.2	.23	0	#s3
 #	lower_bounds	-.1	-1	0	.2	.23	0	#s3
 #	upper_bounds	.6	1.7	3	2	1	2	#s3
 #	descriptors		'x1'	'x2'	'x3'	'x4'	'x5'	'x6'	#s2,#s3
