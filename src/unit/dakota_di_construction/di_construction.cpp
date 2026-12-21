@@ -2615,6 +2615,36 @@ TEST(di_construction_tests, can_construct_concurrent_pareto_set_from_irstore)
   EXPECT_EQ(pareto_iterator.iterated_model().get(), simulation_model.get());
 }
 
+// Test: a wrong-length vector in an IRStore triggers check_vars_vec_length.
+//
+// Strategy: materialize a valid continuous_design block, then overwrite the
+// computed initial_point with a length-1 vector (count is 2).  Constructing
+// Variables from that store must abort.  We use abort_mode = ABORT_THROWS so
+// the in-process test catches the resulting std::system_error without forking.
+TEST(di_construction_tests, vars_vec_length_mismatch_aborts) {
+  InstructionMaterializer materializer;
+  const json variables_json = {
+    {"continuous_design", {
+      {"count", 2},
+      {"lower_bounds", {0.0, 0.0}},
+      {"upper_bounds", {1.0, 1.0}},
+      {"initial_point", {0.5, 0.5}}
+    }}
+  };
+  IRStore variables_store = materialize_validated(
+    materializer, variables_json, irgen::BlockType::Variables);
+
+  // Overwrite the computed initial_point with a wrong-length vector (1 instead of 2).
+  RealVector wrong(1);
+  wrong[0] = 0.5;
+  variables_store.set_value("continuous_design.initial_point",
+                            static_cast<Dakota::RealVector>(wrong));
+
+  Dakota::abort_mode = Dakota::ABORT_THROWS;
+  EXPECT_THROW(Variables::temp_create(variables_store), std::runtime_error);
+  Dakota::abort_mode = Dakota::ABORT_EXITS;
+}
+
 } // namespace
 } // namespace Dakota
 

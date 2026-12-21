@@ -8,6 +8,7 @@
     _______________________________________________________________________ */
 
 #include "dakota_system_defs.hpp"
+#include "dakota_data_util.hpp"
 #include "DakotaInterfaceEnums.hpp"
 #include "ParamResponsePair.hpp"
 #include "model_utils.hpp"
@@ -923,17 +924,22 @@ void initialize_constraints_from_variables(
   size_t cv = 0, div = 0, drv = 0, di = 0, dr = 0;
   const auto& relax_di = svd.all_relaxed_discrete_int();
   const auto& relax_dr = svd.all_relaxed_discrete_real();
-  auto continuous = [&](const String& base, const String& lb = "lower_bounds",
+  // count is the per-type variable count; checked before advancing the offset.
+  auto continuous = [&](const String& base, size_t count,
+                        const String& lb = "lower_bounds",
                         const String& ub = "upper_bounds") {
     const auto& l = ir_get<RealVector>(store, base + "." + lb);
     const auto& u = ir_get<RealVector>(store, base + "." + ub);
+    check_vars_vec_length((size_t)l.length(), count, (base + "." + lb).c_str());
     for (size_t i = 0; i < l.length(); ++i, ++cv) {
       lower[cv] = l[i]; upper[cv] = u[i];
     }
   };
-  auto integer = [&](const String& base) {
+  auto integer = [&](const String& base, size_t count) {
     const auto& l = ir_get<IntVector>(store, base + ".lower_bounds");
     const auto& u = ir_get<IntVector>(store, base + ".upper_bounds");
+    check_vars_vec_length((size_t)l.length(), count,
+                          (base + ".lower_bounds").c_str());
     for (size_t i = 0; i < l.length(); ++i, ++di) {
       if (!relax_di.empty() && relax_di[di]) {
         lower[cv] = l[i]; upper[cv++] = u[i];
@@ -942,9 +948,11 @@ void initialize_constraints_from_variables(
       }
     }
   };
-  auto real = [&](const String& base) {
+  auto real = [&](const String& base, size_t count) {
     const auto& l = ir_get<RealVector>(store, base + ".lower_bounds");
     const auto& u = ir_get<RealVector>(store, base + ".upper_bounds");
+    check_vars_vec_length((size_t)l.length(), count,
+                          (base + ".lower_bounds").c_str());
     for (size_t i = 0; i < l.length(); ++i, ++dr) {
       if (!relax_dr.empty() && relax_dr[dr]) {
         lower[cv] = l[i]; upper[cv++] = u[i];
@@ -953,25 +961,43 @@ void initialize_constraints_from_variables(
       }
     }
   };
-  continuous("continuous_design");
-  integer("discrete_design_range"); integer("discrete_design_set_int");
-  real("discrete_design_set_real");
-  continuous("normal_uncertain", "inferred_lower_bounds", "inferred_upper_bounds");
-  continuous("lognormal_uncertain", "lower_bounds", "inferred_upper_bounds");
-  for (const char* base : {"uniform_uncertain", "loguniform_uncertain",
-       "triangular_uncertain", "exponential_uncertain", "beta_uncertain",
-       "gamma_uncertain", "gumbel_uncertain", "frechet_uncertain",
-       "weibull_uncertain", "histogram_bin_uncertain"}) continuous(base);
-  for (const char* base : {"poisson_uncertain", "binomial_uncertain",
-       "negative_binomial_uncertain", "geometric_uncertain",
-       "hypergeometric_uncertain", "histogram_uncertain.point_int"}) integer(base);
-  real("histogram_uncertain.point_real");
-  continuous("continuous_interval_uncertain");
-  integer("discrete_interval_uncertain"); integer("discrete_uncertain_set_int");
-  real("discrete_uncertain_set_real");
-  continuous("continuous_state");
-  integer("discrete_state_range"); integer("discrete_state_set_int");
-  real("discrete_state_set_real");
+  continuous("continuous_design", svd.vc_lookup(CONTINUOUS_DESIGN));
+  integer("discrete_design_range",    svd.vc_lookup(DISCRETE_DESIGN_RANGE));
+  integer("discrete_design_set_int",  svd.vc_lookup(DISCRETE_DESIGN_SET_INT));
+  real("discrete_design_set_real",    svd.vc_lookup(DISCRETE_DESIGN_SET_REAL));
+  continuous("normal_uncertain",    svd.vc_lookup(NORMAL_UNCERTAIN),
+             "inferred_lower_bounds", "inferred_upper_bounds");
+  continuous("lognormal_uncertain", svd.vc_lookup(LOGNORMAL_UNCERTAIN),
+             "lower_bounds", "inferred_upper_bounds");
+  for (const auto& e : {
+       std::make_pair("uniform_uncertain",       svd.vc_lookup(UNIFORM_UNCERTAIN)),
+       std::make_pair("loguniform_uncertain",    svd.vc_lookup(LOGUNIFORM_UNCERTAIN)),
+       std::make_pair("triangular_uncertain",    svd.vc_lookup(TRIANGULAR_UNCERTAIN)),
+       std::make_pair("exponential_uncertain",   svd.vc_lookup(EXPONENTIAL_UNCERTAIN)),
+       std::make_pair("beta_uncertain",          svd.vc_lookup(BETA_UNCERTAIN)),
+       std::make_pair("gamma_uncertain",         svd.vc_lookup(GAMMA_UNCERTAIN)),
+       std::make_pair("gumbel_uncertain",        svd.vc_lookup(GUMBEL_UNCERTAIN)),
+       std::make_pair("frechet_uncertain",       svd.vc_lookup(FRECHET_UNCERTAIN)),
+       std::make_pair("weibull_uncertain",       svd.vc_lookup(WEIBULL_UNCERTAIN)),
+       std::make_pair("histogram_bin_uncertain", svd.vc_lookup(HISTOGRAM_BIN_UNCERTAIN))
+  }) continuous(e.first, e.second);
+  for (const auto& e : {
+       std::make_pair("poisson_uncertain",           svd.vc_lookup(POISSON_UNCERTAIN)),
+       std::make_pair("binomial_uncertain",          svd.vc_lookup(BINOMIAL_UNCERTAIN)),
+       std::make_pair("negative_binomial_uncertain", svd.vc_lookup(NEGATIVE_BINOMIAL_UNCERTAIN)),
+       std::make_pair("geometric_uncertain",         svd.vc_lookup(GEOMETRIC_UNCERTAIN)),
+       std::make_pair("hypergeometric_uncertain",    svd.vc_lookup(HYPERGEOMETRIC_UNCERTAIN)),
+       std::make_pair("histogram_uncertain.point_int", svd.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_INT))
+  }) integer(e.first, e.second);
+  real("histogram_uncertain.point_real", svd.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_REAL));
+  continuous("continuous_interval_uncertain", svd.vc_lookup(CONTINUOUS_INTERVAL_UNCERTAIN));
+  integer("discrete_interval_uncertain",    svd.vc_lookup(DISCRETE_INTERVAL_UNCERTAIN));
+  integer("discrete_uncertain_set_int",     svd.vc_lookup(DISCRETE_UNCERTAIN_SET_INT));
+  real("discrete_uncertain_set_real",       svd.vc_lookup(DISCRETE_UNCERTAIN_SET_REAL));
+  continuous("continuous_state",            svd.vc_lookup(CONTINUOUS_STATE));
+  integer("discrete_state_range",           svd.vc_lookup(DISCRETE_STATE_RANGE));
+  integer("discrete_state_set_int",         svd.vc_lookup(DISCRETE_STATE_SET_INT));
+  real("discrete_state_set_real",           svd.vc_lookup(DISCRETE_STATE_SET_REAL));
   constraints.all_continuous_lower_bounds(lower);
   constraints.all_continuous_upper_bounds(upper);
   constraints.all_discrete_int_lower_bounds(int_lower);

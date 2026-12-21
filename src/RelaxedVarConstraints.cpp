@@ -32,23 +32,27 @@ RelaxedVarConstraints(const ProblemDescDB& problem_db,
   const BitArray& all_relax_di = sharedVarsData.all_relaxed_discrete_int();
   const BitArray& all_relax_dr = sharedVarsData.all_relaxed_discrete_real();
 
-  // Helper lambda: copy continuous bounds from explicit keys
-  auto copy_cv = [&](const String& lb_key, const String& ub_key) {
+  // Helper lambda: copy continuous bounds from explicit keys.
+  // count is the number of variables of this type (from vc_lookup).
+  auto copy_cv = [&](const String& lb_key, const String& ub_key, size_t count) {
     const RealVector& lb = problem_db.get<const RealVector>(lb_key);
     const RealVector& ub = problem_db.get<const RealVector>(ub_key);
+    check_vars_vec_length((size_t)lb.length(), count, lb_key.c_str());
     copy_data_partial(lb, allContinuousLowerBnds, acv_offset);
     copy_data_partial(ub, allContinuousUpperBnds, acv_offset);
     acv_offset += lb.length();
   };
   // Helper: standard pattern using base + ".lower_bounds"/".upper_bounds"
-  auto copy_cv_std = [&](const char* base) {
-    copy_cv(String(base)+".lower_bounds", String(base)+".upper_bounds");
+  auto copy_cv_std = [&](const char* base, size_t count) {
+    copy_cv(String(base)+".lower_bounds", String(base)+".upper_bounds", count);
   };
 
   // Helper lambda: relax discrete int bounds from a per-type key
-  auto relax_div = [&](const char* base) {
+  auto relax_div = [&](const char* base, size_t count) {
     const IntVector& lb = problem_db.get<const IntVector>(String(base)+".lower_bounds");
     const IntVector& ub = problem_db.get<const IntVector>(String(base)+".upper_bounds");
+    check_vars_vec_length((size_t)lb.length(), count,
+                          (String(base)+".lower_bounds").c_str());
     for (i=0; i<lb.length(); ++i, ++ardi_cntr)
       if (all_relax_di[ardi_cntr]) {
 	allContinuousLowerBnds[acv_offset]   = (Real)lb[i];
@@ -63,9 +67,11 @@ RelaxedVarConstraints(const ProblemDescDB& problem_db,
   };
 
   // Helper lambda: relax discrete real bounds from a per-type key
-  auto relax_drv = [&](const char* base) {
+  auto relax_drv = [&](const char* base, size_t count) {
     const RealVector& lb = problem_db.get<const RealVector>(String(base)+".lower_bounds");
     const RealVector& ub = problem_db.get<const RealVector>(String(base)+".upper_bounds");
+    check_vars_vec_length((size_t)lb.length(), count,
+                          (String(base)+".lower_bounds").c_str());
     for (i=0; i<lb.length(); ++i, ++ardr_cntr)
       if (all_relax_dr[ardr_cntr]) {
 	allContinuousLowerBnds[acv_offset]    = lb[i];
@@ -80,61 +86,77 @@ RelaxedVarConstraints(const ProblemDescDB& problem_db,
   };
 
   // --- design ---
-  copy_cv_std("variables.continuous_design");
-  relax_div("variables.discrete_design_range");
-  relax_div("variables.discrete_design_set_int");
-  relax_drv("variables.discrete_design_set_real");
+  copy_cv_std("variables.continuous_design",
+              sharedVarsData.vc_lookup(CONTINUOUS_DESIGN));
+  relax_div("variables.discrete_design_range",
+            sharedVarsData.vc_lookup(DISCRETE_DESIGN_RANGE));
+  relax_div("variables.discrete_design_set_int",
+            sharedVarsData.vc_lookup(DISCRETE_DESIGN_SET_INT));
+  relax_drv("variables.discrete_design_set_real",
+            sharedVarsData.vc_lookup(DISCRETE_DESIGN_SET_REAL));
 
   // --- aleatory uncertain ---
   // normal/lognormal use inferred bounds
   copy_cv("variables.normal_uncertain.inferred_lower_bounds",
-          "variables.normal_uncertain.inferred_upper_bounds");
+          "variables.normal_uncertain.inferred_upper_bounds",
+          sharedVarsData.vc_lookup(NORMAL_UNCERTAIN));
   copy_cv("variables.lognormal_uncertain.lower_bounds",
-          "variables.lognormal_uncertain.inferred_upper_bounds");
+          "variables.lognormal_uncertain.inferred_upper_bounds",
+          sharedVarsData.vc_lookup(LOGNORMAL_UNCERTAIN));
   {
-    const char* cauv_remaining[] = {
-      "variables.uniform_uncertain",
-      "variables.loguniform_uncertain",
-      "variables.triangular_uncertain",
-      "variables.exponential_uncertain",
-      "variables.beta_uncertain",
-      "variables.gamma_uncertain",
-      "variables.gumbel_uncertain",
-      "variables.frechet_uncertain",
-      "variables.weibull_uncertain",
-      "variables.histogram_bin_uncertain"
+    struct { const char* base; unsigned short type; } cauv_remaining[] = {
+      {"variables.uniform_uncertain",         UNIFORM_UNCERTAIN},
+      {"variables.loguniform_uncertain",      LOGUNIFORM_UNCERTAIN},
+      {"variables.triangular_uncertain",      TRIANGULAR_UNCERTAIN},
+      {"variables.exponential_uncertain",     EXPONENTIAL_UNCERTAIN},
+      {"variables.beta_uncertain",            BETA_UNCERTAIN},
+      {"variables.gamma_uncertain",           GAMMA_UNCERTAIN},
+      {"variables.gumbel_uncertain",          GUMBEL_UNCERTAIN},
+      {"variables.frechet_uncertain",         FRECHET_UNCERTAIN},
+      {"variables.weibull_uncertain",         WEIBULL_UNCERTAIN},
+      {"variables.histogram_bin_uncertain",   HISTOGRAM_BIN_UNCERTAIN}
     };
-    for (const char* key : cauv_remaining) copy_cv_std(key);
+    for (const auto& e : cauv_remaining)
+      copy_cv_std(e.base, sharedVarsData.vc_lookup(e.type));
   }
   {
-    const char* dauiv_keys[] = {
-      "variables.poisson_uncertain",
-      "variables.binomial_uncertain",
-      "variables.negative_binomial_uncertain",
-      "variables.geometric_uncertain",
-      "variables.hypergeometric_uncertain",
-      "variables.histogram_uncertain.point_int"
+    struct { const char* base; unsigned short type; } dauiv_entries[] = {
+      {"variables.poisson_uncertain",              POISSON_UNCERTAIN},
+      {"variables.binomial_uncertain",             BINOMIAL_UNCERTAIN},
+      {"variables.negative_binomial_uncertain",    NEGATIVE_BINOMIAL_UNCERTAIN},
+      {"variables.geometric_uncertain",            GEOMETRIC_UNCERTAIN},
+      {"variables.hypergeometric_uncertain",       HYPERGEOMETRIC_UNCERTAIN},
+      {"variables.histogram_uncertain.point_int",  HISTOGRAM_POINT_UNCERTAIN_INT}
     };
-    for (const char* key : dauiv_keys) relax_div(key);
+    for (const auto& e : dauiv_entries)
+      relax_div(e.base, sharedVarsData.vc_lookup(e.type));
   }
-  relax_drv("variables.histogram_uncertain.point_real");
+  relax_drv("variables.histogram_uncertain.point_real",
+            sharedVarsData.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_REAL));
 
   // --- epistemic uncertain ---
-  copy_cv_std("variables.continuous_interval_uncertain");
+  copy_cv_std("variables.continuous_interval_uncertain",
+              sharedVarsData.vc_lookup(CONTINUOUS_INTERVAL_UNCERTAIN));
   {
-    const char* deuiv_keys[] = {
-      "variables.discrete_interval_uncertain",
-      "variables.discrete_uncertain_set_int"
+    struct { const char* base; unsigned short type; } deuiv_entries[] = {
+      {"variables.discrete_interval_uncertain",    DISCRETE_INTERVAL_UNCERTAIN},
+      {"variables.discrete_uncertain_set_int",     DISCRETE_UNCERTAIN_SET_INT}
     };
-    for (const char* key : deuiv_keys) relax_div(key);
+    for (const auto& e : deuiv_entries)
+      relax_div(e.base, sharedVarsData.vc_lookup(e.type));
   }
-  relax_drv("variables.discrete_uncertain_set_real");
+  relax_drv("variables.discrete_uncertain_set_real",
+            sharedVarsData.vc_lookup(DISCRETE_UNCERTAIN_SET_REAL));
 
   // --- state ---
-  copy_cv_std("variables.continuous_state");
-  relax_div("variables.discrete_state_range");
-  relax_div("variables.discrete_state_set_int");
-  relax_drv("variables.discrete_state_set_real");
+  copy_cv_std("variables.continuous_state",
+              sharedVarsData.vc_lookup(CONTINUOUS_STATE));
+  relax_div("variables.discrete_state_range",
+            sharedVarsData.vc_lookup(DISCRETE_STATE_RANGE));
+  relax_div("variables.discrete_state_set_int",
+            sharedVarsData.vc_lookup(DISCRETE_STATE_SET_INT));
+  relax_drv("variables.discrete_state_set_real",
+            sharedVarsData.vc_lookup(DISCRETE_STATE_SET_REAL));
 }
 
 

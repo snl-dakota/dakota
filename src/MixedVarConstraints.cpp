@@ -30,70 +30,81 @@ MixedVarConstraints(const ProblemDescDB& problem_db,
   // --- Continuous variable bounds ---
   {
     int start = 0;
-    // Helper: copy bounds from explicit keys into concatenated arrays
-    auto copy_cv = [&](const String& lb_key, const String& ub_key) {
+    // Helper: copy bounds from explicit keys into concatenated arrays.
+    // count is the number of variables of this type (from vc_lookup).
+    auto copy_cv = [&](const String& lb_key, const String& ub_key, size_t count) {
       const RealVector& lb = problem_db.get<const RealVector>(lb_key);
       const RealVector& ub = problem_db.get<const RealVector>(ub_key);
+      check_vars_vec_length((size_t)lb.length(), count, lb_key.c_str());
       copy_data_partial(lb, allContinuousLowerBnds, start);
       copy_data_partial(ub, allContinuousUpperBnds, start);
       start += lb.length();
     };
     // Helper: standard pattern using base + ".lower_bounds"/".upper_bounds"
-    auto copy_cv_std = [&](const char* base) {
-      copy_cv(String(base)+".lower_bounds", String(base)+".upper_bounds");
+    auto copy_cv_std = [&](const char* base, size_t count) {
+      copy_cv(String(base)+".lower_bounds", String(base)+".upper_bounds", count);
     };
 
     // design
-    copy_cv_std("variables.continuous_design");
+    copy_cv_std("variables.continuous_design",
+                sharedVarsData.vc_lookup(CONTINUOUS_DESIGN));
     // aleatory uncertain: normal/lognormal use inferred bounds
     copy_cv("variables.normal_uncertain.inferred_lower_bounds",
-            "variables.normal_uncertain.inferred_upper_bounds");
+            "variables.normal_uncertain.inferred_upper_bounds",
+            sharedVarsData.vc_lookup(NORMAL_UNCERTAIN));
     copy_cv("variables.lognormal_uncertain.lower_bounds",
-            "variables.lognormal_uncertain.inferred_upper_bounds");
+            "variables.lognormal_uncertain.inferred_upper_bounds",
+            sharedVarsData.vc_lookup(LOGNORMAL_UNCERTAIN));
     // remaining aleatory uncertain use distribution bounds directly
-    const char* cauv_remaining[] = {
-      "variables.uniform_uncertain",
-      "variables.loguniform_uncertain",
-      "variables.triangular_uncertain",
-      "variables.exponential_uncertain",
-      "variables.beta_uncertain",
-      "variables.gamma_uncertain",
-      "variables.gumbel_uncertain",
-      "variables.frechet_uncertain",
-      "variables.weibull_uncertain",
-      "variables.histogram_bin_uncertain"
+    struct { const char* base; unsigned short type; } cauv_remaining[] = {
+      {"variables.uniform_uncertain",         UNIFORM_UNCERTAIN},
+      {"variables.loguniform_uncertain",      LOGUNIFORM_UNCERTAIN},
+      {"variables.triangular_uncertain",      TRIANGULAR_UNCERTAIN},
+      {"variables.exponential_uncertain",     EXPONENTIAL_UNCERTAIN},
+      {"variables.beta_uncertain",            BETA_UNCERTAIN},
+      {"variables.gamma_uncertain",           GAMMA_UNCERTAIN},
+      {"variables.gumbel_uncertain",          GUMBEL_UNCERTAIN},
+      {"variables.frechet_uncertain",         FRECHET_UNCERTAIN},
+      {"variables.weibull_uncertain",         WEIBULL_UNCERTAIN},
+      {"variables.histogram_bin_uncertain",   HISTOGRAM_BIN_UNCERTAIN}
     };
-    for (const char* base : cauv_remaining) copy_cv_std(base);
+    for (const auto& e : cauv_remaining)
+      copy_cv_std(e.base, sharedVarsData.vc_lookup(e.type));
     // epistemic uncertain
-    copy_cv_std("variables.continuous_interval_uncertain");
+    copy_cv_std("variables.continuous_interval_uncertain",
+                sharedVarsData.vc_lookup(CONTINUOUS_INTERVAL_UNCERTAIN));
     // state
-    copy_cv_std("variables.continuous_state");
+    copy_cv_std("variables.continuous_state",
+                sharedVarsData.vc_lookup(CONTINUOUS_STATE));
   }
 
   // --- Discrete integer variable bounds ---
   {
     int start = 0;
-    const char* div_keys[] = {
+    struct { const char* base; unsigned short type; } div_entries[] = {
       // design
-      "variables.discrete_design_range",
-      "variables.discrete_design_set_int",
+      {"variables.discrete_design_range",         DISCRETE_DESIGN_RANGE},
+      {"variables.discrete_design_set_int",        DISCRETE_DESIGN_SET_INT},
       // aleatory uncertain
-      "variables.poisson_uncertain",
-      "variables.binomial_uncertain",
-      "variables.negative_binomial_uncertain",
-      "variables.geometric_uncertain",
-      "variables.hypergeometric_uncertain",
-      "variables.histogram_uncertain.point_int",
+      {"variables.poisson_uncertain",              POISSON_UNCERTAIN},
+      {"variables.binomial_uncertain",             BINOMIAL_UNCERTAIN},
+      {"variables.negative_binomial_uncertain",    NEGATIVE_BINOMIAL_UNCERTAIN},
+      {"variables.geometric_uncertain",            GEOMETRIC_UNCERTAIN},
+      {"variables.hypergeometric_uncertain",       HYPERGEOMETRIC_UNCERTAIN},
+      {"variables.histogram_uncertain.point_int",  HISTOGRAM_POINT_UNCERTAIN_INT},
       // epistemic uncertain
-      "variables.discrete_interval_uncertain",
-      "variables.discrete_uncertain_set_int",
+      {"variables.discrete_interval_uncertain",    DISCRETE_INTERVAL_UNCERTAIN},
+      {"variables.discrete_uncertain_set_int",     DISCRETE_UNCERTAIN_SET_INT},
       // state
-      "variables.discrete_state_range",
-      "variables.discrete_state_set_int"
+      {"variables.discrete_state_range",           DISCRETE_STATE_RANGE},
+      {"variables.discrete_state_set_int",         DISCRETE_STATE_SET_INT}
     };
-    for (const char* base : div_keys) {
-      const IntVector& lb = problem_db.get<const IntVector>(String(base)+".lower_bounds");
-      const IntVector& ub = problem_db.get<const IntVector>(String(base)+".upper_bounds");
+    for (const auto& e : div_entries) {
+      const IntVector& lb = problem_db.get<const IntVector>(String(e.base)+".lower_bounds");
+      const IntVector& ub = problem_db.get<const IntVector>(String(e.base)+".upper_bounds");
+      check_vars_vec_length((size_t)lb.length(),
+                            sharedVarsData.vc_lookup(e.type),
+                            (String(e.base)+".lower_bounds").c_str());
       copy_data_partial(lb, allDiscreteIntLowerBnds, start);
       copy_data_partial(ub, allDiscreteIntUpperBnds, start);
       start += lb.length();
@@ -105,19 +116,22 @@ MixedVarConstraints(const ProblemDescDB& problem_db,
   // --- Discrete real variable bounds ---
   {
     int start = 0;
-    const char* drv_keys[] = {
+    struct { const char* base; unsigned short type; } drv_entries[] = {
       // design
-      "variables.discrete_design_set_real",
+      {"variables.discrete_design_set_real",       DISCRETE_DESIGN_SET_REAL},
       // aleatory uncertain
-      "variables.histogram_uncertain.point_real",
+      {"variables.histogram_uncertain.point_real",  HISTOGRAM_POINT_UNCERTAIN_REAL},
       // epistemic uncertain
-      "variables.discrete_uncertain_set_real",
+      {"variables.discrete_uncertain_set_real",    DISCRETE_UNCERTAIN_SET_REAL},
       // state
-      "variables.discrete_state_set_real"
+      {"variables.discrete_state_set_real",        DISCRETE_STATE_SET_REAL}
     };
-    for (const char* base : drv_keys) {
-      const RealVector& lb = problem_db.get<const RealVector>(String(base)+".lower_bounds");
-      const RealVector& ub = problem_db.get<const RealVector>(String(base)+".upper_bounds");
+    for (const auto& e : drv_entries) {
+      const RealVector& lb = problem_db.get<const RealVector>(String(e.base)+".lower_bounds");
+      const RealVector& ub = problem_db.get<const RealVector>(String(e.base)+".upper_bounds");
+      check_vars_vec_length((size_t)lb.length(),
+                            sharedVarsData.vc_lookup(e.type),
+                            (String(e.base)+".lower_bounds").c_str());
       copy_data_partial(lb, allDiscreteRealLowerBnds, start);
       copy_data_partial(ub, allDiscreteRealUpperBnds, start);
       start += lb.length();

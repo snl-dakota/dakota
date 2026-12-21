@@ -52,11 +52,12 @@ const StringArray& get_sa(const Database& db, const char* key)
 
 template <typename Database, typename Vec, typename Getter>
 void copy_from_db(const Database& db,
-    const std::initializer_list<const char*>& keys,
+    std::initializer_list<std::pair<const char*, size_t>> key_counts,
     Vec& dest, size_t& offset, Getter get)
 {
-  for (const auto& key : keys) {
-    const auto& vals = get(db, key);
+  for (const auto& kc : key_counts) {
+    const auto& vals = get(db, kc.first);
+    check_vars_vec_length((size_t)len(vals), kc.second, kc.first);
     copy_data_partial(vals, dest, offset);
     offset += len(vals);
   }
@@ -86,65 +87,77 @@ void MixedVariables::initialize_initial_values(const Database& problem_db)
 
   // --- Continuous variables ---
   copy_from_db(problem_db, {
-    "variables.continuous_design.initial_point",
+    {"variables.continuous_design.initial_point",
+                                             sharedVarsData.vc_lookup(CONTINUOUS_DESIGN)},
     // continuous aleatory uncertain
-    "variables.normal_uncertain.initial_point",
-    "variables.lognormal_uncertain.initial_point",
-    "variables.uniform_uncertain.initial_point",
-    "variables.loguniform_uncertain.initial_point",
-    "variables.triangular_uncertain.initial_point",
-    "variables.exponential_uncertain.initial_point",
-    "variables.beta_uncertain.initial_point",
-    "variables.gamma_uncertain.initial_point",
-    "variables.gumbel_uncertain.initial_point",
-    "variables.frechet_uncertain.initial_point",
-    "variables.weibull_uncertain.initial_point",
-    "variables.histogram_bin_uncertain.initial_point",
+    {"variables.normal_uncertain.initial_point",    sharedVarsData.vc_lookup(NORMAL_UNCERTAIN)},
+    {"variables.lognormal_uncertain.initial_point", sharedVarsData.vc_lookup(LOGNORMAL_UNCERTAIN)},
+    {"variables.uniform_uncertain.initial_point",   sharedVarsData.vc_lookup(UNIFORM_UNCERTAIN)},
+    {"variables.loguniform_uncertain.initial_point",sharedVarsData.vc_lookup(LOGUNIFORM_UNCERTAIN)},
+    {"variables.triangular_uncertain.initial_point",sharedVarsData.vc_lookup(TRIANGULAR_UNCERTAIN)},
+    {"variables.exponential_uncertain.initial_point",sharedVarsData.vc_lookup(EXPONENTIAL_UNCERTAIN)},
+    {"variables.beta_uncertain.initial_point",      sharedVarsData.vc_lookup(BETA_UNCERTAIN)},
+    {"variables.gamma_uncertain.initial_point",     sharedVarsData.vc_lookup(GAMMA_UNCERTAIN)},
+    {"variables.gumbel_uncertain.initial_point",    sharedVarsData.vc_lookup(GUMBEL_UNCERTAIN)},
+    {"variables.frechet_uncertain.initial_point",   sharedVarsData.vc_lookup(FRECHET_UNCERTAIN)},
+    {"variables.weibull_uncertain.initial_point",   sharedVarsData.vc_lookup(WEIBULL_UNCERTAIN)},
+    {"variables.histogram_bin_uncertain.initial_point",
+                                             sharedVarsData.vc_lookup(HISTOGRAM_BIN_UNCERTAIN)},
     // continuous epistemic uncertain
-    "variables.continuous_interval_uncertain.initial_point",
+    {"variables.continuous_interval_uncertain.initial_point",
+                                             sharedVarsData.vc_lookup(CONTINUOUS_INTERVAL_UNCERTAIN)},
     // continuous state
-    "variables.continuous_state.initial_state"
+    {"variables.continuous_state.initial_state", sharedVarsData.vc_lookup(CONTINUOUS_STATE)}
   }, allContinuousVars, acv_offset, get_rv<Database>);
 
   // --- Discrete integer variables ---
   copy_from_db(problem_db, {
-    "variables.discrete_design_range.initial_point",
-    "variables.discrete_design_set_int.initial_point",
+    {"variables.discrete_design_range.initial_point",   sharedVarsData.vc_lookup(DISCRETE_DESIGN_RANGE)},
+    {"variables.discrete_design_set_int.initial_point", sharedVarsData.vc_lookup(DISCRETE_DESIGN_SET_INT)},
     // discrete aleatory uncertain int
-    "variables.poisson_uncertain.initial_point",
-    "variables.binomial_uncertain.initial_point",
-    "variables.negative_binomial_uncertain.initial_point",
-    "variables.geometric_uncertain.initial_point",
-    "variables.hypergeometric_uncertain.initial_point",
-    "variables.histogram_uncertain.point_int.initial_point",
+    {"variables.poisson_uncertain.initial_point",           sharedVarsData.vc_lookup(POISSON_UNCERTAIN)},
+    {"variables.binomial_uncertain.initial_point",          sharedVarsData.vc_lookup(BINOMIAL_UNCERTAIN)},
+    {"variables.negative_binomial_uncertain.initial_point", sharedVarsData.vc_lookup(NEGATIVE_BINOMIAL_UNCERTAIN)},
+    {"variables.geometric_uncertain.initial_point",         sharedVarsData.vc_lookup(GEOMETRIC_UNCERTAIN)},
+    {"variables.hypergeometric_uncertain.initial_point",    sharedVarsData.vc_lookup(HYPERGEOMETRIC_UNCERTAIN)},
+    {"variables.histogram_uncertain.point_int.initial_point",
+                                                     sharedVarsData.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_INT)},
     // discrete epistemic uncertain int
-    "variables.discrete_interval_uncertain.initial_point",
-    "variables.discrete_uncertain_set_int.initial_point",
+    {"variables.discrete_interval_uncertain.initial_point", sharedVarsData.vc_lookup(DISCRETE_INTERVAL_UNCERTAIN)},
+    {"variables.discrete_uncertain_set_int.initial_point",  sharedVarsData.vc_lookup(DISCRETE_UNCERTAIN_SET_INT)},
     // discrete state int
-    "variables.discrete_state_range.initial_state",
-    "variables.discrete_state_set_int.initial_state"
+    {"variables.discrete_state_range.initial_state",    sharedVarsData.vc_lookup(DISCRETE_STATE_RANGE)},
+    {"variables.discrete_state_set_int.initial_state",  sharedVarsData.vc_lookup(DISCRETE_STATE_SET_INT)}
   }, allDiscreteIntVars, adiv_offset, get_iv<Database>);
 
   // --- Discrete string variables ---
   copy_from_db(problem_db, {
-    "variables.discrete_design_set_string.initial_point",
+    {"variables.discrete_design_set_string.initial_point",
+                                              sharedVarsData.vc_lookup(DISCRETE_DESIGN_SET_STRING)},
     // discrete aleatory uncertain string
-    "variables.histogram_uncertain.point_string.initial_point",
+    {"variables.histogram_uncertain.point_string.initial_point",
+                                              sharedVarsData.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_STRING)},
     // discrete epistemic uncertain string
-    "variables.discrete_uncertain_set_string.initial_point",
+    {"variables.discrete_uncertain_set_string.initial_point",
+                                              sharedVarsData.vc_lookup(DISCRETE_UNCERTAIN_SET_STRING)},
     // discrete state string
-    "variables.discrete_state_set_string.initial_state"
+    {"variables.discrete_state_set_string.initial_state",
+                                              sharedVarsData.vc_lookup(DISCRETE_STATE_SET_STRING)}
   }, allDiscreteStringVars, adsv_offset, get_sa<Database>);
 
   // --- Discrete real variables ---
   copy_from_db(problem_db, {
-    "variables.discrete_design_set_real.initial_point",
+    {"variables.discrete_design_set_real.initial_point",
+                                              sharedVarsData.vc_lookup(DISCRETE_DESIGN_SET_REAL)},
     // discrete aleatory uncertain real
-    "variables.histogram_uncertain.point_real.initial_point",
+    {"variables.histogram_uncertain.point_real.initial_point",
+                                              sharedVarsData.vc_lookup(HISTOGRAM_POINT_UNCERTAIN_REAL)},
     // discrete epistemic uncertain real
-    "variables.discrete_uncertain_set_real.initial_point",
+    {"variables.discrete_uncertain_set_real.initial_point",
+                                              sharedVarsData.vc_lookup(DISCRETE_UNCERTAIN_SET_REAL)},
     // discrete state real
-    "variables.discrete_state_set_real.initial_state"
+    {"variables.discrete_state_set_real.initial_state",
+                                              sharedVarsData.vc_lookup(DISCRETE_STATE_SET_REAL)}
   }, allDiscreteRealVars, adrv_offset, get_rv<Database>);
 }
 
