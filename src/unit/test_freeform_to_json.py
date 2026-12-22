@@ -1,4 +1,9 @@
-"""Unit tests for dakota.tools.freeform_to_json (dakota_parser subprocess stubbed)."""
+"""Unit tests for dakota.tools.freeform_to_json (dakota_parser subprocess stubbed).
+
+The converter delegates to the parser with ``--as-written`` (= ``--no-computed``
++ ``--no-defaults``), which omits both grammar defaults and computed fields.
+The function writes the parser's stdout verbatim to the output file.
+"""
 
 import json
 import subprocess
@@ -11,56 +16,67 @@ from unittest.mock import MagicMock, patch
 from dakota.tools.freeform_to_json import convert, main
 
 
-_SAMPLE_VALIDATED = {
+_SAMPLE_CLEAN = {
     "variables": [
         {
             "normal_uncertain": {
                 "count": 1,
                 "means": [0.0],
                 "std_deviations": [1.0],
-                "initial_point": [0.0],
-                "initial_point_user_provided": False,
-                "inferred_lower_bounds": [-3.0],
-                "inferred_upper_bounds": [3.0],
             }
         }
     ]
 }
 
+_SAMPLE_CLEAN_TEXT = json.dumps(_SAMPLE_CLEAN, indent=2) + "\n"
 
-def _make_parser_mock(payload: dict):
-    """Return a mock for subprocess.run that yields *payload* as stdout JSON."""
+
+def _make_parser_mock(stdout: str):
+    """Return a mock for subprocess.run that yields *stdout* as parser output."""
     mock_result = MagicMock()
-    mock_result.stdout = json.dumps(payload)
+    mock_result.stdout = stdout
     mock_result.returncode = 0
     return mock_result
 
 
 class ConvertFunctionTest(unittest.TestCase):
 
-    def test_convert_strips_internal_fields_and_writes_output(self):
+    def test_convert_writes_parser_output_verbatim(self):
+        """Output file contains the parser's stdout unchanged."""
         with tempfile.TemporaryDirectory() as tmpdir:
             input_path = Path(tmpdir) / "study.in"
             input_path.write_text("# stub\n")
             output_path = Path(tmpdir) / "study.json"
 
-            with patch("subprocess.run", return_value=_make_parser_mock(_SAMPLE_VALIDATED)):
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)):
                 convert(input_path, output_path)
 
-            result = json.loads(output_path.read_text())
-            normal = result["variables"][0]["normal_uncertain"]
-            self.assertNotIn("initial_point_user_provided", normal)
-            self.assertNotIn("inferred_lower_bounds", normal)
-            self.assertNotIn("inferred_upper_bounds", normal)
-            self.assertNotIn("initial_point", normal)
-            self.assertIn("means", normal)
+            self.assertEqual(output_path.read_text(encoding="utf-8"),
+                             _SAMPLE_CLEAN_TEXT)
+
+    def test_convert_passes_as_written_flag(self):
+        """The ``--as-written`` flag must be in the dakota_parser command."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            input_path = Path(tmpdir) / "study.in"
+            input_path.write_text("# stub\n")
+            output_path = Path(tmpdir) / "study.json"
+
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)) as mock_run:
+                convert(input_path, output_path)
+
+            called_cmd = mock_run.call_args[0][0]
+            self.assertIn("--as-written", called_cmd)
+            self.assertIn("--json", called_cmd)
 
     def test_convert_default_output_extension(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             input_path = Path(tmpdir) / "study.in"
             input_path.write_text("# stub\n")
 
-            with patch("subprocess.run", return_value=_make_parser_mock(_SAMPLE_VALIDATED)):
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)):
                 convert(input_path, input_path.with_suffix(".json"))
 
             output_path = Path(tmpdir) / "study.json"
@@ -72,7 +88,8 @@ class ConvertFunctionTest(unittest.TestCase):
             input_path.write_text("# stub\n")
             output_path = Path(tmpdir) / "study.json"
 
-            with patch("subprocess.run", return_value=_make_parser_mock(_SAMPLE_VALIDATED)) as mock_run:
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)) as mock_run:
                 convert(input_path, output_path, dakota_parser="/custom/dakota_parser")
 
             called_cmd = mock_run.call_args[0][0]
@@ -86,7 +103,8 @@ class ConvertFunctionTest(unittest.TestCase):
 
             with patch(
                 "subprocess.run",
-                side_effect=subprocess.CalledProcessError(1, "dakota_parser", stderr="bad input"),
+                side_effect=subprocess.CalledProcessError(1, "dakota_parser",
+                                                          stderr="bad input"),
             ):
                 with self.assertRaises(subprocess.CalledProcessError):
                     convert(input_path, output_path)
@@ -97,7 +115,8 @@ class ConvertFunctionTest(unittest.TestCase):
             input_path.write_text("# stub\n")
             output_path = Path(tmpdir) / "study.json"
 
-            with patch("subprocess.run", side_effect=FileNotFoundError("no such file")):
+            with patch("subprocess.run",
+                       side_effect=FileNotFoundError("no such file")):
                 with self.assertRaises(FileNotFoundError):
                     convert(input_path, output_path)
 
@@ -110,8 +129,10 @@ class MainFunctionTest(unittest.TestCase):
             input_path.write_text("# stub\n")
             output_path = Path(tmpdir) / "study.json"
 
-            with patch("subprocess.run", return_value=_make_parser_mock(_SAMPLE_VALIDATED)):
-                with patch("sys.argv", ["dakota-to-json", str(input_path), str(output_path)]):
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)):
+                with patch("sys.argv",
+                           ["dakota-to-json", str(input_path), str(output_path)]):
                     rc = main()
 
             self.assertEqual(rc, 0)
@@ -121,7 +142,8 @@ class MainFunctionTest(unittest.TestCase):
             input_path = Path(tmpdir) / "study.in"
             input_path.write_text("# stub\n")
 
-            with patch("subprocess.run", return_value=_make_parser_mock(_SAMPLE_VALIDATED)):
+            with patch("subprocess.run",
+                       return_value=_make_parser_mock(_SAMPLE_CLEAN_TEXT)):
                 with patch("sys.argv", ["dakota-to-json", str(input_path)]):
                     rc = main()
 
@@ -133,7 +155,8 @@ class MainFunctionTest(unittest.TestCase):
             input_path = Path(tmpdir) / "study.in"
             input_path.write_text("# stub\n")
 
-            with patch("subprocess.run", side_effect=FileNotFoundError("no such file")):
+            with patch("subprocess.run",
+                       side_effect=FileNotFoundError("no such file")):
                 with patch("sys.argv", ["dakota-to-json", str(input_path)]):
                     rc = main()
 

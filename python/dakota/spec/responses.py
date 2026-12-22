@@ -13,14 +13,12 @@ from .validation.rules import (
     CheckMixedGradients,
     CheckMixedHessians,
     CheckPermittedValues,
-    CheckResponseDescriptors,
     CheckResponseDescriptorsLength,
     CheckScalesRequired,
     CompareLength,
     CompareLengthOne,
-    DefaultEqualityTargets,
-    DefaultInequalityBounds,
 )
+from .validation.computed_fields import cpp_computed_field_decl
 
 # Cross-module model imports
 from dakota.spec.shared.responses import (
@@ -54,7 +52,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultInequalityBounds(context="nonlinear_inequality_constraints"),
         CheckPermittedValues(
             context="nonlinear_inequality_constraints",
             field_name="scale_types",
@@ -86,13 +83,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify minimum values",
         dakota={
             "aliases": ["nonlinear_inequality_lower_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     upper_bounds: list[DakotaFloat] | None = DakotaField(
@@ -100,13 +90,6 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["nonlinear_inequality_upper_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -137,6 +120,31 @@ class ObjectiveFunctionsNonlinearInequalityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
+
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
+
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or 0.0",
+        args={"field": "upper_bounds", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
@@ -158,7 +166,6 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultEqualityTargets(context="nonlinear_equality_constraints"),
         CheckPermittedValues(
             context="nonlinear_equality_constraints",
             field_name="scale_types",
@@ -189,13 +196,6 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
         description="Target values for the nonlinear equality constraint",
         dakota={
             "aliases": ["nonlinear_equality_targets"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -226,6 +226,19 @@ class ObjectiveFunctionsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
+
+    _computed_targets = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective targets: user value or 0.0",
+        args={"field": "targets", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_equality_targets",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class FieldObjectives(DakotaBaseModel):
@@ -456,7 +469,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultInequalityBounds(context="nonlinear_inequality_constraints"),
         CheckPermittedValues(
             context="nonlinear_inequality_constraints",
             field_name="scale_types",
@@ -488,13 +500,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify minimum values",
         dakota={
             "aliases": ["nonlinear_inequality_lower_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_lower_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     upper_bounds: list[DakotaFloat] | None = DakotaField(
@@ -502,13 +507,6 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
         description="Specify maximium values",
         dakota={
             "aliases": ["nonlinear_inequality_upper_bounds"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_inequality_upper_bounds",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -539,6 +537,31 @@ class CalibrationTermsNonlinearInequalityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
+
+    _computed_lower_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective lower bounds: user value or -inf",
+        args={"field": "lower_bounds", "default": "-inf"},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_lower_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
+
+    _computed_upper_bounds = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective upper bounds: user value or 0.0",
+        args={"field": "upper_bounds", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_inequality_upper_bounds",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
@@ -560,7 +583,6 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
             list_field="scales",
             target_field="count",
         ),
-        DefaultEqualityTargets(context="nonlinear_equality_constraints"),
         CheckPermittedValues(
             context="nonlinear_equality_constraints",
             field_name="scale_types",
@@ -591,13 +613,6 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
         description="Target values for the nonlinear equality constraint",
         dakota={
             "aliases": ["nonlinear_equality_targets"],
-            "materialization": [
-                {
-                    "ir_key": "responses.nonlinear_equality_targets",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "RealVector",
-                }
-            ],
         },
     )
     scale_types: list[str] | None = DakotaField(
@@ -628,6 +643,19 @@ class CalibrationTermsNonlinearEqualityConstraints(DakotaBaseModel):
             ],
         },
     )
+    # Extra fields (not derived from XML grammar)
+
+    _computed_targets = cpp_computed_field_decl(
+        "constant_real_bound", List[DakotaFloat],
+        description="Effective targets: user value or 0.0",
+        args={"field": "targets", "default": 0.0},
+        materialization=[
+            {
+                "ir_key": "responses.nonlinear_equality_targets",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "RealVector",
+            }
+        ])
 
 
 class FieldResponses(DakotaBaseModel):
@@ -1146,7 +1174,6 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
     _VALIDATION_RULES: ClassVar[List[ValidationRule]] = [
         CheckResponseDescriptorsLength(context="responses"),
         CheckDescriptorsValid(context="responses", check_uniqueness=True),
-        CheckResponseDescriptors(context="responses"),
         CheckFdGradientStepSize(context="responses"),
         CheckMixedGradients(context="responses"),
         CheckMixedHessians(context="responses"),
@@ -1171,13 +1198,6 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
         description="Labels for the responses",
         dakota={
             "aliases": ["response_descriptors"],
-            "materialization": [
-                {
-                    "ir_key": "responses.labels",
-                    "storage_type": "DIRECT_VALUE",
-                    "ir_value_type": "StringArray",
-                }
-            ],
         },
     )
     response_type: Union[ObjectiveFunctions, CalibrationTerms, ResponseFunctions] = (
@@ -1198,3 +1218,16 @@ class ResponsesConfig(ResponseGradientsMixin, ResponseHessiansMixin):
             ]
         },
     )
+    # Extra fields (not derived from XML grammar)
+
+    _computed_descriptors = cpp_computed_field_decl(
+        "responses_descriptors", List[str],
+        description="Effective descriptors: user value or generated labels",
+        materialization=[
+            {
+                "ir_key": "responses.labels",
+                "storage_type": "DIRECT_VALUE",
+                "ir_value_type": "StringArray",
+            }
+        ])
+

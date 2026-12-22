@@ -1,12 +1,15 @@
-"""Convert a Dakota freeform input file to clean JSON format.
+"""Convert a Dakota freeform input file to clean "as-written" JSON format.
 
 The conversion pipeline:
-  1. ``dakota_parser <input.in> --json`` -- validate and serialize to JSON
-  2. Strip validator-inserted fields (see dakota.tools._strip)
-  3. Write the clean JSON to the output path
+  1. ``dakota_parser <input.in> --json --as-written`` -- validate and
+     serialize to JSON, omitting both grammar defaults (fields inserted by
+     the default expander, including default union branches) and computed
+     fields (inferred bounds, initial points, etc.) from the output.
+  2. Write the clean JSON to the output path.
 
 The result is a JSON input file that Dakota can accept directly with
-``dakota -json <file>.json``.
+``dakota -json <file>.json``.  Feeding it back through ``dakota_parser
+--as-written`` produces byte-identical JSON (round-trip idempotence).
 
 Usage (command line)::
 
@@ -24,12 +27,9 @@ Usage (Python)::
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 from pathlib import Path
-
-from . import _strip
 
 
 def convert(
@@ -56,17 +56,13 @@ def convert(
     parser_cmd = str(dakota_parser) if dakota_parser is not None else "dakota_parser"
 
     result = subprocess.run(
-        [parser_cmd, str(input_path), "--json"],
+        [parser_cmd, str(input_path), "--json", "--as-written"],
         capture_output=True,
         text=True,
         check=True,
     )
 
-    validated = json.loads(result.stdout)
-    rules = _strip._load_rules()
-    _strip.apply(validated, rules)
-
-    output_path.write_text(json.dumps(validated, indent=2) + "\n", encoding="utf-8")
+    output_path.write_text(result.stdout, encoding="utf-8")
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:

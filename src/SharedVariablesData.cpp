@@ -617,37 +617,41 @@ initialize_all_labels(const ProblemDescDB& problem_db)
   size_t i, ardi_cntr = 0, ardr_cntr = 0,
     acv_offset = 0, adiv_offset = 0, adsv_offset = 0, adrv_offset = 0;
   bool relax = (allRelaxedDiscreteInt.any() || allRelaxedDiscreteReal.any());
+  struct LblKey { const char* key; unsigned short type; };
 
   // design - continuous types
   {
-    const char* cdv_keys[] = {
-      "variables.continuous_design.labels"
+    LblKey cdv_keys[] = {
+      {"variables.continuous_design.labels", CONTINUOUS_DESIGN}
     };
-    for (const char* key : cdv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : cdv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allContinuousLabels, acv_offset);
       acv_offset += lbl.size();
     }
   }
   // design - discrete string types
   {
-    const char* ddsv_keys[] = {
-      "variables.discrete_design_set_string.labels"
+    LblKey ddsv_keys[] = {
+      {"variables.discrete_design_set_string.labels", DISCRETE_DESIGN_SET_STRING}
     };
-    for (const char* key : ddsv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ddsv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteStringLabels, adsv_offset);
       adsv_offset += lbl.size();
     }
   }
   // design - discrete int types (design_range, design_set_int)
   if (relax) {
-    const char* ddiv_keys[] = {
-      "variables.discrete_design_range.labels",
-      "variables.discrete_design_set_int.labels"
+    LblKey ddiv_keys[] = {
+      {"variables.discrete_design_range.labels",   DISCRETE_DESIGN_RANGE},
+      {"variables.discrete_design_set_int.labels", DISCRETE_DESIGN_SET_INT}
     };
-    for (const char* key : ddiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ddiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardi_cntr)
 	if (allRelaxedDiscreteInt[ardi_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -656,23 +660,25 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* ddiv_keys[] = {
-      "variables.discrete_design_range.labels",
-      "variables.discrete_design_set_int.labels"
+    LblKey ddiv_keys[] = {
+      {"variables.discrete_design_range.labels",   DISCRETE_DESIGN_RANGE},
+      {"variables.discrete_design_set_int.labels", DISCRETE_DESIGN_SET_INT}
     };
-    for (const char* key : ddiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ddiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteIntLabels, adiv_offset);
       adiv_offset += lbl.size();
     }
   }
   // design - discrete real types (design_set_real)
   if (relax) {
-    const char* ddrv_keys[] = {
-      "variables.discrete_design_set_real.labels"
+    LblKey ddrv_keys[] = {
+      {"variables.discrete_design_set_real.labels", DISCRETE_DESIGN_SET_REAL}
     };
-    for (const char* key : ddrv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ddrv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardr_cntr)
 	if (allRelaxedDiscreteReal[ardr_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -681,11 +687,12 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* ddrv_keys[] = {
-      "variables.discrete_design_set_real.labels"
+    LblKey ddrv_keys[] = {
+      {"variables.discrete_design_set_real.labels", DISCRETE_DESIGN_SET_REAL}
     };
-    for (const char* key : ddrv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ddrv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteRealLabels, adrv_offset);
       adrv_offset += lbl.size();
     }
@@ -695,33 +702,36 @@ initialize_all_labels(const ProblemDescDB& problem_db)
   // (normal, lognormal, uniform, loguniform, triangular, exponential,
   //  beta, gamma, gumbel, frechet, weibull, histogram_bin)
   {
-    const char* cauv_keys[] = {
-      "variables.normal_uncertain.labels",
-      "variables.lognormal_uncertain.labels",
-      "variables.uniform_uncertain.labels",
-      "variables.loguniform_uncertain.labels",
-      "variables.triangular_uncertain.labels",
-      "variables.exponential_uncertain.labels",
-      "variables.beta_uncertain.labels",
-      "variables.gamma_uncertain.labels",
-      "variables.gumbel_uncertain.labels",
-      "variables.frechet_uncertain.labels",
-      "variables.weibull_uncertain.labels",
-      "variables.histogram_bin_uncertain.labels"
+    LblKey cauv_keys[] = {
+      {"variables.normal_uncertain.labels",          NORMAL_UNCERTAIN},
+      {"variables.lognormal_uncertain.labels",       LOGNORMAL_UNCERTAIN},
+      {"variables.uniform_uncertain.labels",         UNIFORM_UNCERTAIN},
+      {"variables.loguniform_uncertain.labels",      LOGUNIFORM_UNCERTAIN},
+      {"variables.triangular_uncertain.labels",      TRIANGULAR_UNCERTAIN},
+      {"variables.exponential_uncertain.labels",     EXPONENTIAL_UNCERTAIN},
+      {"variables.beta_uncertain.labels",            BETA_UNCERTAIN},
+      {"variables.gamma_uncertain.labels",           GAMMA_UNCERTAIN},
+      {"variables.gumbel_uncertain.labels",          GUMBEL_UNCERTAIN},
+      {"variables.frechet_uncertain.labels",         FRECHET_UNCERTAIN},
+      {"variables.weibull_uncertain.labels",         WEIBULL_UNCERTAIN},
+      {"variables.histogram_bin_uncertain.labels",   HISTOGRAM_BIN_UNCERTAIN}
     };
-    for (const char* key : cauv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : cauv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allContinuousLabels, acv_offset);
       acv_offset += lbl.size();
     }
   }
   // aleatory uncertain - discrete string types (histogram_point_string)
   {
-    const char* dausv_keys[] = {
-      "variables.histogram_uncertain.point_string.labels"
+    LblKey dausv_keys[] = {
+      {"variables.histogram_uncertain.point_string.labels",
+       HISTOGRAM_POINT_UNCERTAIN_STRING}
     };
-    for (const char* key : dausv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dausv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteStringLabels, adsv_offset);
       adsv_offset += lbl.size();
     }
@@ -729,16 +739,17 @@ initialize_all_labels(const ProblemDescDB& problem_db)
   // aleatory uncertain - discrete int types
   // (poisson, binomial, negative_binomial, geometric, hypergeometric, histogram_point_int)
   if (relax) {
-    const char* dauiv_keys[] = {
-      "variables.poisson_uncertain.labels",
-      "variables.binomial_uncertain.labels",
-      "variables.negative_binomial_uncertain.labels",
-      "variables.geometric_uncertain.labels",
-      "variables.hypergeometric_uncertain.labels",
-      "variables.histogram_uncertain.point_int.labels"
+    LblKey dauiv_keys[] = {
+      {"variables.poisson_uncertain.labels",             POISSON_UNCERTAIN},
+      {"variables.binomial_uncertain.labels",            BINOMIAL_UNCERTAIN},
+      {"variables.negative_binomial_uncertain.labels",   NEGATIVE_BINOMIAL_UNCERTAIN},
+      {"variables.geometric_uncertain.labels",           GEOMETRIC_UNCERTAIN},
+      {"variables.hypergeometric_uncertain.labels",      HYPERGEOMETRIC_UNCERTAIN},
+      {"variables.histogram_uncertain.point_int.labels", HISTOGRAM_POINT_UNCERTAIN_INT}
     };
-    for (const char* key : dauiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dauiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardi_cntr)
 	if (allRelaxedDiscreteInt[ardi_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -747,27 +758,30 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* dauiv_keys[] = {
-      "variables.poisson_uncertain.labels",
-      "variables.binomial_uncertain.labels",
-      "variables.negative_binomial_uncertain.labels",
-      "variables.geometric_uncertain.labels",
-      "variables.hypergeometric_uncertain.labels",
-      "variables.histogram_uncertain.point_int.labels"
+    LblKey dauiv_keys[] = {
+      {"variables.poisson_uncertain.labels",             POISSON_UNCERTAIN},
+      {"variables.binomial_uncertain.labels",            BINOMIAL_UNCERTAIN},
+      {"variables.negative_binomial_uncertain.labels",   NEGATIVE_BINOMIAL_UNCERTAIN},
+      {"variables.geometric_uncertain.labels",           GEOMETRIC_UNCERTAIN},
+      {"variables.hypergeometric_uncertain.labels",      HYPERGEOMETRIC_UNCERTAIN},
+      {"variables.histogram_uncertain.point_int.labels", HISTOGRAM_POINT_UNCERTAIN_INT}
     };
-    for (const char* key : dauiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dauiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteIntLabels, adiv_offset);
       adiv_offset += lbl.size();
     }
   }
   // aleatory uncertain - discrete real types (histogram_point_real)
   if (relax) {
-    const char* daurv_keys[] = {
-      "variables.histogram_uncertain.point_real.labels"
+    LblKey daurv_keys[] = {
+      {"variables.histogram_uncertain.point_real.labels",
+       HISTOGRAM_POINT_UNCERTAIN_REAL}
     };
-    for (const char* key : daurv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : daurv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardr_cntr)
 	if (allRelaxedDiscreteReal[ardr_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -776,11 +790,13 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* daurv_keys[] = {
-      "variables.histogram_uncertain.point_real.labels"
+    LblKey daurv_keys[] = {
+      {"variables.histogram_uncertain.point_real.labels",
+       HISTOGRAM_POINT_UNCERTAIN_REAL}
     };
-    for (const char* key : daurv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : daurv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteRealLabels, adrv_offset);
       adrv_offset += lbl.size();
     }
@@ -788,22 +804,26 @@ initialize_all_labels(const ProblemDescDB& problem_db)
 
   // epistemic uncertain - continuous types (continuous_interval)
   {
-    const char* ceuv_keys[] = {
-      "variables.continuous_interval_uncertain.labels"
+    LblKey ceuv_keys[] = {
+      {"variables.continuous_interval_uncertain.labels",
+       CONTINUOUS_INTERVAL_UNCERTAIN}
     };
-    for (const char* key : ceuv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : ceuv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allContinuousLabels, acv_offset);
       acv_offset += lbl.size();
     }
   }
   // epistemic uncertain - discrete string types (discrete_uncertain_set_string)
   {
-    const char* deusv_keys[] = {
-      "variables.discrete_uncertain_set_string.labels"
+    LblKey deusv_keys[] = {
+      {"variables.discrete_uncertain_set_string.labels",
+       DISCRETE_UNCERTAIN_SET_STRING}
     };
-    for (const char* key : deusv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : deusv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteStringLabels, adsv_offset);
       adsv_offset += lbl.size();
     }
@@ -811,12 +831,13 @@ initialize_all_labels(const ProblemDescDB& problem_db)
   // epistemic uncertain - discrete int types
   // (discrete_interval, discrete_uncertain_set_int)
   if (relax) {
-    const char* deuiv_keys[] = {
-      "variables.discrete_interval_uncertain.labels",
-      "variables.discrete_uncertain_set_int.labels"
+    LblKey deuiv_keys[] = {
+      {"variables.discrete_interval_uncertain.labels", DISCRETE_INTERVAL_UNCERTAIN},
+      {"variables.discrete_uncertain_set_int.labels",  DISCRETE_UNCERTAIN_SET_INT}
     };
-    for (const char* key : deuiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : deuiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardi_cntr)
 	if (allRelaxedDiscreteInt[ardi_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -825,23 +846,25 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* deuiv_keys[] = {
-      "variables.discrete_interval_uncertain.labels",
-      "variables.discrete_uncertain_set_int.labels"
+    LblKey deuiv_keys[] = {
+      {"variables.discrete_interval_uncertain.labels", DISCRETE_INTERVAL_UNCERTAIN},
+      {"variables.discrete_uncertain_set_int.labels",  DISCRETE_UNCERTAIN_SET_INT}
     };
-    for (const char* key : deuiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : deuiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteIntLabels, adiv_offset);
       adiv_offset += lbl.size();
     }
   }
   // epistemic uncertain - discrete real types (discrete_uncertain_set_real)
   if (relax) {
-    const char* deurv_keys[] = {
-      "variables.discrete_uncertain_set_real.labels"
+    LblKey deurv_keys[] = {
+      {"variables.discrete_uncertain_set_real.labels", DISCRETE_UNCERTAIN_SET_REAL}
     };
-    for (const char* key : deurv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : deurv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardr_cntr)
 	if (allRelaxedDiscreteReal[ardr_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -850,11 +873,12 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* deurv_keys[] = {
-      "variables.discrete_uncertain_set_real.labels"
+    LblKey deurv_keys[] = {
+      {"variables.discrete_uncertain_set_real.labels", DISCRETE_UNCERTAIN_SET_REAL}
     };
-    for (const char* key : deurv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : deurv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteRealLabels, adrv_offset);
       adrv_offset += lbl.size();
     }
@@ -862,34 +886,37 @@ initialize_all_labels(const ProblemDescDB& problem_db)
 
   // state - continuous types
   {
-    const char* csv_keys[] = {
-      "variables.continuous_state.labels"
+    LblKey csv_keys[] = {
+      {"variables.continuous_state.labels", CONTINUOUS_STATE}
     };
-    for (const char* key : csv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : csv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allContinuousLabels, acv_offset);
       acv_offset += lbl.size();
     }
   }
   // state - discrete string types
   {
-    const char* dssv_keys[] = {
-      "variables.discrete_state_set_string.labels"
+    LblKey dssv_keys[] = {
+      {"variables.discrete_state_set_string.labels", DISCRETE_STATE_SET_STRING}
     };
-    for (const char* key : dssv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dssv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteStringLabels, adsv_offset);
       adsv_offset += lbl.size();
     }
   }
   // state - discrete int types (state_range, state_set_int)
   if (relax) {
-    const char* dsiv_keys[] = {
-      "variables.discrete_state_range.labels",
-      "variables.discrete_state_set_int.labels"
+    LblKey dsiv_keys[] = {
+      {"variables.discrete_state_range.labels",   DISCRETE_STATE_RANGE},
+      {"variables.discrete_state_set_int.labels", DISCRETE_STATE_SET_INT}
     };
-    for (const char* key : dsiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dsiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardi_cntr)
 	if (allRelaxedDiscreteInt[ardi_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -898,23 +925,25 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* dsiv_keys[] = {
-      "variables.discrete_state_range.labels",
-      "variables.discrete_state_set_int.labels"
+    LblKey dsiv_keys[] = {
+      {"variables.discrete_state_range.labels",   DISCRETE_STATE_RANGE},
+      {"variables.discrete_state_set_int.labels", DISCRETE_STATE_SET_INT}
     };
-    for (const char* key : dsiv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dsiv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteIntLabels, adiv_offset);
       adiv_offset += lbl.size();
     }
   }
   // state - discrete real types (state_set_real)
   if (relax) {
-    const char* dsrv_keys[] = {
-      "variables.discrete_state_set_real.labels"
+    LblKey dsrv_keys[] = {
+      {"variables.discrete_state_set_real.labels", DISCRETE_STATE_SET_REAL}
     };
-    for (const char* key : dsrv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dsrv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       for (i=0; i<lbl.size(); ++i, ++ardr_cntr)
 	if (allRelaxedDiscreteReal[ardr_cntr])
 	  allContinuousLabels[acv_offset++]    = lbl[i];
@@ -923,11 +952,12 @@ initialize_all_labels(const ProblemDescDB& problem_db)
     }
   }
   else {
-    const char* dsrv_keys[] = {
-      "variables.discrete_state_set_real.labels"
+    LblKey dsrv_keys[] = {
+      {"variables.discrete_state_set_real.labels", DISCRETE_STATE_SET_REAL}
     };
-    for (const char* key : dsrv_keys) {
-      const StringArray& lbl = problem_db.get<const StringArray>(key);
+    for (const auto& kp : dsrv_keys) {
+      const StringArray& lbl = problem_db.get<const StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteRealLabels, adrv_offset);
       adrv_offset += lbl.size();
     }
@@ -2772,25 +2802,29 @@ initialize_all_labels(const IRStore& variables_store)
   size_t i, ardi_cntr = 0, ardr_cntr = 0,
     acv_offset = 0, adiv_offset = 0, adsv_offset = 0, adrv_offset = 0;
   bool relax = (allRelaxedDiscreteInt.any() || allRelaxedDiscreteReal.any());
+  struct LblKey { const char* key; unsigned short type; };
 
-  auto append_continuous = [&](std::initializer_list<const char*> keys) {
-    for (const char* key : keys) {
-      const StringArray& lbl = variables_store.get<StringArray>(key);
+  auto append_continuous = [&](std::initializer_list<LblKey> keys) {
+    for (const auto& kp : keys) {
+      const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allContinuousLabels, acv_offset);
       acv_offset += lbl.size();
     }
   };
-  auto append_string = [&](std::initializer_list<const char*> keys) {
-    for (const char* key : keys) {
-      const StringArray& lbl = variables_store.get<StringArray>(key);
+  auto append_string = [&](std::initializer_list<LblKey> keys) {
+    for (const auto& kp : keys) {
+      const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+      check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
       copy_data_partial(lbl, allDiscreteStringLabels, adsv_offset);
       adsv_offset += lbl.size();
     }
   };
-  auto append_int = [&](std::initializer_list<const char*> keys) {
+  auto append_int = [&](std::initializer_list<LblKey> keys) {
     if (relax) {
-      for (const char* key : keys) {
-        const StringArray& lbl = variables_store.get<StringArray>(key);
+      for (const auto& kp : keys) {
+        const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+        check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
         for (i=0; i<lbl.size(); ++i, ++ardi_cntr)
           if (allRelaxedDiscreteInt[ardi_cntr])
             allContinuousLabels[acv_offset++] = lbl[i];
@@ -2799,17 +2833,19 @@ initialize_all_labels(const IRStore& variables_store)
       }
     }
     else {
-      for (const char* key : keys) {
-        const StringArray& lbl = variables_store.get<StringArray>(key);
+      for (const auto& kp : keys) {
+        const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+        check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
         copy_data_partial(lbl, allDiscreteIntLabels, adiv_offset);
         adiv_offset += lbl.size();
       }
     }
   };
-  auto append_real = [&](std::initializer_list<const char*> keys) {
+  auto append_real = [&](std::initializer_list<LblKey> keys) {
     if (relax) {
-      for (const char* key : keys) {
-        const StringArray& lbl = variables_store.get<StringArray>(key);
+      for (const auto& kp : keys) {
+        const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+        check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
         for (i=0; i<lbl.size(); ++i, ++ardr_cntr)
           if (allRelaxedDiscreteReal[ardr_cntr])
             allContinuousLabels[acv_offset++] = lbl[i];
@@ -2818,40 +2854,41 @@ initialize_all_labels(const IRStore& variables_store)
       }
     }
     else {
-      for (const char* key : keys) {
-        const StringArray& lbl = variables_store.get<StringArray>(key);
+      for (const auto& kp : keys) {
+        const StringArray& lbl = variables_store.get<StringArray>(kp.key);
+        check_vars_vec_length(lbl.size(), vc_lookup(kp.type), kp.key);
         copy_data_partial(lbl, allDiscreteRealLabels, adrv_offset);
         adrv_offset += lbl.size();
       }
     }
   };
 
-  append_continuous({"continuous_design.labels"});
-  append_string({"discrete_design_set_string.labels"});
-  append_int({"discrete_design_range.labels", "discrete_design_set_int.labels"});
-  append_real({"discrete_design_set_real.labels"});
+  append_continuous({{"continuous_design.labels", CONTINUOUS_DESIGN}});
+  append_string({{"discrete_design_set_string.labels", DISCRETE_DESIGN_SET_STRING}});
+  append_int({{"discrete_design_range.labels", DISCRETE_DESIGN_RANGE}, {"discrete_design_set_int.labels", DISCRETE_DESIGN_SET_INT}});
+  append_real({{"discrete_design_set_real.labels", DISCRETE_DESIGN_SET_REAL}});
 
-  append_continuous({"normal_uncertain.labels", "lognormal_uncertain.labels",
-                     "uniform_uncertain.labels", "loguniform_uncertain.labels",
-                     "triangular_uncertain.labels", "exponential_uncertain.labels",
-                     "beta_uncertain.labels", "gamma_uncertain.labels",
-                     "gumbel_uncertain.labels", "frechet_uncertain.labels",
-                     "weibull_uncertain.labels", "histogram_bin_uncertain.labels"});
-  append_string({"histogram_uncertain.point_string.labels"});
-  append_int({"poisson_uncertain.labels", "binomial_uncertain.labels",
-              "negative_binomial_uncertain.labels", "geometric_uncertain.labels",
-              "hypergeometric_uncertain.labels", "histogram_uncertain.point_int.labels"});
-  append_real({"histogram_uncertain.point_real.labels"});
+  append_continuous({{"normal_uncertain.labels", NORMAL_UNCERTAIN}, {"lognormal_uncertain.labels", LOGNORMAL_UNCERTAIN},
+                     {"uniform_uncertain.labels", UNIFORM_UNCERTAIN}, {"loguniform_uncertain.labels", LOGUNIFORM_UNCERTAIN},
+                     {"triangular_uncertain.labels", TRIANGULAR_UNCERTAIN}, {"exponential_uncertain.labels", EXPONENTIAL_UNCERTAIN},
+                     {"beta_uncertain.labels", BETA_UNCERTAIN}, {"gamma_uncertain.labels", GAMMA_UNCERTAIN},
+                     {"gumbel_uncertain.labels", GUMBEL_UNCERTAIN}, {"frechet_uncertain.labels", FRECHET_UNCERTAIN},
+                     {"weibull_uncertain.labels", WEIBULL_UNCERTAIN}, {"histogram_bin_uncertain.labels", HISTOGRAM_BIN_UNCERTAIN}});
+  append_string({{"histogram_uncertain.point_string.labels", HISTOGRAM_POINT_UNCERTAIN_STRING}});
+  append_int({{"poisson_uncertain.labels", POISSON_UNCERTAIN}, {"binomial_uncertain.labels", BINOMIAL_UNCERTAIN},
+              {"negative_binomial_uncertain.labels", NEGATIVE_BINOMIAL_UNCERTAIN}, {"geometric_uncertain.labels", GEOMETRIC_UNCERTAIN},
+              {"hypergeometric_uncertain.labels", HYPERGEOMETRIC_UNCERTAIN}, {"histogram_uncertain.point_int.labels", HISTOGRAM_POINT_UNCERTAIN_INT}});
+  append_real({{"histogram_uncertain.point_real.labels", HISTOGRAM_POINT_UNCERTAIN_REAL}});
 
-  append_continuous({"continuous_interval_uncertain.labels"});
-  append_string({"discrete_uncertain_set_string.labels"});
-  append_int({"discrete_interval_uncertain.labels", "discrete_uncertain_set_int.labels"});
-  append_real({"discrete_uncertain_set_real.labels"});
+  append_continuous({{"continuous_interval_uncertain.labels", CONTINUOUS_INTERVAL_UNCERTAIN}});
+  append_string({{"discrete_uncertain_set_string.labels", DISCRETE_UNCERTAIN_SET_STRING}});
+  append_int({{"discrete_interval_uncertain.labels", DISCRETE_INTERVAL_UNCERTAIN}, {"discrete_uncertain_set_int.labels", DISCRETE_UNCERTAIN_SET_INT}});
+  append_real({{"discrete_uncertain_set_real.labels", DISCRETE_UNCERTAIN_SET_REAL}});
 
-  append_continuous({"continuous_state.labels"});
-  append_string({"discrete_state_set_string.labels"});
-  append_int({"discrete_state_range.labels", "discrete_state_set_int.labels"});
-  append_real({"discrete_state_set_real.labels"});
+  append_continuous({{"continuous_state.labels", CONTINUOUS_STATE}});
+  append_string({{"discrete_state_set_string.labels", DISCRETE_STATE_SET_STRING}});
+  append_int({{"discrete_state_range.labels", DISCRETE_STATE_RANGE}, {"discrete_state_set_int.labels", DISCRETE_STATE_SET_INT}});
+  append_real({{"discrete_state_set_real.labels", DISCRETE_STATE_SET_REAL}});
 }
 
 } // namespace Dakota

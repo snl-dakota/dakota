@@ -1,0 +1,1687 @@
+[
+  {
+    "environment": {
+      "output_precision": 0,
+      "tabular_data": {
+        "format": {
+          "annotated": true
+        },
+        "tabular_data_file": "dakota_tabular.dat"
+      }
+    },
+    "interface": [
+      {
+        "analysis_drivers": {
+          "drivers": [
+            "text_book"
+          ],
+          "interface_type": {
+            "direct": {}
+          }
+        },
+        "deactivate": {
+          "evaluation_cache": true,
+          "restart_file": true
+        },
+        "failure_capture": {
+          "abort": true
+        }
+      }
+    ],
+    "method": [
+      {
+        "multidim_parameter_study": {
+          "final_solutions": 0,
+          "output": {
+            "normal": true
+          },
+          "partitions": [
+            0
+          ]
+        }
+      }
+    ],
+    "responses": [
+      {
+        "gradient_type": {
+          "no_gradients": true
+        },
+        "hessian_type": {
+          "no_hessians": true
+        },
+        "response_type": {
+          "response_functions": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "variables": [
+      {
+        "beta_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "upper_bounds": [
+            2.0
+          ]
+        },
+        "binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ]
+        },
+        "continuous_design": {
+          "count": 1,
+          "lower_bounds": [
+            10.0
+          ],
+          "upper_bounds": [
+            20.0
+          ]
+        },
+        "continuous_interval_uncertain": {
+          "count": 1,
+          "interval_probabilities": [
+            0.4,
+            0.6
+          ],
+          "lower_bounds": [
+            2.0,
+            4.0
+          ],
+          "upper_bounds": [
+            5.0,
+            8.0
+          ]
+        },
+        "continuous_state": {
+          "count": 1,
+          "lower_bounds": [
+            10.0
+          ],
+          "upper_bounds": [
+            20.0
+          ]
+        },
+        "discrete_design_range": {
+          "count": 1,
+          "lower_bounds": [
+            -3
+          ],
+          "upper_bounds": [
+            7
+          ]
+        },
+        "discrete_design_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ]
+          }
+        },
+        "discrete_interval_uncertain": {
+          "count": 1,
+          "interval_probabilities": [
+            0.4,
+            0.6
+          ],
+          "lower_bounds": [
+            2,
+            4
+          ],
+          "upper_bounds": [
+            5,
+            8
+          ]
+        },
+        "discrete_state_range": {
+          "count": 1,
+          "lower_bounds": [
+            -3
+          ],
+          "upper_bounds": [
+            7
+          ]
+        },
+        "discrete_state_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ]
+          }
+        },
+        "discrete_uncertain_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              2,
+              4,
+              5,
+              8
+            ],
+            "set_probabilities": [
+              0.4,
+              0.3,
+              0.2,
+              0.1
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              3.1,
+              5.2,
+              6.3,
+              7.4
+            ],
+            "set_probabilities": [
+              0.1,
+              0.2,
+              0.3,
+              0.4
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "low",
+              "med",
+              "top"
+            ],
+            "set_probabilities": [
+              0.3,
+              0.4,
+              0.3
+            ]
+          }
+        },
+        "exponential_uncertain": {
+          "betas": [
+            2.0
+          ],
+          "count": 1
+        },
+        "frechet_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            3.5
+          ],
+          "count": 1
+        },
+        "gamma_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1
+        },
+        "geometric_uncertain": {
+          "count": 1,
+          "probability_per_trial": [
+            0.1
+          ]
+        },
+        "gumbel_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.5
+          ],
+          "count": 1
+        },
+        "histogram_bin_uncertain": {
+          "abscissas": [
+            5.0,
+            8.0,
+            10.0
+          ],
+          "count": 1,
+          "density": {
+            "counts": [
+              17.0,
+              21.0,
+              0.0
+            ]
+          }
+        },
+        "histogram_point_uncertain": {
+          "real": {
+            "abscissas": [
+              3.0,
+              4.0,
+              5.0
+            ],
+            "count": 1,
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "integer": {
+            "count": 1,
+            "abscissas": [
+              1,
+              2,
+              3
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "abscissas": [
+              "low",
+              "med",
+              "top"
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "hypergeometric_uncertain": {
+          "count": 1,
+          "num_drawn": [
+            5
+          ],
+          "selected_population": [
+            20
+          ],
+          "total_population": [
+            50
+          ]
+        },
+        "lognormal_uncertain": {
+          "count": 1,
+          "parameters": {
+            "option_1": {
+              "means": [
+                1.0
+              ],
+              "std_deviations": [
+                0.5
+              ]
+            }
+          }
+        },
+        "loguniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            0.1
+          ],
+          "upper_bounds": [
+            10.0
+          ]
+        },
+        "negative_binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ]
+        },
+        "normal_uncertain": {
+          "count": 1,
+          "means": [
+            69.0
+          ],
+          "std_deviations": [
+            1.0
+          ]
+        },
+        "poisson_uncertain": {
+          "count": 1,
+          "lambdas": [
+            0.2
+          ]
+        },
+        "triangular_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "modes": [
+            0.0
+          ],
+          "upper_bounds": [
+            2.0
+          ]
+        },
+        "uniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            200.0
+          ],
+          "upper_bounds": [
+            300.0
+          ]
+        },
+        "weibull_uncertain": {
+          "alphas": [
+            12.0
+          ],
+          "betas": [
+            250.0
+          ],
+          "count": 1
+        }
+      }
+    ]
+  },
+  {
+    "environment": {
+      "output_precision": 0,
+      "tabular_data": {
+        "format": {
+          "annotated": true
+        },
+        "tabular_data_file": "dakota_tabular.dat"
+      }
+    },
+    "interface": [
+      {
+        "analysis_drivers": {
+          "drivers": [
+            "text_book"
+          ],
+          "interface_type": {
+            "direct": {}
+          }
+        },
+        "deactivate": {
+          "evaluation_cache": true,
+          "restart_file": true
+        },
+        "failure_capture": {
+          "abort": true
+        }
+      }
+    ],
+    "method": [
+      {
+        "multidim_parameter_study": {
+          "final_solutions": 0,
+          "output": {
+            "normal": true
+          },
+          "partitions": [
+            0
+          ]
+        }
+      }
+    ],
+    "responses": [
+      {
+        "gradient_type": {
+          "no_gradients": true
+        },
+        "hessian_type": {
+          "no_hessians": true
+        },
+        "response_type": {
+          "response_functions": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "variables": [
+      {
+        "beta_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "upper_bounds": [
+            2.0
+          ]
+        },
+        "binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ]
+        },
+        "continuous_design": {
+          "count": 1
+        },
+        "continuous_interval_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            2.0,
+            4.0
+          ],
+          "upper_bounds": [
+            5.0,
+            8.0
+          ]
+        },
+        "continuous_state": {
+          "count": 1
+        },
+        "discrete_design_range": {
+          "count": 1
+        },
+        "discrete_design_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ]
+          }
+        },
+        "discrete_interval_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            2,
+            4
+          ],
+          "upper_bounds": [
+            5,
+            8
+          ]
+        },
+        "discrete_state_range": {
+          "count": 1
+        },
+        "discrete_state_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ]
+          }
+        },
+        "discrete_uncertain_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              2,
+              4,
+              5,
+              8
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              3.1,
+              5.2,
+              6.3,
+              7.4
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "low",
+              "med",
+              "top"
+            ]
+          }
+        },
+        "exponential_uncertain": {
+          "betas": [
+            2.0
+          ],
+          "count": 1
+        },
+        "frechet_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            3.5
+          ],
+          "count": 1
+        },
+        "gamma_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1
+        },
+        "geometric_uncertain": {
+          "count": 1,
+          "probability_per_trial": [
+            0.1
+          ]
+        },
+        "gumbel_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.5
+          ],
+          "count": 1
+        },
+        "histogram_bin_uncertain": {
+          "abscissas": [
+            5.0,
+            8.0,
+            10.0
+          ],
+          "count": 1,
+          "density": {
+            "counts": [
+              17.0,
+              21.0,
+              0.0
+            ]
+          }
+        },
+        "histogram_point_uncertain": {
+          "real": {
+            "abscissas": [
+              3.0,
+              4.0,
+              5.0
+            ],
+            "count": 1,
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "integer": {
+            "count": 1,
+            "abscissas": [
+              1,
+              2,
+              3
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "abscissas": [
+              "low",
+              "med",
+              "top"
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "hypergeometric_uncertain": {
+          "count": 1,
+          "num_drawn": [
+            5
+          ],
+          "selected_population": [
+            20
+          ],
+          "total_population": [
+            50
+          ]
+        },
+        "lognormal_uncertain": {
+          "count": 1,
+          "parameters": {
+            "option_1": {
+              "means": [
+                1.0
+              ],
+              "std_deviations": [
+                0.5
+              ]
+            }
+          }
+        },
+        "loguniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            0.1
+          ],
+          "upper_bounds": [
+            10.0
+          ]
+        },
+        "negative_binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ]
+        },
+        "normal_uncertain": {
+          "count": 1,
+          "means": [
+            69.0
+          ],
+          "std_deviations": [
+            1.0
+          ]
+        },
+        "poisson_uncertain": {
+          "count": 1,
+          "lambdas": [
+            0.2
+          ]
+        },
+        "triangular_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "modes": [
+            0.0
+          ],
+          "upper_bounds": [
+            2.0
+          ]
+        },
+        "uniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            200.0
+          ],
+          "upper_bounds": [
+            300.0
+          ]
+        },
+        "weibull_uncertain": {
+          "alphas": [
+            12.0
+          ],
+          "betas": [
+            250.0
+          ],
+          "count": 1
+        }
+      }
+    ]
+  },
+  {
+    "environment": {
+      "output_precision": 0,
+      "tabular_data": {
+        "format": {
+          "annotated": true
+        },
+        "tabular_data_file": "dakota_tabular.dat"
+      }
+    },
+    "interface": [
+      {
+        "analysis_drivers": {
+          "drivers": [
+            "text_book"
+          ],
+          "interface_type": {
+            "direct": {}
+          }
+        },
+        "deactivate": {
+          "evaluation_cache": true,
+          "restart_file": true
+        },
+        "failure_capture": {
+          "abort": true
+        }
+      }
+    ],
+    "method": [
+      {
+        "multidim_parameter_study": {
+          "final_solutions": 0,
+          "output": {
+            "normal": true
+          },
+          "partitions": [
+            0
+          ]
+        }
+      }
+    ],
+    "responses": [
+      {
+        "gradient_type": {
+          "no_gradients": true
+        },
+        "hessian_type": {
+          "no_hessians": true
+        },
+        "response_type": {
+          "response_functions": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "variables": [
+      {
+        "continuous_design": {
+          "count": 1,
+          "lower_bounds": [
+            0.0
+          ]
+        },
+        "discrete_design_range": {
+          "count": 1,
+          "lower_bounds": [
+            1
+          ]
+        },
+        "normal_uncertain": {
+          "count": 1,
+          "means": [
+            0.0
+          ],
+          "std_deviations": [
+            1.0
+          ],
+          "lower_bounds": [
+            -5.0
+          ]
+        },
+        "lognormal_uncertain": {
+          "count": 1,
+          "parameters": {
+            "option_1": {
+              "means": [
+                1.0
+              ],
+              "std_deviations": [
+                0.5
+              ]
+            }
+          },
+          "lower_bounds": [
+            0.0
+          ]
+        },
+        "continuous_state": {
+          "count": 1,
+          "lower_bounds": [
+            0.0
+          ]
+        },
+        "discrete_state_range": {
+          "count": 1,
+          "lower_bounds": [
+            0
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "environment": {
+      "output_precision": 0,
+      "tabular_data": {
+        "format": {
+          "annotated": true
+        },
+        "tabular_data_file": "dakota_tabular.dat"
+      }
+    },
+    "interface": [
+      {
+        "analysis_drivers": {
+          "drivers": [
+            "text_book"
+          ],
+          "interface_type": {
+            "direct": {}
+          }
+        },
+        "deactivate": {
+          "evaluation_cache": true,
+          "restart_file": true
+        },
+        "failure_capture": {
+          "abort": true
+        }
+      }
+    ],
+    "method": [
+      {
+        "multidim_parameter_study": {
+          "final_solutions": 0,
+          "output": {
+            "normal": true
+          },
+          "partitions": [
+            0
+          ]
+        }
+      }
+    ],
+    "responses": [
+      {
+        "gradient_type": {
+          "no_gradients": true
+        },
+        "hessian_type": {
+          "no_hessians": true
+        },
+        "response_type": {
+          "response_functions": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "variables": [
+      {
+        "continuous_design": {
+          "count": 1,
+          "upper_bounds": [
+            1.0
+          ]
+        },
+        "discrete_design_range": {
+          "count": 1,
+          "upper_bounds": [
+            10
+          ]
+        },
+        "normal_uncertain": {
+          "count": 1,
+          "means": [
+            0.0
+          ],
+          "std_deviations": [
+            1.0
+          ],
+          "upper_bounds": [
+            5.0
+          ]
+        },
+        "lognormal_uncertain": {
+          "count": 1,
+          "parameters": {
+            "option_1": {
+              "means": [
+                1.0
+              ],
+              "std_deviations": [
+                0.5
+              ]
+            }
+          },
+          "upper_bounds": [
+            10.0
+          ]
+        },
+        "continuous_state": {
+          "count": 1,
+          "upper_bounds": [
+            1.0
+          ]
+        },
+        "discrete_state_range": {
+          "count": 1,
+          "upper_bounds": [
+            10
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "environment": {
+      "output_precision": 0,
+      "tabular_data": {
+        "format": {
+          "annotated": true
+        },
+        "tabular_data_file": "dakota_tabular.dat"
+      }
+    },
+    "interface": [
+      {
+        "analysis_drivers": {
+          "drivers": [
+            "text_book"
+          ],
+          "interface_type": {
+            "direct": {}
+          }
+        },
+        "deactivate": {
+          "evaluation_cache": true,
+          "restart_file": true
+        },
+        "failure_capture": {
+          "abort": true
+        }
+      }
+    ],
+    "method": [
+      {
+        "multidim_parameter_study": {
+          "final_solutions": 0,
+          "output": {
+            "normal": true
+          },
+          "partitions": [
+            0
+          ]
+        }
+      }
+    ],
+    "responses": [
+      {
+        "gradient_type": {
+          "no_gradients": true
+        },
+        "hessian_type": {
+          "no_hessians": true
+        },
+        "response_type": {
+          "response_functions": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "variables": [
+      {
+        "beta_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "upper_bounds": [
+            2.0
+          ],
+          "descriptors": [
+            "my_bu"
+          ],
+          "initial_point": [
+            0.0
+          ]
+        },
+        "binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ],
+          "descriptors": [
+            "my_binu"
+          ],
+          "initial_point": [
+            3
+          ]
+        },
+        "continuous_design": {
+          "count": 1,
+          "lower_bounds": [
+            10.0
+          ],
+          "upper_bounds": [
+            20.0
+          ],
+          "descriptors": [
+            "my_cd"
+          ],
+          "initial_point": [
+            15.0
+          ]
+        },
+        "continuous_interval_uncertain": {
+          "count": 1,
+          "interval_probabilities": [
+            0.4,
+            0.6
+          ],
+          "lower_bounds": [
+            2.0,
+            4.0
+          ],
+          "upper_bounds": [
+            5.0,
+            8.0
+          ],
+          "descriptors": [
+            "my_ciu"
+          ],
+          "initial_point": [
+            3.5
+          ]
+        },
+        "continuous_state": {
+          "count": 1,
+          "lower_bounds": [
+            10.0
+          ],
+          "upper_bounds": [
+            20.0
+          ],
+          "descriptors": [
+            "my_cs"
+          ],
+          "initial_state": [
+            15.0
+          ]
+        },
+        "discrete_design_range": {
+          "count": 1,
+          "lower_bounds": [
+            -3
+          ],
+          "upper_bounds": [
+            7
+          ],
+          "descriptors": [
+            "my_ddr"
+          ],
+          "initial_point": [
+            2
+          ]
+        },
+        "discrete_design_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ],
+            "descriptors": [
+              "my_ddsi"
+            ],
+            "initial_point": [
+              4
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ],
+            "descriptors": [
+              "my_ddsr"
+            ],
+            "initial_point": [
+              40.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ],
+            "descriptors": [
+              "my_ddss"
+            ],
+            "initial_point": [
+              "bbb"
+            ]
+          }
+        },
+        "discrete_interval_uncertain": {
+          "count": 1,
+          "interval_probabilities": [
+            0.4,
+            0.6
+          ],
+          "lower_bounds": [
+            2,
+            4
+          ],
+          "upper_bounds": [
+            5,
+            8
+          ],
+          "descriptors": [
+            "my_diu"
+          ],
+          "initial_point": [
+            4
+          ]
+        },
+        "discrete_state_range": {
+          "count": 1,
+          "lower_bounds": [
+            -3
+          ],
+          "upper_bounds": [
+            7
+          ],
+          "descriptors": [
+            "my_dsr"
+          ],
+          "initial_state": [
+            2
+          ]
+        },
+        "discrete_state_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              3,
+              4,
+              5
+            ],
+            "descriptors": [
+              "my_dssi"
+            ],
+            "initial_state": [
+              4
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              30.0,
+              40.0,
+              50.0
+            ],
+            "descriptors": [
+              "my_dssr"
+            ],
+            "initial_state": [
+              40.0
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "aaa",
+              "bbb",
+              "ccc"
+            ],
+            "descriptors": [
+              "my_dsss"
+            ],
+            "initial_state": [
+              "bbb"
+            ]
+          }
+        },
+        "discrete_uncertain_set": {
+          "integer": {
+            "count": 1,
+            "elements": [
+              2,
+              4,
+              5,
+              8
+            ],
+            "set_probabilities": [
+              0.4,
+              0.3,
+              0.2,
+              0.1
+            ],
+            "descriptors": [
+              "my_dusi"
+            ],
+            "initial_point": [
+              4
+            ]
+          },
+          "real": {
+            "count": 1,
+            "elements": [
+              3.1,
+              5.2,
+              6.3,
+              7.4
+            ],
+            "set_probabilities": [
+              0.1,
+              0.2,
+              0.3,
+              0.4
+            ],
+            "descriptors": [
+              "my_dusr"
+            ],
+            "initial_point": [
+              5.2
+            ]
+          },
+          "string": {
+            "count": 1,
+            "elements": [
+              "low",
+              "med",
+              "top"
+            ],
+            "set_probabilities": [
+              0.3,
+              0.4,
+              0.3
+            ],
+            "descriptors": [
+              "my_duss"
+            ],
+            "initial_point": [
+              "med"
+            ]
+          }
+        },
+        "exponential_uncertain": {
+          "betas": [
+            2.0
+          ],
+          "count": 1,
+          "descriptors": [
+            "my_eu"
+          ],
+          "initial_point": [
+            2.0
+          ]
+        },
+        "frechet_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            3.5
+          ],
+          "count": 1,
+          "descriptors": [
+            "my_fu"
+          ],
+          "initial_point": [
+            3.0
+          ]
+        },
+        "gamma_uncertain": {
+          "alphas": [
+            2.5
+          ],
+          "betas": [
+            2.0
+          ],
+          "count": 1,
+          "descriptors": [
+            "my_gu"
+          ],
+          "initial_point": [
+            5.0
+          ]
+        },
+        "geometric_uncertain": {
+          "count": 1,
+          "probability_per_trial": [
+            0.1
+          ],
+          "descriptors": [
+            "my_geu"
+          ],
+          "initial_point": [
+            1
+          ]
+        },
+        "gumbel_uncertain": {
+          "alphas": [
+            1.5
+          ],
+          "betas": [
+            2.5
+          ],
+          "count": 1,
+          "descriptors": [
+            "my_gbu"
+          ],
+          "initial_point": [
+            1.0
+          ]
+        },
+        "histogram_bin_uncertain": {
+          "abscissas": [
+            5.0,
+            8.0,
+            10.0
+          ],
+          "count": 1,
+          "density": {
+            "counts": [
+              17.0,
+              21.0,
+              0.0
+            ]
+          },
+          "descriptors": [
+            "my_hbu"
+          ],
+          "initial_point": [
+            7.0
+          ]
+        },
+        "histogram_point_uncertain": {
+          "real": {
+            "abscissas": [
+              3.0,
+              4.0,
+              5.0
+            ],
+            "count": 1,
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "descriptors": [
+              "my_hpur"
+            ],
+            "initial_point": [
+              4.0
+            ]
+          },
+          "integer": {
+            "count": 1,
+            "abscissas": [
+              1,
+              2,
+              3
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "descriptors": [
+              "my_hpui"
+            ],
+            "initial_point": [
+              2
+            ]
+          },
+          "string": {
+            "count": 1,
+            "abscissas": [
+              "low",
+              "med",
+              "top"
+            ],
+            "counts": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "descriptors": [
+              "my_hpus"
+            ],
+            "initial_point": [
+              "med"
+            ]
+          }
+        },
+        "hypergeometric_uncertain": {
+          "count": 1,
+          "num_drawn": [
+            5
+          ],
+          "selected_population": [
+            20
+          ],
+          "total_population": [
+            50
+          ],
+          "descriptors": [
+            "my_hgu"
+          ],
+          "initial_point": [
+            2
+          ]
+        },
+        "lognormal_uncertain": {
+          "count": 1,
+          "parameters": {
+            "option_1": {
+              "means": [
+                1.0
+              ],
+              "std_deviations": [
+                0.5
+              ]
+            }
+          },
+          "descriptors": [
+            "my_lnu"
+          ],
+          "initial_point": [
+            1.5
+          ]
+        },
+        "loguniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            0.1
+          ],
+          "upper_bounds": [
+            10.0
+          ],
+          "descriptors": [
+            "my_luu"
+          ],
+          "initial_point": [
+            1.0
+          ]
+        },
+        "negative_binomial_uncertain": {
+          "count": 1,
+          "num_trials": [
+            10
+          ],
+          "probability_per_trial": [
+            0.3
+          ],
+          "descriptors": [
+            "my_nbu"
+          ],
+          "initial_point": [
+            10
+          ]
+        },
+        "normal_uncertain": {
+          "count": 1,
+          "means": [
+            69.0
+          ],
+          "std_deviations": [
+            1.0
+          ],
+          "descriptors": [
+            "my_nu"
+          ],
+          "initial_point": [
+            70.0
+          ]
+        },
+        "poisson_uncertain": {
+          "count": 1,
+          "lambdas": [
+            0.2
+          ],
+          "descriptors": [
+            "my_pu"
+          ],
+          "initial_point": [
+            1
+          ]
+        },
+        "triangular_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            -2.0
+          ],
+          "modes": [
+            0.0
+          ],
+          "upper_bounds": [
+            2.0
+          ],
+          "descriptors": [
+            "my_tu"
+          ],
+          "initial_point": [
+            0.0
+          ]
+        },
+        "uniform_uncertain": {
+          "count": 1,
+          "lower_bounds": [
+            200.0
+          ],
+          "upper_bounds": [
+            300.0
+          ],
+          "descriptors": [
+            "my_uu"
+          ],
+          "initial_point": [
+            250.0
+          ]
+        },
+        "weibull_uncertain": {
+          "alphas": [
+            12.0
+          ],
+          "betas": [
+            250.0
+          ],
+          "count": 1,
+          "descriptors": [
+            "my_wu"
+          ],
+          "initial_point": [
+            200.0
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -18,8 +18,11 @@ set(DAKOTA_PYTHON_PATH "${DAKOTA_PYTHON_BUILD_DIR}" CACHE INTERNAL
   "Dakota build-tree Python package root" FORCE)
 set(DAKOTA_PYTHON_PATH "${DAKOTA_PYTHON_BUILD_DIR}" PARENT_SCOPE)
 
+# Include package data files (e.g. any *.json under dakota/), not just *.py;
+# otherwise editing only a data file leaves a stale copy in the build tree.
 file(GLOB_RECURSE dakota_python_package_files CONFIGURE_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/dakota/*.py")
+  "${CMAKE_CURRENT_SOURCE_DIR}/dakota/*.py"
+  "${CMAKE_CURRENT_SOURCE_DIR}/dakota/*.json")
 
 set(dakota_python_package_stamp
   "${CMAKE_CURRENT_BINARY_DIR}/dakota_python_package.stamp")

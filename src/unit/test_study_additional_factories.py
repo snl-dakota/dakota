@@ -49,8 +49,10 @@ class AdditionalConfigTests(unittest.TestCase):
             self.assertEqual(normalize(data, {}, name), expected)
             self.assertEqual(normalize(None, data, name), expected)
             self.assertEqual(validate.call_count, 2)
+            # Instances are revalidated once (model_copy/attribute writes can
+            # bypass validation), so passing the instance adds one call.
             self.assertEqual(normalize(config, {}, name), expected)
-            self.assertEqual(validate.call_count, 2)
+            self.assertEqual(validate.call_count, 3)
         # In API mode the injected models replace input-file pointers, so the
         # pointer union is populated with a sentinel when omitted.
         self.assertIn("ensemble", normalize({}, {}, name))

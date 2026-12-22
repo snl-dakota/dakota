@@ -2,13 +2,16 @@
 // C++ unit tests for JSON required-field enforcement in the validation path.
 //
 // Covers:
-//   Suite 1 - JsonRequiredFieldsWholeFile  (api_mode=false, all required fields enforced)
-//   Suite 2 - JsonRequiredFieldsPerBlock   (api_mode=true, pointer fields relaxed)
-//   Suite 3 - JsonRequiredFieldsRegression (existing JSON test files still pass)
-//   Suite 4 - JsonPointerGroupUnion        (pointer-group and pointer-union API-mode relaxation)
-//   Suite 5 - JsonStructure                (item types, union consts, one alternative)
-//   Suite 6 - JsonSchema                   (flags, union values, bounds, required fields)
-//   Suite 7 - IntegerValues                (whole-number floats in integer fields, both inputs)
+//   Suite 1  - JsonRequiredFieldsWholeFile  (api_mode=false, all required fields enforced)
+//   Suite 2  - JsonRequiredFieldsPerBlock   (api_mode=true, pointer fields relaxed)
+//   Suite 3  - JsonRequiredFieldsRegression (existing JSON test files still pass)
+//   Suite 4  - JsonPointerGroupUnion        (pointer-group and pointer-union API-mode relaxation)
+//   Suite 5  - JsonStructure                (item types, union consts, one alternative)
+//   Suite 6  - JsonSchema                   (flags, union values, bounds, required fields)
+//   Suite 7  - IntegerValues                (whole-number floats in integer fields, both inputs)
+//   Suite 9  - ComputedFieldsAfterValidation (malformed array inputs give errors, not SIGABRT)
+//   Suite 10 - UniqueVariableDescriptors    (duplicate descriptors rejected; user-user and user-generated)
+//   Suite 12 - ComputeFieldsOption          (compute_fields=false omits computed fields; validation intact)
 
 #include <gtest/gtest.h>
 #include <dakota_input_reader.hpp>
@@ -996,4 +999,962 @@ method
         EXPECT_TRUE(sm.at("online_projection").is_object())
             << "online_projection should be {} in ACV context, not boolean true";
     }
+}
+
+// ============================================================================
+// Suite 9: ComputedFieldsAfterValidation
+//
+// Regression: computed fields must run AFTER x-model-validations rules, not
+// before.  When computed fields ran first, x-computed-field functions indexed
+// arrays (lower_bounds[j], std_deviations[j], …) before the compare_len /
+// compare_list_lengths rules had a chance to reject mismatched lengths.  This
+// caused SIGABRT (libstdc++ out_of_range assertion) instead of a ValidationError.
+//
+// Each test below provides malformed input where an array is shorter than the
+// declared count.  With the fix the validator returns ok=false and an error
+// that mentions the length mismatch; without the fix the process aborts.
+// ============================================================================
+
+namespace {
+
+// Minimal method / interface / responses tail shared by Suite 9.
+constexpr const char* k_suite9_tail = R"(
+interface
+  analysis_drivers = 'x'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+} // namespace (suite 9 helpers)
+
+// 9.1  continuous_design: count=3 but initial_point has only 2 elements.
+//      Before the fix: SIGABRT inside _computed_initial_point function.
+//      After  the fix: ValidationError mentioning the length mismatch.
+TEST(ComputedFieldsAfterValidation, ContinuousDesignInitialPointTooShort)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_design = 3
+    initial_point = 1.0 2.0
+)") + k_suite9_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "count=3 with 2 initial_point values should fail validation";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    // compare_len emits "(2 != 3)" style messages; also accept "length" keyword.
+    bool found_len = any_error_contains(errors, "!=") ||
+                     any_error_contains(errors, "length") ||
+                     any_error_contains(errors, "compare");
+    EXPECT_TRUE(found_len)
+        << "Expected a length-mismatch error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 9.2  normal_uncertain: count=2 but std_deviations has only 1 element.
+//      Before the fix: SIGABRT inside normal_uncertain_inferred_lower/upper_bounds.
+TEST(ComputedFieldsAfterValidation, NormalUncertainStdDeviationsTooShort)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 2
+    means = 1.0 2.0
+    std_deviations = 1.0
+)") + k_suite9_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "count=2 with 1 std_deviations value should fail validation";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    bool found_len = any_error_contains(errors, "!=") ||
+                     any_error_contains(errors, "length") ||
+                     any_error_contains(errors, "compare");
+    EXPECT_TRUE(found_len)
+        << "Expected a length-mismatch error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 9.3  continuous_interval_uncertain: 1 variable, num_intervals=2 but
+//      lower_bounds has only 1 element (upper_bounds has 2).
+//      Before the fix: SIGABRT inside continuous_interval_inferred_lower_bounds.
+TEST(ComputedFieldsAfterValidation, ContinuousIntervalUncertainBoundsTooShort)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_interval_uncertain = 1
+    num_intervals = 2
+    interval_probabilities = 0.5 0.5
+    lower_bounds = 1.0
+    upper_bounds = 4.0 8.0
+)") + k_suite9_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "num_intervals=2 with 1 lower_bounds value should fail validation";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    bool found_len = any_error_contains(errors, "!=") ||
+                     any_error_contains(errors, "length") ||
+                     any_error_contains(errors, "compare");
+    EXPECT_TRUE(found_len)
+        << "Expected a length-mismatch error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 9.4  uniform_uncertain: count=2 but upper_bounds has only 1 element.
+//      Before the fix: SIGABRT inside _computed_lower_bounds / _computed_upper_bounds.
+TEST(ComputedFieldsAfterValidation, UniformUncertainUpperBoundsTooShort)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  uniform_uncertain = 2
+    lower_bounds = 0.0 0.0
+    upper_bounds = 1.0
+)") + k_suite9_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "count=2 with 1 upper_bounds value should fail validation";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    bool found_len = any_error_contains(errors, "!=") ||
+                     any_error_contains(errors, "length") ||
+                     any_error_contains(errors, "compare");
+    EXPECT_TRUE(found_len)
+        << "Expected a length-mismatch error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// ============================================================================
+// Suite 10: UniqueVariableDescriptors
+//
+// Regression for check_all_variable_descriptors_unique.  Before the fix the
+// check read _computed_descriptors from the instance JSON, but those keys are
+// absent when the parent VariablesConfig is validated (children have not yet
+// been visited), so the check accepted every input.
+//
+// The fix: call each child type's descriptor function directly on the
+// user-only child JSON, so effective descriptors (user-supplied or generated)
+// are available without requiring the computed_* keys to be present.
+// ============================================================================
+
+namespace {
+
+// Freeform tail shared by all Suite 10 cases.
+constexpr const char* k_s10_tail = R"(
+interface
+  analysis_drivers = 'x'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+} // namespace (suite 10 helpers)
+
+// 10.1 user-vs-user: both normal_uncertain and uniform_uncertain supply the
+//      same descriptor 'x'.  Must be rejected.
+TEST(UniqueVariableDescriptors, UserVsUserDuplicateRejected)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 1
+    means = 0.0
+    std_deviations = 1.0
+    descriptors = 'x'
+  uniform_uncertain = 1
+    lower_bounds = 0.0
+    upper_bounds = 1.0
+    descriptors = 'x'
+)") + k_s10_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "Duplicate descriptor 'x' across normal_uncertain and uniform_uncertain should fail";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    bool found = any_error_contains(errors, "Duplicate") ||
+                 any_error_contains(errors, "duplicate") ||
+                 any_error_contains(errors, "unique");
+    EXPECT_TRUE(found)
+        << "Expected a uniqueness error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 10.2 user-vs-generated: normal_uncertain count=2 (no user descriptors →
+//      generated names nuv_1, nuv_2) plus uniform_uncertain with explicit
+//      descriptor 'nuv_1'.  Must be rejected.
+TEST(UniqueVariableDescriptors, UserVsGeneratedDuplicateRejected)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 2
+    means = 0.0 1.0
+    std_deviations = 1.0 1.0
+  uniform_uncertain = 1
+    lower_bounds = 0.0
+    upper_bounds = 1.0
+    descriptors = 'nuv_1'
+)") + k_s10_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok)
+        << "Generated descriptor 'nuv_1' conflicts with uniform_uncertain user descriptor; should fail";
+    EXPECT_FALSE(errors.empty())
+        << "Expected at least one validation error";
+    bool found = any_error_contains(errors, "Duplicate") ||
+                 any_error_contains(errors, "duplicate") ||
+                 any_error_contains(errors, "unique");
+    EXPECT_TRUE(found)
+        << "Expected a uniqueness error; first error: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 10.3 distinct user descriptors: different names → accepted.
+TEST(UniqueVariableDescriptors, DistinctUserDescriptorsAccepted)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 1
+    means = 0.0
+    std_deviations = 1.0
+    descriptors = 'x'
+  uniform_uncertain = 1
+    lower_bounds = 0.0
+    upper_bounds = 1.0
+    descriptors = 'y'
+)") + k_s10_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_TRUE(ok)
+        << "Distinct descriptors 'x' and 'y' should pass; errors: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 10.4 no descriptors at all (all generated) → no conflict → accepted.
+TEST(UniqueVariableDescriptors, AllGeneratedDescriptorsAccepted)
+{
+    const std::string input = std::string(R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 2
+    means = 0.0 1.0
+    std_deviations = 1.0 1.0
+  uniform_uncertain = 2
+    lower_bounds = 0.0 0.0
+    upper_bounds = 1.0 1.0
+)") + k_s10_tail;
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+
+    EXPECT_TRUE(ok)
+        << "All-generated descriptors (nuv_1..2 / uuv_1..2) should not conflict; errors: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// ============================================================================
+// Suite 11 — step-7 regression: initial_point_user_provided rejected as unknown
+// ============================================================================
+
+// 11.1  Passing initial_point_user_provided in JSON input (whole-file path) is
+//       rejected because additionalProperties: false excludes the removed field.
+TEST(InitialPointUserProvidedRemoval, RejectedInWholeFileJsonInput)
+{
+    // Build a minimal whole-document JSON that includes the removed field.
+    json doc = {
+        {"method", {{
+            {"sampling", {{"samples", 5}}}
+        }}},
+        {"variables", {{
+            {"uniform_uncertain", {
+                {"count", 1},
+                {"lower_bounds", {0.0}},
+                {"upper_bounds", {1.0}},
+                {"initial_point_user_provided", false}
+            }}
+        }}},
+        {"interface", {{
+            {"analysis_drivers", {"text_book"}},
+            {"interface_type", {{"fork", true}}}
+        }}},
+        {"responses", {{
+            {"response_type", {{"response_functions", {{"count", 1}}}}},
+            {"gradient_type", {{"no_gradients", true}}},
+            {"hessian_type", {{"no_hessians", true}}}
+        }}}
+    };
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::validate_json_input_to_json(doc, output, errors);
+
+    EXPECT_FALSE(ok) << "initial_point_user_provided should be rejected as unknown";
+    EXPECT_TRUE(any_error_contains(errors, "initial_point_user_provided"))
+        << "Error message should mention the unknown field; errors: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 11.2  Passing initial_point_user_provided in API-mode (per-block entry)
+//       is also rejected as an unexpected property.
+TEST(InitialPointUserProvidedRemoval, RejectedInApiModeVariablesBlock)
+{
+    json input = {
+        {"uniform_uncertain", {
+            {"count", 1},
+            {"lower_bounds", {0.0}},
+            {"upper_bounds", {1.0}},
+            {"initial_point_user_provided", false}
+        }}
+    };
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::validate_variables_block_json_to_json(input, output, errors);
+
+    EXPECT_FALSE(ok) << "initial_point_user_provided should be rejected in api_mode too";
+    EXPECT_TRUE(any_error_contains(errors, "initial_point_user_provided"))
+        << "Error message should mention the unknown field; errors: "
+        << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// ============================================================================
+// Suite 12: ComputeFieldsOption
+//
+// Tests for the compute_fields=false option that suppresses x-computed-fields
+// from the validated JSON output, producing output suitable as JSON input.
+// ============================================================================
+
+namespace {
+
+// A freeform input with continuous_design and normal_uncertain so the output
+// should contain _computed_initial_point, _computed_descriptors, etc.
+constexpr const char* k_s12_input = R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_design = 2
+    lower_bounds = 0.0 0.0
+    upper_bounds = 1.0 1.0
+    descriptors = 'x1' 'x2'
+  normal_uncertain = 1
+    means = 0.5
+    std_deviations = 0.1
+interface
+  analysis_drivers = 'x'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+} // namespace (suite 12 helpers)
+
+// 12.1  With compute_fields=true (default), computed fields ARE present.
+TEST(ComputeFieldsOption, DefaultProducesComputedFields)
+{
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s12_input, output, errors, false, /*compute_fields=*/true);
+
+    ASSERT_TRUE(ok) << "Valid input should succeed; errors: "
+                    << (errors.empty() ? "(none)" : errors[0]);
+
+    // variables[0].continuous_design should have _computed_initial_point
+    const auto& vars = output.at("variables");
+    ASSERT_TRUE(vars.is_array() && !vars.empty());
+    const auto& cd = vars[0].at("continuous_design");
+    EXPECT_TRUE(cd.contains("_computed_initial_point"))
+        << "_computed_initial_point should be present with compute_fields=true";
+    EXPECT_TRUE(cd.contains("_computed_descriptors"))
+        << "_computed_descriptors should be present with compute_fields=true";
+}
+
+// 12.2  With compute_fields=false, computed fields are ABSENT.
+TEST(ComputeFieldsOption, NoComputedAbsentWhenFlagFalse)
+{
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        k_s12_input, output, errors, false, /*compute_fields=*/false);
+
+    ASSERT_TRUE(ok) << "Valid input should succeed even with compute_fields=false; errors: "
+                    << (errors.empty() ? "(none)" : errors[0]);
+
+    // Variables block should lack all x-computed-fields keys.
+    const auto& vars = output.at("variables");
+    ASSERT_TRUE(vars.is_array() && !vars.empty());
+
+    // Check continuous_design: no _computed_initial_point, no _computed_descriptors
+    const auto& cd = vars[0].at("continuous_design");
+    EXPECT_FALSE(cd.contains("_computed_initial_point"))
+        << "_computed_initial_point should be absent with compute_fields=false";
+    EXPECT_FALSE(cd.contains("_computed_descriptors"))
+        << "_computed_descriptors should be absent with compute_fields=false";
+
+    // Check normal_uncertain: no _computed_initial_point, no _computed_descriptors,
+    // no _computed_inferred_lower_bounds, no _computed_inferred_upper_bounds
+    const auto& nu = vars[0].at("normal_uncertain");
+    EXPECT_FALSE(nu.contains("_computed_initial_point"))
+        << "_computed_initial_point should be absent with compute_fields=false";
+    EXPECT_FALSE(nu.contains("_computed_descriptors"))
+        << "_computed_descriptors should be absent with compute_fields=false";
+    EXPECT_FALSE(nu.contains("_computed_inferred_lower_bounds"))
+        << "_computed_inferred_lower_bounds should be absent with compute_fields=false";
+    EXPECT_FALSE(nu.contains("_computed_inferred_upper_bounds"))
+        << "_computed_inferred_upper_bounds should be absent with compute_fields=false";
+}
+
+// 12.3  Outputs with compute_fields=false and compute_fields=true differ only
+//       in the computed fields; user-supplied fields are identical.
+TEST(ComputeFieldsOption, UserFieldsIdenticalWithAndWithoutComputed)
+{
+    json out_full, out_stripped;
+    std::vector<std::string> e1, e2;
+    bool ok1 = dakota::read_freeform_input_string_to_json(
+        k_s12_input, out_full, e1, false, true);
+    bool ok2 = dakota::read_freeform_input_string_to_json(
+        k_s12_input, out_stripped, e2, false, false);
+
+    ASSERT_TRUE(ok1) << "Full parse failed";
+    ASSERT_TRUE(ok2) << "Stripped parse failed";
+
+    // Strip all _computed_* keys from out_full and compare.
+    std::function<void(json&)> strip_computed = [&](json& j) {
+        if (j.is_object()) {
+            std::vector<std::string> to_erase;
+            for (auto& [k, v] : j.items()) {
+                if (k.rfind("_computed_", 0) == 0) {
+                    to_erase.push_back(k);
+                }
+            }
+            for (const auto& k : to_erase) j.erase(k);
+            for (auto& [k, v] : j.items()) strip_computed(v);
+        } else if (j.is_array()) {
+            for (auto& elem : j) strip_computed(elem);
+        }
+    };
+    strip_computed(out_full);
+    EXPECT_EQ(out_full, out_stripped)
+        << "After removing _computed_* keys from full output, "
+           "results should match compute_fields=false output";
+}
+
+// 12.4  Invalid input is STILL rejected even with compute_fields=false.
+TEST(ComputeFieldsOption, InvalidInputRejectedWithComputedFalse)
+{
+    // Missing required 'means' for normal_uncertain
+    const std::string bad_input = R"(
+method
+  sampling
+    samples = 5
+variables
+  normal_uncertain = 1
+    std_deviations = 0.1
+interface
+  analysis_drivers = 'x'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(
+        bad_input, output, errors, false, /*compute_fields=*/false);
+
+    EXPECT_FALSE(ok) << "Missing required field should be rejected regardless of compute_fields";
+    EXPECT_FALSE(errors.empty()) << "Should produce at least one error";
+}
+
+// ============================================================================
+// Suite 13 - CompareLengthOne: check-only semantics (no expansion)
+// ============================================================================
+
+// Minimal valid freeform skeleton with continuous_design.
+namespace {
+const std::string k_s13_preamble = R"(
+method
+  sampling
+    samples = 5
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  objective_functions = 3
+  no_gradients
+  no_hessians
+)";
+} // namespace
+
+// 13.1 Length-1 scales accepted and left as written (check-only, no expansion).
+TEST(CompareLengthOne, Len1AcceptedNotExpanded)
+{
+    const std::string input = R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_design = 3
+    scales = 2.0
+    scale_types = 'value'
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  objective_functions = 3
+  no_gradients
+  no_hessians
+)";
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+    ASSERT_TRUE(ok) << "Valid input with length-1 scales should succeed; error: "
+                    << (errors.empty() ? "(none)" : errors[0]);
+
+    // compare_len1 is check-only: a length-1 list is accepted and left as written.
+    // Dakota's consumers broadcast length-1 lists themselves.
+    const auto& cd = output.at("variables")[0].at("continuous_design");
+    ASSERT_TRUE(cd.contains("scales")) << "scales should be present";
+    ASSERT_TRUE(cd.contains("scale_types")) << "scale_types should be present";
+    EXPECT_EQ(cd["scales"].size(), 1u) << "scales length-1 must NOT be expanded";
+    EXPECT_EQ(cd["scale_types"].size(), 1u) << "scale_types length-1 must NOT be expanded";
+}
+
+// 13.2 Exact-length list accepted.
+TEST(CompareLengthOne, ExactLengthAccepted)
+{
+    const std::string input = R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_design = 3
+    scales = 1.0 2.0 3.0
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  objective_functions = 3
+  no_gradients
+  no_hessians
+)";
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+    EXPECT_TRUE(ok) << "Exact-length scales should be accepted; error: "
+                    << (errors.empty() ? "(none)" : errors[0]);
+}
+
+// 13.3 Wrong-length list (2 values, count=3) is rejected.
+TEST(CompareLengthOne, WrongLengthRejected)
+{
+    const std::string input = R"(
+method
+  sampling
+    samples = 5
+variables
+  continuous_design = 3
+    scales = 1.0 2.0
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  objective_functions = 3
+  no_gradients
+  no_hessians
+)";
+
+    json output;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json(input, output, errors);
+    EXPECT_FALSE(ok) << "2 scales for count=3 should be rejected";
+    EXPECT_FALSE(errors.empty()) << "Should report at least one error";
+}
+
+// 13.4 DiscreteDesignSetInteger: epv=[k] with count=2 is left as written (length 1)
+//      in the IR; broadcast_epv in the DSL reader handles the actual grouping so
+//      computed_initial_point matches the full epv=[k,k] case.
+TEST(CompareLengthOne, DiscreteSetEpvLen1NotExpanded)
+{
+    // Both inputs describe 2 variables each with 2 elements {1,2} and {3,4}.
+    const std::string input_len1 = R"(
+method
+  sampling
+    samples = 5
+variables
+  discrete_design_set
+    integer = 2
+      elements_per_variable = 2
+      elements = 1 2 3 4
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+    const std::string input_full = R"(
+method
+  sampling
+    samples = 5
+variables
+  discrete_design_set
+    integer = 2
+      elements_per_variable = 2 2
+      elements = 1 2 3 4
+interface
+  analysis_drivers = 'text_book'
+    fork
+responses
+  response_functions = 1
+  no_gradients
+  no_hessians
+)";
+
+    json out_len1, out_full;
+    std::vector<std::string> e1, e2;
+    bool ok1 = dakota::read_freeform_input_string_to_json(input_len1, out_len1, e1);
+    bool ok2 = dakota::read_freeform_input_string_to_json(input_full, out_full, e2);
+    ASSERT_TRUE(ok1) << "length-1 epv parse failed: " << (e1.empty() ? "(none)" : e1[0]);
+    ASSERT_TRUE(ok2) << "full epv parse failed: " << (e2.empty() ? "(none)" : e2[0]);
+
+    // compare_len1 is check-only: elements_per_variable=[2] is NOT expanded in the IR.
+    const auto& dds_len1 = out_len1["variables"][0]["discrete_design_set"]["integer"];
+    EXPECT_EQ(dds_len1["elements_per_variable"].size(), 1u)
+        << "elements_per_variable length-1 must NOT be expanded by compare_len1";
+
+    // Computed initial_point should be identical for both: broadcast_epv handles
+    // the actual grouping from the length-1 epv in the DSL reader.
+    EXPECT_EQ(dds_len1["_computed_initial_point"],
+              out_full["variables"][0]["discrete_design_set"]["integer"]["_computed_initial_point"])
+        << "computed initial_point should be the same for len-1 and full epv";
+}
+
+// ============================================================================
+// Suite 14 - AsWrittenOutput: --no-defaults skips grammar-default expansion
+//
+// Covers:
+//   14.1 Defaulted scalar (convergence_tolerance) absent from --as-written output
+//   14.2 Default union branch (interface.failure_capture, method distribution) absent
+//   14.3 User-written values equal to their default are KEPT (not incorrectly stripped)
+//   14.4 Computed fields absent when --no-computed is also active (--as-written)
+//   14.5 --no-defaults alone keeps computed fields
+//   14.6 JSON input mode: round-trip idempotence (as-written output fed back is identical)
+//   14.7 trust_region cross-field validation works without default expansion (nowpac)
+//   14.8 trust_region invalid value rejected even without default expansion
+// ============================================================================
+
+namespace {
+
+constexpr const char* k_s14_input = R"(
+environment
+  graphics
+method
+  local_reliability
+    output verbose
+    probability_levels = 0.1 0.5 0.9
+variables
+  lognormal_uncertain = 2
+    parameters
+      option_1
+        means = 1.0 2.0
+        std_deviations = 0.5 0.5
+    descriptors = 'TF1' 'TF2'
+interface
+  direct
+    analysis_driver = 'log_ratio'
+responses
+  response_functions = 1
+  analytic_gradients
+  analytic_hessians
+)";
+
+} // namespace (suite 14 helpers)
+
+// 14.1 Default scalar (e.g. convergence_tolerance) is absent from --as-written output.
+TEST(AsWrittenOutput, DefaultedScalarAbsent)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // Grammar defaults like convergence_tolerance, max_iterations must be absent
+    const auto& method = out["method"][0]["local_reliability"];
+    EXPECT_FALSE(method.contains("convergence_tolerance"))
+        << "convergence_tolerance is a grammar default and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("max_iterations"))
+        << "max_iterations is a grammar default and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("final_solutions"))
+        << "final_solutions is a grammar default and must be absent with --no-defaults";
+}
+
+// 14.2 Default union branches (failure_capture, distribution) are absent.
+TEST(AsWrittenOutput, DefaultUnionBranchAbsent)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // failure_capture is a default union branch on interface
+    EXPECT_FALSE(out["interface"][0].contains("failure_capture"))
+        << "failure_capture is a default union branch and must be absent with --no-defaults";
+
+    // distribution is a default union branch on method
+    const auto& method = out["method"][0]["local_reliability"];
+    EXPECT_FALSE(method.contains("distribution"))
+        << "distribution is a default union branch and must be absent with --no-defaults";
+    EXPECT_FALSE(method.contains("final_moments"))
+        << "final_moments is a default union branch and must be absent with --no-defaults";
+
+    // environment.output_precision is a grammar default
+    EXPECT_FALSE(out["environment"].contains("output_precision"))
+        << "output_precision is a grammar default and must be absent with --no-defaults";
+}
+
+// 14.3 User-written values equal to their default are KEPT (must not be stripped).
+TEST(AsWrittenOutput, UserValuesEqualToDefaultKept)
+{
+    // The user explicitly writes output verbose -- same as the default for local_reliability.
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // output.verbose was user-written so must be present even though it may equal the default
+    EXPECT_TRUE(out["method"][0]["local_reliability"].contains("output"))
+        << "user-written output must be present even if it equals the grammar default";
+    // environment.graphics was user-written
+    EXPECT_TRUE(out["environment"].contains("graphics"))
+        << "user-written graphics must be present";
+}
+
+// 14.4 --as-written (combined flag): computed fields also absent.
+TEST(AsWrittenOutput, AsWrittenOmitsComputedAndDefaults)
+{
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // With both flags, no _computed_ fields should appear
+    for (auto& block : {"method", "variables", "responses"}) {
+        if (out.contains(block)) {
+            for (const auto& instance : out[block]) {
+                for (auto it = instance.begin(); it != instance.end(); ++it) {
+                    // Recurse shallowly to check direct children
+                    if (it.value().is_object()) {
+                        for (auto jt = it.value().begin(); jt != it.value().end(); ++jt) {
+                            EXPECT_FALSE(jt.key().size() >= 10 &&
+                                         jt.key().substr(0, 10) == "_computed_")
+                                << "Computed field '" << jt.key()
+                                << "' must be absent with --as-written";
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Grammar defaults also gone
+    EXPECT_FALSE(out["method"][0]["local_reliability"].contains("max_iterations"));
+    EXPECT_FALSE(out["interface"][0].contains("failure_capture"));
+}
+
+// 14.5 --no-defaults alone keeps computed fields.
+TEST(AsWrittenOutput, NoDefaultsKeepsComputed)
+{
+    json out;
+    std::vector<std::string> errors;
+    // compute_fields=true: skip defaults but keep computed fields
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out, errors,
+        /*debug=*/false, /*compute_fields=*/true);
+    ASSERT_TRUE(ok) << (errors.empty() ? "(none)" : errors[0]);
+
+    // Grammar defaults gone
+    EXPECT_FALSE(out["method"][0]["local_reliability"].contains("max_iterations"));
+    // But computed fields present (lognormal_uncertain has _computed_ fields)
+    bool found_computed = false;
+    if (out.contains("variables")) {
+        for (const auto& vars : out["variables"]) {
+            for (auto it = vars.begin(); it != vars.end(); ++it) {
+                if (it.value().is_object()) {
+                    for (auto jt = it.value().begin(); jt != it.value().end(); ++jt) {
+                        if (jt.key().size() >= 10 && jt.key().substr(0, 10) == "_computed_")
+                            found_computed = true;
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_TRUE(found_computed)
+        << "--no-defaults should keep computed fields; none found in variables";
+}
+
+// 14.6 JSON input mode: as-written output fed back is identical (idempotence).
+TEST(AsWrittenOutput, JsonInputIdempotent)
+{
+    // First pass: DSL → as-written JSON
+    json out1;
+    std::vector<std::string> e1;
+    bool ok1 = dakota::read_freeform_input_string_to_json_as_written(
+        k_s14_input, out1, e1);
+    ASSERT_TRUE(ok1) << (e1.empty() ? "(none)" : e1[0]);
+
+    std::string json_str = out1.dump(2);
+
+    // Second pass: JSON → as-written JSON
+    json out2;
+    std::vector<std::string> e2;
+    bool ok2 = dakota::read_json_input_string_to_json_as_written(json_str, out2, e2);
+    ASSERT_TRUE(ok2) << (e2.empty() ? "(none)" : e2[0]);
+
+    EXPECT_EQ(out1, out2)
+        << "as-written output must be idempotent: feeding it back gives the same JSON";
+}
+
+// 14.7 trust_region cross-field validation passes without default expansion (nowpac).
+//
+// User writes an empty trust_region block; with --as-written the DefaultExpander
+// does NOT fill in contract_threshold/expand_threshold.  The validator must use
+// schema defaults (0.25 / 0.75) rather than the previously-wrong hard-coded zeros,
+// so a bare trust_region block must pass validation.
+TEST(AsWrittenOutput, TrustRegionValidatesWithSchemaDefaults)
+{
+    constexpr const char* input = R"(
+method
+  nowpac
+    trust_region
+variables
+  continuous_design = 2
+interface
+  direct
+    analysis_driver = 'rosen_bb'
+responses
+  objective_functions = 1
+  no_gradients
+  no_hessians
+)";
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(input, out, errors);
+    EXPECT_TRUE(ok) << "trust_region with no sub-fields must pass with --as-written (schema defaults)";
+    if (!errors.empty()) {
+        for (const auto& e : errors) ADD_FAILURE() << e;
+    }
+    // trust_region is present (user wrote it) but its sub-fields are absent (not expanded)
+    ASSERT_TRUE(out.contains("method"));
+    ASSERT_FALSE(out["method"].empty());
+    const auto& method_obj = out["method"][0];
+    ASSERT_TRUE(method_obj.contains("nowpac"));
+    const auto& nowpac = method_obj["nowpac"];
+    ASSERT_TRUE(nowpac.contains("trust_region"));
+    const auto& tr = nowpac["trust_region"];
+    EXPECT_FALSE(tr.contains("contract_threshold"))
+        << "contract_threshold must be absent (not expanded by default expander)";
+    EXPECT_FALSE(tr.contains("expand_threshold"))
+        << "expand_threshold must be absent (not expanded by default expander)";
+}
+
+// 14.8 trust_region invalid values are rejected even without default expansion.
+//
+// contract_threshold (0.9) > expand_threshold (0.5) is always invalid; the
+// validator must still fire in --as-written mode.
+TEST(AsWrittenOutput, TrustRegionInvalidValuesRejected)
+{
+    constexpr const char* input = R"(
+method
+  nowpac
+    trust_region
+      contract_threshold = 0.9
+      expand_threshold = 0.5
+variables
+  continuous_design = 2
+interface
+  direct
+    analysis_driver = 'rosen_bb'
+responses
+  objective_functions = 1
+  no_gradients
+  no_hessians
+)";
+    json out;
+    std::vector<std::string> errors;
+    bool ok = dakota::read_freeform_input_string_to_json_as_written(input, out, errors);
+    EXPECT_FALSE(ok) << "contract_threshold > expand_threshold must be rejected";
+    bool found_contract_error = false;
+    for (const auto& e : errors) {
+        if (e.find("contract_threshold") != std::string::npos ||
+            e.find("expand_threshold") != std::string::npos) {
+            found_contract_error = true;
+        }
+    }
+    EXPECT_TRUE(found_contract_error)
+        << "Expected error mentioning contract_threshold or expand_threshold";
 }

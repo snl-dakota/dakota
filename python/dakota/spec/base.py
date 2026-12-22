@@ -102,7 +102,6 @@ def DakotaField(*, dakota: dict | None = None, **field_kwargs):
             "union_pattern": "x-union-pattern",
             "model_default": "x-model-default",
             "materialization": "x-materialization",
-            "internal_only": "x-internal-only",
             "argument": "argument",
             "anchor": "anchor",
             "pointer_group": "x-pointer-group",
@@ -169,12 +168,29 @@ class ComputedFieldSpec:
         description: Human-readable description of the field
         return_type: Python type (e.g., int, list[int], list[float])
         materialization: Optional IR materialization metadata to expose in schema
+        args: Optional arguments passed to the C++ function.  Omit (or pass
+            None) for functions that take no args.  When present, exported as
+            ``"args": {...}`` in the x-computed-fields schema entry and passed
+            to the registry's ``compute(instance, name, args)`` overload.
+
+            Special values that JSON cannot represent natively:
+            - ``"-inf"`` → -infinity (double)
+            - ``"inf"``  → +infinity (double)
+            - ``"INT32_MIN"`` → std::numeric_limits<int>::min()
+            - ``"INT32_MAX"`` → std::numeric_limits<int>::max()
+
+    A computed function must not read another computed field from the instance.
+    If it needs one (e.g. an initial point needs the effective bounds), the C++
+    function calls that field's function directly.  Python passes only user
+    fields, and the C++ pipeline evaluates fields in declaration order with no
+    dependency ordering.
     """
 
     function: str
     description: str
     return_type: Type
     materialization: list[dict[str, Any]] | None = None
+    args: dict[str, Any] | None = None
 
     def to_json_schema(self) -> dict:
         """Convert this spec to JSON schema format."""
@@ -185,18 +201,32 @@ class ComputedFieldSpec:
         }
         if self.materialization:
             out["x-materialization"] = self.materialization
+        if self.args:
+            out["args"] = self.args
         return out
 
 
+def _strip_annotated(t):
+    """Strip a single layer of Annotated[T, ...] → T, leaving other types unchanged."""
+    if get_origin(t) is Annotated:
+        return get_args(t)[0]
+    return t
+
+
 def _python_type_to_json_schema(python_type: Type) -> dict:
-    """Convert a Python type to JSON schema."""
+    """Convert a Python type to JSON schema.
+
+    Strips ``Annotated[T, ...]`` wrappers (e.g. ``DakotaFloat``) so that the
+    underlying type drives the schema, not the serializer annotation.
+    """
+    python_type = _strip_annotated(python_type)
     origin = get_origin(python_type)
 
     # Handle list[X] types
     if origin is list:
         args = get_args(python_type)
         if args:
-            inner = args[0]
+            inner = _strip_annotated(args[0])
             items = {
                 int: {"type": "integer"},
                 float: {"type": "number"},
@@ -371,6 +401,27 @@ def _build_pointer_branch_injection(branch_model) -> dict:
     return injection
 
 
+def _strip_sentinels(data: Any) -> Any:
+    """Recursively remove pointer-sentinel values from a model_dump result.
+
+    ``_fill_api_mode_pointer_sentinels`` inserts :data:`POINTER_SENTINEL` (and
+    lists of it) into the input dict so that API-mode users can omit required
+    pointer fields.  After ``model_dump(exclude_unset=True)`` those keys are
+    still present (because a before-validator inserted them, making them
+    'set').  This helper removes them so that :meth:`DakotaBaseModel.as_written_dump`
+    returns only genuinely user-written data.
+    """
+    if isinstance(data, dict):
+        return {
+            k: _strip_sentinels(v)
+            for k, v in data.items()
+            if v != POINTER_SENTINEL and v != [POINTER_SENTINEL]
+        }
+    if isinstance(data, list):
+        return [_strip_sentinels(item) for item in data]
+    return data
+
+
 class DakotaBaseModel(BaseModel):
     """Base model for all Dakota specification models
 
@@ -395,15 +446,18 @@ class DakotaBaseModel(BaseModel):
         if not isinstance(data, dict):
             return data
 
-        for field_name, field_info in cls.model_fields.items():
-            extra = field_info.json_schema_extra
-            if (
-                field_name in data
-                and isinstance(extra, dict)
-                and extra.get("x-internal-only")
-            ):
+        # Reject computed fields — they are read-only and cannot be provided
+        # as input.  To round-trip a validated model back through validation
+        # use model_dump(exclude_computed_fields=True).
+        computed = set(cls.model_computed_fields.keys())
+        if computed:
+            provided_computed = sorted(k for k in data if k in computed)
+            if provided_computed:
                 raise ValueError(
-                    f"{field_name} is internal-only and cannot be provided by users"
+                    f"Computed fields are read-only and cannot be provided as "
+                    f"input: {', '.join(provided_computed)}. "
+                    f"To round-trip a model, use "
+                    f"model_dump(exclude_computed_fields=True)."
                 )
 
         for field_name, field_info in cls.model_fields.items():
@@ -621,12 +675,28 @@ class DakotaBaseModel(BaseModel):
                 data[field_name] = POINTER_SENTINEL
         return data
 
+    def as_written_dump(self) -> dict:
+        """Dump only user-written fields: no grammar defaults, no computed fields,
+        no pointer sentinels inserted by API mode.
 
-    @model_validator(mode="after")
-    def universal_validator(self):
-        """Example universal validator that runs for all models"""
-        # Could add logging, tracking, etc.
-        return self
+        Equivalent to what ``dakota_parser --as-written`` outputs on the C++ side.
+        Feeding the result back through ``model_validate`` produces an identical
+        model (round-trip idempotent for the user-written fields).
+
+        Returns:
+            dict: A JSON-serialisable dict containing only the fields the user
+            explicitly provided, with Pydantic's standard in-place normalisations
+            (e.g. float coercion, string "inf" → float) already applied.
+        """
+        # mode="json": non-finite floats become "inf"/"-inf"/"nan" strings, as in
+        # dakota_parser's output, so the result is valid JSON and matches it.
+        data = self.model_dump(
+            mode="json",
+            exclude_unset=True,
+            exclude_none=True,
+            exclude_computed_fields=True,
+        )
+        return _strip_sentinels(data)
 
     def __init_subclass__(cls, **kwargs):
         """Automatically add validation and computed fields support to subclasses"""
@@ -636,10 +706,33 @@ class DakotaBaseModel(BaseModel):
         VALIDATION_RULES_ATTR = "_VALIDATION_RULES"
         COMPUTED_FIELDS_ATTR = "_COMPUTED_FIELDS"
 
-        # Check annotations for ClassVar declarations
+        # Check annotations for old-style ClassVar declarations
         annotations = getattr(cls, "__annotations__", {})
         has_validation_rules = VALIDATION_RULES_ATTR in annotations
-        has_computed_fields = COMPUTED_FIELDS_ATTR in annotations
+        has_old_computed_fields = COMPUTED_FIELDS_ATTR in annotations
+
+        # Collect new-style computed field specs from class body attributes.
+        # During __init_subclass__ Pydantic has wrapped each cpp_computed_field_decl
+        # result as a PydanticDescriptorProxy(wrapped=property(fget=_getter)).
+        # We detect our own getters by the sentinel attribute and collect their specs
+        # in class-body declaration order.
+        _new_computed_specs = {}
+        for _attr_name, _attr_val in cls.__dict__.items():
+            _wrapped = getattr(_attr_val, 'wrapped', None)
+            if _wrapped is None:
+                continue
+            _fget = getattr(_wrapped, 'fget', None)
+            if _fget is None:
+                continue
+            if getattr(_fget, '_is_dakota_cpp_computed_field', False):
+                _new_computed_specs[_attr_name] = _fget._dakota_spec
+
+        if _new_computed_specs:
+            # Set _COMPUTED_FIELDS from new-style declarations so that
+            # schema_extra_with_computed can read it (unchanged logic below).
+            cls._COMPUTED_FIELDS = _new_computed_specs
+
+        has_computed_fields = has_old_computed_fields or bool(_new_computed_specs)
 
         # Early exit if nothing to do
         if not has_validation_rules and not has_computed_fields:

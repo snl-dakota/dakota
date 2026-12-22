@@ -41,19 +41,22 @@ void InstructionMaterializer::handle_adjacency_matrix(const irgen::WriteOp& op,
   if (pos != std::string::npos && rel_path.substr(pos + 1) == "categorical")
     rel_path = rel_path.substr(0, pos);
 
+  const auto& count_j_adj = InstructionMaterializerUtils::required_path(
+    ctx.block_json, rel_path + "/count");
+  const int num_vars_adj = count_j_adj.get<int>();
+
   std::vector<int> elems_per_var;
   if (const auto* epv = InstructionMaterializerUtils::optional_path(
         ctx.block_json, rel_path + "/elements_per_variable")) {
-    elems_per_var = epv->get<std::vector<int>>();
+    // Broadcast length-1 elements_per_variable (compare_len1 no longer expands)
+    elems_per_var = InstructionMaterializerUtils::broadcast_epv(
+      epv->get<std::vector<int>>(), num_vars_adj);
   }
   else {
-    const auto& count_j = InstructionMaterializerUtils::required_path(
-      ctx.block_json, rel_path + "/count");
-    const int num_vars = count_j.get<int>();
     const size_t total = value.size();
-    const size_t per_var = total / static_cast<size_t>(num_vars);
+    const size_t per_var = total / static_cast<size_t>(num_vars_adj);
     const int n = static_cast<int>(std::round(std::sqrt(static_cast<double>(per_var))));
-    elems_per_var.assign(static_cast<size_t>(num_vars), n);
+    elems_per_var.assign(static_cast<size_t>(num_vars_adj), n);
   }
 
   const auto flat = value.get<std::vector<int>>();
@@ -126,7 +129,9 @@ void InstructionMaterializer::handle_discrete_set_values(const irgen::WriteOp& o
   std::vector<int> elems_per_var;
   if (set_obj->contains("elements_per_variable") &&
       (*set_obj)["elements_per_variable"].is_array()) {
-    elems_per_var = (*set_obj)["elements_per_variable"].get<std::vector<int>>();
+    // Broadcast length-1 elements_per_variable (compare_len1 no longer expands)
+    elems_per_var = InstructionMaterializerUtils::broadcast_epv(
+      (*set_obj)["elements_per_variable"].get<std::vector<int>>(), num_vars);
   }
   else {
     if (elements.size() % static_cast<size_t>(num_vars) != 0) {
@@ -324,7 +329,9 @@ void InstructionMaterializer::handle_discrete_uncertain_set_values_probs(
 
   std::vector<int> elems_per_var;
   if (value.contains("elements_per_variable") && value["elements_per_variable"].is_array()) {
-    elems_per_var = value["elements_per_variable"].get<std::vector<int>>();
+    // Broadcast length-1 elements_per_variable (compare_len1 no longer expands)
+    elems_per_var = InstructionMaterializerUtils::broadcast_epv(
+      value["elements_per_variable"].get<std::vector<int>>(), num_vars);
   }
   else {
     if (elements.size() % static_cast<size_t>(num_vars) != 0) {

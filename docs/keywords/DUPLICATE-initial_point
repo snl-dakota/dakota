@@ -5,6 +5,13 @@ Specifies the initial or default value a variable should assume, for
 example when starting a method or fixing the value of an inactive
 variable.
 
+*Bounds Validation*
+
+When an initial_point (or initial_state) is explicitly provided by the
+user, it must lie within the effective bounds of the variable.  Providing
+a value outside those bounds is an input error and Dakota will report a
+validation failure.
+
 *Default Behavior*
 
 Range variables, including :dakkw:`variables-continuous_design`,
@@ -21,10 +28,10 @@ Set variables, including :dakkw:`variables-discrete_design_set` and
 value of the ordered set of admissible values.
 
 Uncertain variables default initialize to their mean (or nearest
-admissible discrete) value, truncating to any specified lower or upper
-bounds as needed. Epistemic uncertain variable means are calculated
-making a probabilistic assumption on the specified intervals or set
-values.
+admissible discrete) value, adjusted to satisfy any specified lower or
+upper bounds when the mean falls outside those bounds. Epistemic
+uncertain variable means are calculated making a probabilistic assumption
+on the specified intervals or set values.
 Topics::
 
 Examples::

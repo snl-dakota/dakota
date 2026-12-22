@@ -208,8 +208,8 @@ if(DAKOTA_ENABLE_TESTS OR BUILD_TESTS)
     endif()
 
     add_executable(test_validation test/test_validation.cpp)
-    target_link_libraries(test_validation 
-        dakota_validation 
+    target_link_libraries(test_validation
+        dakota_validation
         GTest::gtest_main
     )
     add_test(NAME test_validation COMMAND test_validation)
@@ -275,8 +275,15 @@ if(DAKOTA_ENABLE_TESTS OR BUILD_TESTS)
                     "${_VALIDATION_PYTHON_PACKAGE}:${CMAKE_CURRENT_BINARY_DIR}:$ENV{PYTHONPATH}")
             endif()
 
+            # Expose dakota_parser binary for parity tests (TestPythonCppParity).
+            # Construct the path from the build tree; the test skips gracefully if
+            # the binary is absent.
+            set(_DAKOTA_PARSER_EXE
+                "${CMAKE_BINARY_DIR}/packages/dakota_parser/dakota_parser/dakota_parser")
+
             set_tests_properties(python_validation_tests PROPERTIES
-                ENVIRONMENT "PYTHONPATH=${_VALIDATION_TEST_PYTHONPATH}"
+                ENVIRONMENT
+                    "PYTHONPATH=${_VALIDATION_TEST_PYTHONPATH};DAKOTA_PARSER_EXE=${_DAKOTA_PARSER_EXE}"
                 LABELS "Unit;Python"
             )
         else()

@@ -78,58 +78,6 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
         )pbdoc"
     );
     
-    m.def("default_bounds_real", &default_bounds_real,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set default lower/upper bounds when not provided (real-valued).
-            
-            Fields: [lower_bounds_field, upper_bounds_field, count_field]
-            Literals: [lower_default, upper_default] (as floats)
-        )pbdoc"
-    );
-    
-    m.def("default_bounds_int", &default_bounds_int,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set default lower/upper bounds when not provided (integer-valued).
-            
-            Fields: [lower_bounds_field, upper_bounds_field, count_field]
-            Literals: [lower_default, upper_default] (as ints)
-        )pbdoc"
-    );
-    
-    m.def("default_initial_point_real", &default_initial_point_real,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set initial_point to midpoint of bounds, or clamp existing values (real-valued).
-            
-            Fields: [initial_point_field, lower_bounds_field, upper_bounds_field, count_field]
-            Literals: []
-        )pbdoc"
-    );
-    
-    m.def("default_initial_point_int", &default_initial_point_int,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set initial_point to midpoint of bounds, or clamp existing values (integer-valued).
-            
-            Fields: [initial_point_field, lower_bounds_field, upper_bounds_field, count_field]
-            Literals: []
-        )pbdoc"
-    );
-    
     // ========================================================================
     // List element validators
     // ========================================================================
@@ -315,24 +263,6 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
     // Response Block Validators
     // ========================================================================
     
-    m.def("check_response_descriptors", &check_response_descriptors,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set default response descriptors when not provided.
-            
-            Generates labels based on response type:
-            - calibration_terms: least_sq_term_N, nln_ineq_con_N, nln_eq_con_N
-            - objective_functions: obj_fn or obj_fn_N, nln_ineq_con_N, nln_eq_con_N
-            - response_functions: response_fn_N
-            
-            Fields: [] (navigates nested response_type structure)
-            Literals: []
-        )pbdoc"
-    );
-    
     m.def("check_fd_gradient_step_size", &check_fd_gradient_step_size,
         py::arg("instance"),
         py::arg("fields"),
@@ -368,38 +298,6 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
             Validate mixed Hessian ID lists cover all functions exactly once.
             
             Fields: [] (navigates hessian_type.mixed_hessians structure)
-            Literals: []
-        )pbdoc"
-    );
-    
-    m.def("default_inequality_bounds", &default_inequality_bounds,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set default inequality constraint bounds when not provided.
-            
-            Applied to nested constraint models.
-            Sets lower_bounds to -inf and upper_bounds to 0.0.
-            
-            Fields: [] (uses: count, lower_bounds, upper_bounds)
-            Literals: []
-        )pbdoc"
-    );
-    
-    m.def("default_equality_targets", &default_equality_targets,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Set default equality constraint targets when not provided.
-            
-            Applied to nested constraint models.
-            Sets targets to 0.0.
-            
-            Fields: [] (uses: count, targets)
             Literals: []
         )pbdoc"
     );
@@ -487,19 +385,6 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
         )pbdoc"
     );
     
-    m.def("default_variable_descriptors", &default_variable_descriptors,
-        py::arg("instance"),
-        py::arg("fields"),
-        py::arg("literals"),
-        py::arg("context"),
-        R"pbdoc(
-            Generate default variable descriptors with a specified prefix.
-            
-            Fields: []
-            Literals: [prefix] - e.g., "cdv_", "nuv_"
-        )pbdoc"
-    );
-    
     m.def("check_variable_bounds_ordering", &check_variable_bounds_ordering,
         py::arg("instance"),
         py::arg("fields"),
@@ -507,12 +392,26 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
         py::arg("context"),
         R"pbdoc(
             Validate that lower_bounds <= upper_bounds element-wise.
-            
+
             Fields: [] (uses: lower_bounds, upper_bounds)
             Literals: []
         )pbdoc"
     );
-    
+
+    m.def("check_lognormal_uncertain_bounds_ordering", &check_lognormal_uncertain_bounds_ordering,
+        py::arg("instance"),
+        py::arg("fields"),
+        py::arg("literals"),
+        py::arg("context"),
+        R"pbdoc(
+            Validate bounds ordering for lognormal_uncertain using effective bounds.
+            Effective lower = user lower_bounds if provided, else 0 (lognormal natural lower).
+
+            Fields: [] (uses: lower_bounds, upper_bounds)
+            Literals: []
+        )pbdoc"
+    );
+
     m.def("check_linear_inequality_bounds_ordering", &check_linear_inequality_bounds_ordering,
         py::arg("instance"),
         py::arg("fields"),
@@ -668,377 +567,86 @@ PYBIND11_MODULE(dakota_validation_cpp, m) {
         )pbdoc"
     );
     
-    // ========================================================================
-    // Variable Validators - Continuous Aleatory Uncertain
-    // ========================================================================
-    
-    m.def("normal_uncertain_bounds", &normal_uncertain_bounds,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Default and infer lower/upper bounds for normal_uncertain");
-    
-    m.def("lognormal_uncertain_bounds", &lognormal_uncertain_bounds,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Default and infer lower/upper bounds for lognormal_uncertain (all parameterizations)");
-    
-    m.def("normal_uncertain_initial", &normal_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for normal_uncertain with truncation nudge logic");
-    
-    m.def("lognormal_uncertain_initial", &lognormal_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for lognormal_uncertain");
-    
-    m.def("uniform_uncertain_initial", &uniform_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set/repair initial_point for uniform_uncertain");
-    
-    m.def("loguniform_uncertain_initial", &loguniform_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Validate bounds and set/repair initial_point for loguniform_uncertain");
-    
-    m.def("triangular_uncertain_initial", &triangular_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Validate ordering and set/repair initial_point for triangular_uncertain");
-    
-    m.def("exponential_uncertain_initial", &exponential_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for exponential_uncertain");
-    
-    m.def("beta_uncertain_initial", &beta_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set/repair initial_point for beta_uncertain");
-    
-    m.def("gamma_uncertain_initial", &gamma_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for gamma_uncertain");
-    
-    m.def("gumbel_uncertain_initial", &gumbel_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for gumbel_uncertain");
-    
-    m.def("frechet_uncertain_initial", &frechet_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for frechet_uncertain");
-    
-    m.def("weibull_uncertain_initial", &weibull_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for weibull_uncertain");
-    
-    // ========================================================================
-    // Variable Validators - Discrete Aleatory Uncertain
-    // ========================================================================
-    
-    m.def("poisson_uncertain_initial", &poisson_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for poisson_uncertain");
-    
-    m.def("binomial_uncertain_initial", &binomial_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set/repair initial_point for binomial_uncertain");
-    
-    m.def("negative_binomial_uncertain_initial", &negative_binomial_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set/repair initial_point for negative_binomial_uncertain");
-    
-    m.def("geometric_uncertain_initial", &geometric_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for geometric_uncertain");
-    
-    m.def("hypergeometric_uncertain_initial", &hypergeometric_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set/repair initial_point for hypergeometric_uncertain");
-    
-    // ========================================================================
-    // Variable Validators - Epistemic Interval Types
-    // ========================================================================
-    
-    m.def("continuous_interval_uncertain_initial", &continuous_interval_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for continuous_interval_uncertain");
-    
-    m.def("discrete_interval_uncertain_initial", &discrete_interval_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_interval_uncertain");
-    
-    // ========================================================================
-    // Variable Validators - Histogram Types
-    // ========================================================================
-    
-    m.def("histogram_bin_uncertain_initial", &histogram_bin_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for histogram_bin_uncertain via probability-weighted mean");
-    
-    m.def("histogram_point_int_uncertain_initial", &histogram_point_numeric_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for histogram_point_uncertain integer");
-    
-    m.def("histogram_point_real_uncertain_initial", &histogram_point_numeric_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for histogram_point_uncertain real");
-    
-    m.def("histogram_point_str_uncertain_initial", &histogram_point_str_uncertain_initial,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for histogram_point_uncertain string");
-    
-    // ========================================================================
-    // Variable Validators - Discrete Set Types (design, state, uncertain)
-    // ========================================================================
-    
-    m.def("discrete_design_set_int_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_design_set integer");
-    
-    m.def("discrete_design_set_str_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_design_set string");
-    
-    m.def("discrete_design_set_real_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_design_set real");
-    
-    m.def("discrete_state_set_int_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_state_set integer");
-    
-    m.def("discrete_state_set_str_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_state_set string");
-    
-    m.def("discrete_state_set_real_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_state_set real");
-    
     m.def("uncertain_correlation_matrix_size", &uncertain_correlation_matrix_size,
         py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
         "Validate uncertain_correlation_matrix length equals n^2 for continuous aleatory uncertain variables");
 
-    m.def("discrete_uncertain_set_int_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_uncertain_set integer");
-    
-    m.def("discrete_uncertain_set_str_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_uncertain_set string");
-    
-    m.def("discrete_uncertain_set_real_initial", &default_initial_from_set,
-        py::arg("instance"), py::arg("fields"), py::arg("literals"), py::arg("context"),
-        "Set default initial_point for discrete_uncertain_set real");
-    
-    // ========================================================================
-    // Computed Fields - Continuous Aleatory Uncertain Bounds
-    // ========================================================================
-    
-    m.def("exponential_lower_bounds", &exponential_lower_bounds,
+    m.def("check_initial_point_in_bounds", &check_initial_point_in_bounds,
         py::arg("instance"),
-        "Compute lower_bounds for exponential_uncertain (always zeros)");
-    
-    m.def("exponential_upper_bounds", &exponential_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for exponential_uncertain: mean + 3*stdev");
-    
-    m.def("gamma_lower_bounds", &gamma_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for gamma_uncertain (always zeros)");
-    
-    m.def("gamma_upper_bounds", &gamma_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for gamma_uncertain: mean + 3*stdev");
-    
-    m.def("gumbel_lower_bounds", &gumbel_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for gumbel_uncertain: mean - 3*stdev");
-    
-    m.def("gumbel_upper_bounds", &gumbel_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for gumbel_uncertain: mean + 3*stdev");
-    
-    m.def("frechet_lower_bounds", &frechet_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for frechet_uncertain (always zeros)");
-    
-    m.def("frechet_upper_bounds", &frechet_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for frechet_uncertain: mean + 3*stdev");
-    
-    m.def("weibull_lower_bounds", &weibull_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for weibull_uncertain (always zeros)");
-    
-    m.def("weibull_upper_bounds", &weibull_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for weibull_uncertain: mean + 3*stdev");
-    
-    // ========================================================================
-    // Computed Fields - Discrete Aleatory Uncertain Bounds
-    // ========================================================================
-    
-    m.def("poisson_lower_bounds", &poisson_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for poisson_uncertain (always zeros)");
-    
-    m.def("poisson_upper_bounds", &poisson_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for poisson_uncertain: ceil(lambda + 3*sqrt(lambda))");
-    
-    m.def("binomial_lower_bounds", &binomial_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for binomial_uncertain (always zeros)");
-    
-    m.def("binomial_upper_bounds", &binomial_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for binomial_uncertain (equals num_trials)");
-    
-    m.def("negative_binomial_lower_bounds", &negative_binomial_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for negative_binomial_uncertain (equals num_trials)");
-    
-    m.def("negative_binomial_upper_bounds", &negative_binomial_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for negative_binomial_uncertain: ceil(mean + 3*stdev)");
-    
-    m.def("geometric_lower_bounds", &geometric_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for geometric_uncertain (always zeros)");
-    
-    m.def("geometric_upper_bounds", &geometric_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for geometric_uncertain: ceil(mean + 3*stdev)");
-    
-    m.def("hypergeometric_lower_bounds", &hypergeometric_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for hypergeometric_uncertain (always zeros)");
-    
-    m.def("hypergeometric_upper_bounds", &hypergeometric_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for hypergeometric_uncertain: min(num_drawn, selected_population)");
-    
-    // ========================================================================
-    // Computed Fields - Histogram Bounds
-    // ========================================================================
-    
-    m.def("histogram_bin_lower_bounds", &histogram_bin_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for histogram_bin_uncertain: first abscissa per variable");
-    
-    m.def("histogram_bin_upper_bounds", &histogram_bin_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for histogram_bin_uncertain: last abscissa per variable");
-    
-    m.def("histogram_point_int_lower_bounds", &histogram_point_int_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for histogram_point_uncertain/integer: first abscissa per variable");
-    
-    m.def("histogram_point_int_upper_bounds", &histogram_point_int_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for histogram_point_uncertain/integer: last abscissa per variable");
-    
-    m.def("histogram_point_str_lower_bounds", &histogram_point_str_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for histogram_point_uncertain/string: first abscissa per variable");
-    
-    m.def("histogram_point_str_upper_bounds", &histogram_point_str_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for histogram_point_uncertain/string: last abscissa per variable");
-    
-    m.def("histogram_point_real_lower_bounds", &histogram_point_real_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for histogram_point_uncertain/real: first abscissa per variable");
-    
-    m.def("histogram_point_real_upper_bounds", &histogram_point_real_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for histogram_point_uncertain/real: last abscissa per variable");
-    
-    // ========================================================================
-    // Computed Fields - Interval Uncertain Bounds
-    // ========================================================================
-    
-    m.def("continuous_interval_inferred_lower_bounds", &continuous_interval_inferred_lower_bounds,
-        py::arg("instance"),
-        "Compute inferred_lower_bounds for continuous_interval_uncertain: min across all intervals");
-    
-    m.def("continuous_interval_inferred_upper_bounds", &continuous_interval_inferred_upper_bounds,
-        py::arg("instance"),
-        "Compute inferred_upper_bounds for continuous_interval_uncertain: max across all intervals");
-    
-    m.def("discrete_interval_inferred_lower_bounds", &discrete_interval_inferred_lower_bounds,
-        py::arg("instance"),
-        "Compute inferred_lower_bounds for discrete_interval_uncertain: min across all intervals");
-    
-    m.def("discrete_interval_inferred_upper_bounds", &discrete_interval_inferred_upper_bounds,
-        py::arg("instance"),
-        "Compute inferred_upper_bounds for discrete_interval_uncertain: max across all intervals");
-    
-    // ========================================================================
-    // Computed Fields - Discrete Set Bounds
-    // ========================================================================
-    // The same C++ functions serve design, state, and uncertain set types.
-    // computed_fields.py calls the generic names.
-    
-    m.def("discrete_set_int_lower_bounds", &discrete_set_int_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for discrete set/integer: first sorted element per variable");
-    
-    m.def("discrete_set_int_upper_bounds", &discrete_set_int_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for discrete set/integer: last sorted element per variable");
-    
-    m.def("discrete_set_str_lower_bounds", &discrete_set_str_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for discrete set/string: first sorted element per variable");
-    
-    m.def("discrete_set_str_upper_bounds", &discrete_set_str_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for discrete set/string: last sorted element per variable");
-    
-    m.def("discrete_set_real_lower_bounds", &discrete_set_real_lower_bounds,
-        py::arg("instance"),
-        "Compute lower_bounds for discrete set/real: first sorted element per variable");
-    
-    m.def("discrete_set_real_upper_bounds", &discrete_set_real_upper_bounds,
-        py::arg("instance"),
-        "Compute upper_bounds for discrete set/real: last sorted element per variable");
-    
+        py::arg("fields"),
+        py::arg("literals"),
+        py::arg("context"),
+        R"pbdoc(
+            Validate that every user-provided initial_point/initial_state element
+            lies within effective bounds from the ComputedFieldRegistry.
+
+            fields[0]   = ip_field name ("initial_point" or "initial_state")
+            literals[0] = lower bounds function name (string; null/"" skips lower check)
+            literals[1] = lower bounds args (dict or null for no-args function)
+            literals[2] = upper bounds function name (string; null/"" skips upper check)
+            literals[3] = upper bounds args (dict or null for no-args function)
+
+            For an unbounded side (±inf, INT32_MIN/MAX) the check passes trivially.
+            Boundary values (equal to a bound) are valid.
+        )pbdoc"
+    );
+
+
     // ========================================================================
     // Computed Field Registry
     // ========================================================================
-    
+
     py::class_<ComputedFieldRegistry>(m, "ComputedFieldRegistry",
         R"pbdoc(
-            Registry for looking up and executing computed field functions by name.
-            
+            Registry for computed field functions (both no-args and args variants).
+
             Used by the DSL reader to compute derived fields based on JSON schema's
-            x-computed-field entries.
+            x-computed-fields entries.  When a schema entry carries "args", pass
+            them to compute(); otherwise call compute() without args.
         )pbdoc")
         .def_static("instance", &ComputedFieldRegistry::instance,
             py::return_value_policy::reference,
             "Get the singleton registry instance")
         .def("has_function", &ComputedFieldRegistry::has_function,
             py::arg("name"),
-            "Check if a function is registered")
-        .def("compute", &ComputedFieldRegistry::compute,
+            "Check if a function is registered (either variant)")
+        .def("compute",
+            [](const ComputedFieldRegistry& self, const json& instance,
+               const std::string& function_name, py::object args_py) {
+                if (args_py.is_none())
+                    return self.compute(instance, function_name);
+                json args = args_py.cast<json>();
+                return self.compute(instance, function_name, args);
+            },
             py::arg("instance"),
             py::arg("function_name"),
+            py::arg("args") = py::none(),
             R"pbdoc(
                 Compute a field by function name.
-                
+
                 Args:
                     instance: The model instance as a dict
                     function_name: The function name (from x-computed-field)
-                    
+                    args: Optional dict of args for generic functions
+
                 Returns:
                     The computed field value
             )pbdoc");
-    
+
     // Convenience function for computed field registry
     m.def("compute",
-        [](const json& instance, const std::string& function_name) {
-            return ComputedFieldRegistry::instance().compute(instance, function_name);
+        [](const json& instance, const std::string& function_name, py::object args_py) {
+            if (args_py.is_none())
+                return ComputedFieldRegistry::instance().compute(instance, function_name);
+            json args = args_py.cast<json>();
+            return ComputedFieldRegistry::instance().compute(instance, function_name, args);
         },
         py::arg("instance"),
         py::arg("function_name"),
+        py::arg("args") = py::none(),
         R"pbdoc(
             Compute a field by function name using the global registry.
-            
+
             Convenience function equivalent to:
                 ComputedFieldRegistry.instance().compute(...)
         )pbdoc"

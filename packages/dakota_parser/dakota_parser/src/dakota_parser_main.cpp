@@ -121,10 +121,18 @@ void print_usage(const char* prog)
     std::cout << "\nCommon options (both modes):\n";
     std::cout << "  --no-validate        Skip constraint/cross-field validation\n";
     std::cout << "  --no-semantic        Skip semantic analysis\n";
+    std::cout << "  --no-computed        Validate but do not add computed fields; output is suitable as JSON input\n";
+    std::cout << "  --no-defaults        Skip grammar-default expansion; output contains only what the\n";
+    std::cout << "                       user wrote. Required-field validation still runs. Feeding the\n";
+    std::cout << "                       result back gives identical output (round-trips exactly).\n";
+    std::cout << "  --as-written         Combined --no-computed + --no-defaults. Output contains only\n";
+    std::cout << "                       what the user wrote, with no grammar defaults and no computed\n";
+    std::cout << "                       fields. Suitable for use as JSON input; round-trips exactly.\n";
     std::cout << "  --debug              Enable debug output\n";
     std::cout << "  -h, --help           Show this help message\n";
     std::cout << "\nExamples:\n";
     std::cout << "  " << prog << " study.in --json           # DSL input -> JSON output\n";
+    std::cout << "  " << prog << " study.in --json --as-written  # as-written round-trip output\n";
     std::cout << "  " << prog << " study.json                # JSON input (auto-detected)\n";
     std::cout << "  " << prog << " study.txt --json-input    # JSON input (forced)\n";
     std::cout << "\n";
@@ -139,13 +147,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    bool enable_trace  = false;
-    bool do_analyze    = false;
-    bool do_validate   = true;
-    bool do_semantic   = true;
-    bool output_json   = false;
-    bool force_json_in = false;
-    bool force_dsl_in  = false;
+    bool enable_trace    = false;
+    bool do_analyze      = false;
+    bool do_validate     = true;
+    bool do_semantic     = true;
+    bool output_json     = false;
+    bool force_json_in   = false;
+    bool force_dsl_in    = false;
+    bool do_compute      = true;
+    bool skip_defaults   = false;  // --no-defaults / --as-written
     std::string filename;
 
     for (int i = 1; i < argc; ++i) {
@@ -158,6 +168,13 @@ int main(int argc, char* argv[])
             do_validate = false;
         } else if (arg == "--no-semantic") {
             do_semantic = false;
+        } else if (arg == "--no-computed") {
+            do_compute = false;
+        } else if (arg == "--no-defaults") {
+            skip_defaults = true;
+        } else if (arg == "--as-written") {
+            do_compute = false;
+            skip_defaults = true;
         } else if (arg == "--json") {
             output_json = true;
         } else if (arg == "--json-input") {
@@ -284,15 +301,29 @@ int main(int argc, char* argv[])
         }
     }
 
-    if (dakota::g_enable_debug) {
-        std::cout << "\nExpanding defaults...\n";
-    }
-    if (!dakota::expand_defaults(doc)) {
-        std::cerr << "\u2717 Default expansion failed\n";
-        return 1;
-    }
-    if (dakota::g_enable_debug) {
-        std::cout << "\u2713 Default expansion successful\n";
+    if (skip_defaults) {
+        // --no-defaults: validate required fields only; do not expand grammar defaults
+        if (dakota::g_enable_debug) {
+            std::cout << "\nValidating required fields (no default expansion)...\n";
+        }
+        if (!dakota::validate_required_only(doc)) {
+            std::cerr << "\u2717 Required field validation failed\n";
+            return 1;
+        }
+        if (dakota::g_enable_debug) {
+            std::cout << "\u2713 Required field validation successful\n";
+        }
+    } else {
+        if (dakota::g_enable_debug) {
+            std::cout << "\nExpanding defaults...\n";
+        }
+        if (!dakota::expand_defaults(doc)) {
+            std::cerr << "\u2717 Default expansion failed\n";
+            return 1;
+        }
+        if (dakota::g_enable_debug) {
+            std::cout << "\u2713 Default expansion successful\n";
+        }
     }
 
     dakota::json json_output;
@@ -310,7 +341,8 @@ int main(int argc, char* argv[])
         dakota::validation_metadata::g_validation_debug = dakota::g_enable_debug;
         std::vector<std::string> val_errors;
         const int n_errors =
-            dakota::validation_metadata::validate_json_document(json_output, val_errors);
+            dakota::validation_metadata::validate_json_document(json_output, val_errors,
+                                                                 false, do_compute);
         if (n_errors > 0) {
             for (const auto& e : val_errors) {
                 std::cerr << "Error: " << e << "\n";

@@ -346,7 +346,7 @@ bool analyze_semantics(Document& doc) {
 }
 
 // =============================================================================
-// Default Expansion
+// Default Expansion / Required-Only Validation
 // =============================================================================
 
 // Expand defaults in Dakota document.
@@ -357,7 +357,7 @@ bool expand_defaults(Document& doc, std::vector<std::string>& errors, bool api_m
 
 bool expand_defaults(Document& doc, bool api_mode) {
     std::vector<std::string> errors;
-    
+
     if (!expand_defaults(doc, errors, api_mode)) {
         std::cerr << "\n=== Default Expansion Errors ===\n";
         for (const auto& error : errors) {
@@ -366,7 +366,27 @@ bool expand_defaults(Document& doc, bool api_mode) {
         std::cerr << "\nTotal expansion errors: " << errors.size() << "\n";
         return false;
     }
-    
+
+    return true;
+}
+
+// Validate required fields only (no default expansion); used by --no-defaults.
+bool validate_required_only(Document& doc, std::vector<std::string>& errors, bool api_mode) {
+    return DefaultExpander::validate_required_only_document(doc, errors, api_mode);
+}
+
+bool validate_required_only(Document& doc, bool api_mode) {
+    std::vector<std::string> errors;
+
+    if (!validate_required_only(doc, errors, api_mode)) {
+        std::cerr << "\n=== Required Field Errors ===\n";
+        for (const auto& error : errors) {
+            std::cerr << "  " << error << "\n";
+        }
+        std::cerr << "\nTotal required field errors: " << errors.size() << "\n";
+        return false;
+    }
+
     return true;
 }
 
@@ -392,10 +412,11 @@ dakota::InputFormat detect_input_format(const std::string& filename,
 bool validate_json_document_in_place(json& doc,
                                      std::vector<std::string>& errors,
                                      bool debug,
-                                     bool api_mode = false) {
+                                     bool api_mode = false,
+                                     bool compute_fields = true) {
     validation_metadata::g_validation_debug = debug;
     std::vector<std::string> val_errors;
-    const int n_errors = validation_metadata::validate_json_document(doc, val_errors, api_mode);
+    const int n_errors = validation_metadata::validate_json_document(doc, val_errors, api_mode, compute_fields);
     if (n_errors > 0) {
         errors.insert(errors.end(), val_errors.begin(), val_errors.end());
         return false;
@@ -406,7 +427,9 @@ bool validate_json_document_in_place(json& doc,
 bool parse_freeform_document_to_json(Document& doc, json& output,
                                      std::vector<std::string>& errors,
                                      const std::string& context,
-                                     bool debug) {
+                                     bool debug,
+                                     bool compute_fields = true,
+                                     bool skip_defaults = false) {
     if (!validate_document(doc)) {
         errors.push_back("Constraint validation failed for Dakota freeform input: " + context);
         return false;
@@ -415,29 +438,48 @@ bool parse_freeform_document_to_json(Document& doc, json& output,
         errors.push_back("Semantic analysis failed for Dakota freeform input: " + context);
         return false;
     }
-    if (!expand_defaults(doc)) {
-        errors.push_back("Default expansion failed for Dakota freeform input: " + context);
-        return false;
+    if (skip_defaults) {
+        // --no-defaults: validate required fields only; do not expand defaults
+        if (!validate_required_only(doc, errors)) {
+            return false;
+        }
+    } else {
+        if (!expand_defaults(doc)) {
+            errors.push_back("Default expansion failed for Dakota freeform input: " + context);
+            return false;
+        }
     }
 
     output = ast_to_json(doc);
-    return validate_json_document_in_place(output, errors, debug);
+    if (!validate_json_document_in_place(output, errors, debug, false, compute_fields)) {
+        return false;
+    }
+    return true;
 }
 
 // JSON input joins the freeform pipeline at the AST: check it against the
 // schema, convert it, then validate, resolve aliases and expand defaults as
 // for freeform input.  On success `doc` holds the expanded JSON, not yet checked
 // by validate_json_document.
-bool expand_json_input(json& doc, std::vector<std::string>& errors, bool api_mode) {
+bool expand_json_input(json& doc, std::vector<std::string>& errors, bool api_mode,
+                       bool skip_defaults = false) {
     if (validation_metadata::check_json_structure(doc, errors, api_mode) > 0) {
         return false;
     }
     Document ast;
     if (!json_to_ast(doc, ast, errors) ||
         !validate_document(ast, errors) ||
-        !analyze_semantics(ast, errors) ||
-        !expand_defaults(ast, errors, api_mode)) {
+        !analyze_semantics(ast, errors)) {
         return false;
+    }
+    if (skip_defaults) {
+        if (!validate_required_only(ast, errors, api_mode)) {
+            return false;
+        }
+    } else {
+        if (!expand_defaults(ast, errors, api_mode)) {
+            return false;
+        }
     }
     doc = ast_to_json(ast);
     return true;
@@ -637,7 +679,8 @@ json read_freeform_input_file_to_json(const std::string& filename,
 bool read_freeform_input_string_to_json(const std::string& input,
                                         json& output,
                                         std::vector<std::string>& errors,
-                                        bool debug)
+                                        bool debug,
+                                        bool compute_fields)
 {
     g_enable_debug = debug;
 
@@ -647,7 +690,8 @@ bool read_freeform_input_string_to_json(const std::string& input,
         return false;
     }
     return parse_freeform_document_to_json(doc, output, errors,
-                                           "<dakota-input-string>", debug);
+                                           "<dakota-input-string>", debug,
+                                           compute_fields);
 }
 
 json read_freeform_input_string_to_json(const std::string& input,
@@ -659,6 +703,25 @@ json read_freeform_input_string_to_json(const std::string& input,
         return throw_for_reader_errors("Failed to read freeform input string", errors);
     }
     return output;
+}
+
+bool read_freeform_input_string_to_json_as_written(const std::string& input,
+                                                   json& output,
+                                                   std::vector<std::string>& errors,
+                                                   bool debug,
+                                                   bool compute_fields)
+{
+    g_enable_debug = debug;
+
+    Document doc;
+    if (!parse_dakota_string(input, "<dakota-input-string>", doc, false)) {
+        errors.push_back("Failed to parse Dakota freeform input string.");
+        return false;
+    }
+    return parse_freeform_document_to_json(doc, output, errors,
+                                           "<dakota-input-string>", debug,
+                                           compute_fields,
+                                           /*skip_defaults=*/true);
 }
 
 bool validate_json_input_to_json(const json& input,
@@ -861,6 +924,30 @@ json read_json_input_string_to_json(const std::string& input,
         return throw_for_reader_errors("Failed to read JSON input string", errors);
     }
     return output;
+}
+
+bool read_json_input_string_to_json_as_written(const std::string& input,
+                                               json& output,
+                                               std::vector<std::string>& errors,
+                                               bool debug)
+{
+    json doc;
+    try {
+        doc = json::parse(sanitize_json_for_parse(input));
+        restore_inf_sentinels(doc);
+    } catch (const json::parse_error& e) {
+        errors.push_back(std::string("JSON parse error: ") + e.what());
+        return false;
+    }
+    g_enable_debug = debug;
+    output = doc;
+    if (!expand_json_input(output, errors, false, /*skip_defaults=*/true)) {
+        return false;
+    }
+    if (!validate_json_document_in_place(output, errors, debug, false, /*compute_fields=*/false)) {
+        return false;
+    }
+    return true;
 }
 
 bool read_input_file_to_json(const std::string& filename,

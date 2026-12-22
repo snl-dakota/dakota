@@ -51,7 +51,14 @@ for _name, _selection in inspect.getmembers(method, inspect.isclass):
 
 def _validated_config(value: Any, config_class: type[BaseModel], name: str) -> dict:
     if isinstance(value, config_class):
-        validated = value
+        # Revalidate to catch instances mutated since construction (e.g. via
+        # model_copy(update=…) or direct attribute assignment). C++ computed-
+        # field functions index into user-supplied lists assuming lengths are
+        # consistent with 'count'; a mismatched instance causes SIGABRT.
+        # Revalidating here raises a clean ValidationError instead.
+        # Use exclude_computed_fields=True so the before-validators receive
+        # only user-supplied fields (computed fields are read-only inputs).
+        validated = config_class.model_validate(value.model_dump(exclude_computed_fields=True))
     elif isinstance(value, dict):
         # Some Dakota before-validators replace entries in their input dict.
         validated = config_class.model_validate(deepcopy(value))

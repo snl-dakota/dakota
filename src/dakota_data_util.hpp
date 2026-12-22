@@ -1762,6 +1762,21 @@ void rand_shuffle(RandomIt first, RandomIt last, URBG&& g)
 }
 
 
+/// Check that a per-type variable vector length matches the expected count.
+/// \param actual    actual vector length (from .length() or .size())
+/// \param expected  expected count for the variable type (from vc_lookup)
+/// \param key       IR key name or description, included in the error message
+/// Writes to Cerr and calls abort_handler(VARS_ERROR) on mismatch.
+/// Call this before advancing an offset by the vector length.
+inline void check_vars_vec_length(size_t actual, size_t expected, const char* key) {
+  if (actual != expected) {
+    Cerr << "\nError: variable vector \"" << key << "\" has length "
+         << actual << " but the type count is " << expected << ".\n"
+         << std::endl;
+    abort_handler(VARS_ERROR);
+  }
+}
+
 } // namespace Dakota
 
 /// return true if the string contains a floating point value

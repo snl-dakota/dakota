@@ -79,7 +79,8 @@ inline json values_to_json(const std::vector<Value>& values, bool force_float = 
 // =============================================================================
 
 // Forward declaration
-json convert_keyword(const KeywordNode& kw, const std::string& parent_def, const std::string& parent_context = "");
+json convert_keyword(const KeywordNode& kw, const std::string& parent_def,
+                     const std::string& parent_context = "");
 
 // =============================================================================
 // Variable Default Generation
@@ -137,7 +138,8 @@ inline bool is_boolean_in_context(const std::string& field_name, const std::stri
 // Keyword Conversion Implementation
 // =============================================================================
 
-inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def, const std::string& parent_context) {
+inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def,
+                            const std::string& parent_context) {
     std::string kw_name = kw.effective_name();
     
     // Get metadata from generated tables (with optional runtime schema fallback)
@@ -263,7 +265,7 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
     for (const auto& [child_name, child_list] : kw.children) {
         for (const auto& child : child_list) {
             std::string child_effective = child->effective_name();
-            
+
             // Skip children whose name matches the argument field when the
             // value was already placed from param_values in Case 3 above. The
             // default expansion may create a child node for the argument property,
@@ -271,7 +273,7 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
             if (!arg_field.empty() && child_effective == arg_field && !kw.param_values.empty()) {
                 continue;
             }
-            
+
             // Resolve child's config type: try context_def, then parent_def fallback
             auto child_config = lookup_with_fallback(
                 ast_metadata::get_child_config_type, context_def, parent_def, child_effective);
@@ -304,13 +306,13 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
                         child_is_boolean = false;
                     }
                 }
-                
+
                 if (!child->has_children() && child_is_boolean &&
                     (child->is_flag || child->param_values.empty())) {
                     result[child_effective] = bool_from_value(child->param_values);
                     continue;
                 }
-                
+
                 json child_json = convert_keyword(*child, child_config.source_def, kw_name);
                 result[child_effective] = child_json;
             }
@@ -331,22 +333,22 @@ inline json convert_keyword(const KeywordNode& kw, const std::string& parent_def
 
 inline json block_to_json(const Block& block) {
     json result = json::object();
-    
+
     std::string config_type = get_config_type(block.name);
-    
+
     // Track anchor field contents for top-level keywords
     std::map<std::string, json> anchor_contents;
-    
+
     for (const auto& [kw_name, kw_list] : block.keywords) {
         for (const auto& kw : kw_list) {
             std::string effective_name = kw->effective_name();
-            
+
             // Check if this top-level keyword belongs in an anchor field
             // Use config_type (definition name) to match anchor_map which is keyed by def name
             std::string anchor = ast_metadata::get_anchor_for_child(config_type, effective_name);
-            
+
             json kw_json = convert_keyword(*kw, config_type, block.name);
-            
+
             if (!anchor.empty()) {
                 // This keyword goes into an anchor wrapper
                 if (!anchor_contents.count(anchor)) {
@@ -358,12 +360,12 @@ inline json block_to_json(const Block& block) {
             }
         }
     }
-    
+
     // Add anchor contents to result
     for (const auto& [anchor_name, anchor_content] : anchor_contents) {
         result[anchor_name] = anchor_content;
     }
-    
+
     return result;
 }
 
@@ -373,13 +375,13 @@ inline json block_to_json(const Block& block) {
 
 inline json ast_to_json(const Document& doc) {
     json result = json::object();
-    
+
     std::map<std::string, std::vector<const Block*>> blocks_by_name;
-    
+
     for (const auto& block : doc.blocks) {
         blocks_by_name[block.name].push_back(&block);
     }
-    
+
     for (const auto& [block_name, block_list] : blocks_by_name) {
         if (allows_multiple_instances(block_name)) {
             json array = json::array();
@@ -401,7 +403,7 @@ inline json ast_to_json(const Document& doc) {
             }
         }
     }
-    
+
     return result;
 }
 

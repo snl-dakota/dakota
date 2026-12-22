@@ -240,13 +240,13 @@ void InstructionMaterializer::handle_presence_true(const irgen::WriteOp& op,
   (void)contract;
   const auto& value = InstructionMaterializerUtils::required_path(
     ctx.block_json, ctx.current_path);
-  if (value.is_object() || value.is_boolean()) {
+  // Treat any non-null value (object, boolean, array, number, string) as
+  // presence, writing true.  A null value is a no-op: absent fields are
+  // excluded by exclude_none=True on the Python path and are never visited by
+  // the C++ materializer, so null should not occur in practice.  Treating it
+  // as a no-op rather than throwing is the safest fallback.
+  if (!value.is_null()) {
     ctx.store.set_value(op.target_local_ir_key, IRValue(true));
-    return;
-  } else {
-    throw std::runtime_error(
-      "InstructionMaterializer::handle_presence_true expected object or boolean at '" +
-      std::string(ctx.current_path) + "'");
   }
 }
 
@@ -267,22 +267,6 @@ void InstructionMaterializer::handle_presence_false(const irgen::WriteOp& op,
   }
 }
 
-void InstructionMaterializer::handle_uncertain_init_point_flag(
-  const irgen::WriteOp& op,
-  const irgen::KeyContract& contract,
-  const HandlerContext& ctx)
-{
-  (void)contract;
-  const auto& value = InstructionMaterializerUtils::required_path(
-    ctx.block_json, ctx.current_path);
-  if (!value.is_boolean()) {
-    throw std::runtime_error(
-      "InstructionMaterializer::handle_uncertain_init_point_flag expected boolean at '" +
-      std::string(ctx.current_path) + "'");
-  }
-  if (value.get<bool>())
-    ctx.store.set_value(op.target_local_ir_key, IRValue(true));
-}
 
 void InstructionMaterializer::handle_presence_enum(const irgen::WriteOp& op,
                                                    const irgen::KeyContract& contract,

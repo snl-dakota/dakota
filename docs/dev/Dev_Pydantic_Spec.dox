@@ -131,6 +131,12 @@ directly) and produces a validated JSON document.  The validation step
 verifies structure, inserts defaults, and computes derived fields such as
 inferred variable bounds.  IR handlers then walk the validated JSON and
 populate the IR, which \c ProblemDescDB exposes to the rest of Dakota.
+For round-tripping, \c dakota_parser can also emit validated JSON that
+contains only what the user wrote: \c --no-computed skips computing derived
+fields, \c --no-defaults skips inserting grammar defaults, and
+\c --as-written does both.  The Python equivalent is
+\c DakotaBaseModel.as_written_dump().  See the \c dakota-to-json section of
+the user manual's input tools page.
 
 \subsection PydanticSpecOverviewWhatToEdit What to edit when updating the input spec
 
@@ -157,10 +163,34 @@ grammar contract remains consistent between schema generation and runtime.
 Most models inherit from \c DakotaBaseModel
 (\c dakota/python/dakota/spec/base.py). Parsed fields are declared with
 \c DakotaField and represent user-visible keywords and arguments.
-\c ValidationRule subclasses capture checks or mutations that depend on
-multiple parsed fields. \c ComputedFieldSpec entries paired with
-\c @computed_field properties export derived values in the schema
-or validated models. This page is self-contained: procedural steps reference
+\c ValidationRule subclasses capture checks that depend on multiple parsed
+fields.  A rule may also <em>normalize</em> a field: rewrite the field's own
+value into an equivalent canonical form, using nothing but that value (for
+example, converting the string \c "inf" or an integer to a float).
+Revalidating a normalized value gives the same result, so editing the field
+later is harmless.
+
+A rule must not <em>store a value derived from other fields</em>.  Validated
+models can be edited afterwards (attribute assignment, \c model_copy, or
+revalidating a dump), and a stored derived value does not follow those edits.
+For example, a rule that filled in default descriptors
+<code>["cdv_1", "cdv_2"]</code> for a two-variable \c continuous_design block would
+leave them in \c descriptors.  If the user then sets \c count to 3, the block
+holds two descriptors that look user-written: revalidation rejects the length
+mismatch, or the stale labels are materialized.  Defaulted bounds sized by
+\c count, and length-1 lists expanded to \c count, fail the same way.  Writing
+derived values also hides whether the user set the field at all.
+
+Such values belong in a <em>computed field</em>, declared with
+\c cpp_computed_field_decl and named with a \c _computed_ prefix.  It is
+recomputed from the current fields whenever it is read, so it cannot go
+stale, and the user field keeps exactly what the user wrote.  A rule of thumb:
+if the value would have to change when some <em>other</em> field changes, it
+is a computed field (or nothing at all, if Dakota's consumers already supply
+the value when the field is absent); if it is only a canonical form of the
+field's own value, the rule may normalize it in place.  Computed fields are
+exported in the schema and in validated JSON, where the IR materializer reads
+them. This page is self-contained: procedural steps reference
 the detailed authoring sections that follow; readers may consult any
 section on demand.
 
@@ -333,8 +363,11 @@ and provide matching C++ implementation and registration.
 See \ref PydanticSpecValidation.</li>
 
 <li><b>Derived value needed in the validated model or schema.</b>
-Add a \c ComputedFieldSpec to \c _COMPUTED_FIELDS, implement the
-\c @computed_field property, and register the corresponding C++ function.
+Declare a \c _computed_ attribute (e.g. \c _computed_lower_bounds) with
+\c cpp_computed_field_decl,
+and implement and register the corresponding C++ function (or reuse a
+generic one with \c args).  First check whether Dakota's consumers already
+handle the field being absent; if they do, no computed field is needed.
 See \ref PydanticSpecValidation.</li>
 </ul>
 
@@ -637,7 +670,6 @@ Common \c dakota keys:
 <li>\c anchor: boolean \c True to attach branches to parent context.</li>
 <li>\c union_pattern: integer pattern id for one-of semantics.</li>
 <li>\c model_default: default branch name for patterns with defaults.</li>
-<li>\c internal_only: boolean to reject user input for the field.</li>
 <li>\c materialization: \c list[dict] describing IR writes and presence
     effects.</li>
 </ul>
@@ -649,8 +681,6 @@ Notes:
 <li>Use \c argument when a child field acts as the inline argument.</li>
 <li>Use \c anchor=True only when grammar requires attached
     discriminators.</li>
-<li>\c internal_only fields are rejected from user input by
-    \c DakotaBaseModel.</li>
 </ul>
 
 Example:
@@ -717,7 +747,11 @@ adding or editing grammar.
   <td><code>PRESENCE_TRUE</code></td>
   <td><code>ir_key</code>, <code>ir_value_type</code></td>
   <td>Set the target IR key to boolean true when the field is present.
-  Use for presence-driven boolean flags.</td>
+  Any non-null value counts as present and is otherwise ignored, so the
+  entry can sit on a value field (e.g. <code>initial_point</code> on the uncertain
+  types sets <code>variables.uncertain.initial_point_flag</code>).  Several fields may
+  target the same key; the result is true if any of them is present.  Use for
+  presence-driven boolean flags.</td>
 </tr>
 <tr>
   <td><code>PRESENCE_FALSE</code></td>
@@ -838,11 +872,6 @@ existing model that already uses the handler as your template.
   <td><code>ir_key</code>, <code>ir_value_type</code>, handler-specific props</td>
   <td>TODO</td>
 </tr>
-<tr>
-  <td><code>UNCERTAIN_INIT_POINT_FLAG</code></td>
-  <td><code>ir_key</code>, <code>ir_value_type</code>, handler-specific props</td>
-  <td>TODO</td>
-</tr>
 </tbody>
 </table>
 \endhtmlonly
@@ -955,43 +984,90 @@ To add a \c ValidationRule:
 - Attach the rule on the model via \c _VALIDATION_RULES.
 
 Validation call contract:
-- \c instance: model serialized to \c dict.
+- \c instance: model serialized to \c dict (user fields only; computed fields
+  are excluded).
 - \c fields: paths from \c validationFields.
 - \c literals: from \c validationLiterals.
 - \c context: descriptive string.
-- return: \c dict of mutations or empty \c dict for check-only rules.
+- return: an empty \c dict for check-only rules (the norm), or a \c dict of
+  mutations.  A mutation may only normalize a field (see
+  \ref PydanticSpecOverviewAbstractions); it must never store a value derived
+  from other fields, which belongs in a computed field.
+- A rule must give the same result whether or not grammar defaults were
+  inserted, because \c --no-defaults validates without inserting them.  If a
+  rule relates a field to another field's default (as
+  \c trust_region_validate does), it must use the default itself when the
+  field is absent.
+
+Computed fields hold derived values, such as effective bounds, default
+initial points and generated descriptors, that Dakota's consumers need but
+that the user did not write.  Before adding one, check whether the consumers
+already handle the user field being absent (for example by broadcasting a
+length-1 list or applying their own default); if they do, no computed field is
+needed.  A flag that only depends on whether a field is present is a
+\c PRESENCE_TRUE materialization on that field, not a computed field.
 
 To add a computed field:
-- Declare \c _COMPUTED_FIELDS:\ ClassVar[dict[str,\ ComputedFieldSpec]]
-  on the model.
-- Add a matching \c @computed_field property that computes the value.
-- Implement C++ declaration and function in \c computed_fields.hpp and source.
-- Register the function in
-  \c ComputedFieldRegistry::ComputedFieldRegistry().
-- Ensure pybind bindings expose the function.
-- Add/update C++ tests.
+- Declare it in the model's class body with \c cpp_computed_field_decl
+  (\c dakota/python/dakota/spec/validation/computed_fields.py), naming it
+  with the \c _computed_ prefix (e.g. \c _computed_initial_point).  Give the
+  C++ function name, the return type (use \c List[DakotaFloat] for floats
+  so that infinities serialize as
+  \c "inf"/\c "-inf"), a description, the IR materialization, and optional
+  \c args.
+- Move the IR materialization from the user field to the computed field, so
+  the IR key has a single writer.
+- Implement the C++ function in \c computed_fields.hpp and
+  \c dakota_computed_fields.cpp and register it in
+  \c ComputedFieldRegistry::ComputedFieldRegistry().  A family of fields that
+  differs only by constants or field names can share one generic function that
+  takes \c args (for example \c make_descriptors with a \c prefix, or
+  \c constant_real_bound with a \c field and a \c default; constants that
+  JSON cannot express are encoded as \c "inf", \c "-inf", \c "INT32_MIN" and
+  \c "INT32_MAX").  No per-function pybind binding is needed: Python calls
+  every computed function through the generic \c compute binding.
+- Add/update tests.
 
 Example:
 \code
-_COMPUTED_FIELDS: ClassVar[dict[str, ComputedFieldSpec]] = {
-    "lower_bounds": ComputedFieldSpec(
-        function="discrete_set_str_lower_bounds",
-        description="Lower bounds: min element per variable",
-        return_type=list[str],
-    ),
-}
-
-@computed_field
-@property
-def lower_bounds(self) -> List[str]:
-    return DiscreteSetStrBounds.lower_bounds(self)
+_computed_lower_bounds = cpp_computed_field_decl(
+    "constant_real_bound", List[DakotaFloat],
+    description="Effective lower bounds: user value or -inf",
+    args={"field": "lower_bounds", "default": "-inf"},
+    materialization=[
+        {
+            "ir_key": "variables.continuous_design.lower_bounds",
+            "storage_type": "DIRECT_VALUE",
+            "ir_value_type": "RealVector",
+        }
+    ])
 \endcode
 
-\c DakotaBaseModel.__init_subclass__ detects \c _VALIDATION_RULES and
-\c _COMPUTED_FIELDS and exports them as \c x-model-validations and
-\c x-computed-fields in schema. Keep Python property names,
-\c ComputedFieldSpec function strings, and C++ registry entries in exact
-agreement.
+Rules for computed functions:
+- The C++ function is the only implementation; there are no Python
+  fallbacks.  The extension is loaded lazily, so the models can be imported
+  and dumped to JSON schema without it.
+- A computed function sees its own model's user fields and nested children
+  only.  It never reads another computed field from the instance; if it needs
+  one, it calls that field's function directly.
+- A computed function never validates.  Rules run first, so it may assume
+  valid input; any check on user input belongs in a validation rule.
+  Otherwise \c --no-computed, which skips computed fields, would also skip the
+  check.
+- Per-variable values must have exactly \c count entries.  Dakota's
+  consumers concatenate per-type vectors and abort on a length mismatch.
+
+Computed fields are rejected as input on both the Python and C++ paths.  To
+round-trip a model, dump it with \c model_dump(exclude_computed_fields=True)
+or \c as_written_dump().
+
+\c DakotaBaseModel.__init_subclass__ collects \c _VALIDATION_RULES and the
+\c cpp_computed_field_decl declarations and exports them as
+\c x-model-validations and \c x-computed-fields in the schema.  Keep the C++
+function names, \c args, and registry entries in agreement; tests check that
+every function referenced by the schema is registered, that every computed
+field is named \c _computed_*, and that Python and \c dakota_parser produce
+the same computed values.
 
 \section PydanticSpecPointers Block Pointers and API Mode
 

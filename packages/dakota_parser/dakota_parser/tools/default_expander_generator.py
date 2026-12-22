@@ -709,9 +709,14 @@ public:
     // Pass api_mode=true to relax required-ness checks for block-pointer fields.
     static bool expand_document(Document& doc, std::vector<std::string>& errors,
                                 bool api_mode = false);
-    
+
+    // Validate required fields only (no default expansion); used by --no-defaults.
+    // api_mode=true relaxes required-ness checks for block-pointer fields.
+    static bool validate_required_only_document(Document& doc, std::vector<std::string>& errors,
+                                                bool api_mode = false);
+
     // Expand a single block with its defaults
-    static bool expand_block(Block& block, 
+    static bool expand_block(Block& block,
                              const std::map<std::string, FieldMetadata>& metadata,
                              const std::set<std::string>& auto_populate,
                              const std::map<std::string, std::pair<int, std::string>>& union_defaults,
@@ -720,7 +725,7 @@ public:
                              const std::set<std::string>& required_pointer_fields,
                              std::vector<std::string>& errors,
                              bool api_mode = false);
-    
+
 private:
     // Expand a keyword node recursively
     static void expand_keyword(std::shared_ptr<KeywordNode>& node,
@@ -729,7 +734,7 @@ private:
                                const std::set<std::string>& auto_populate,
                                const std::map<std::string, std::pair<int, std::string>>& union_defaults,
                                std::set<std::string>& populated_paths);
-    
+
     // Check required fields and report errors.
     // When api_mode is true, fields present in required_pointer_fields are skipped.
     static bool validate_required(const std::set<std::string>& populated_paths,
@@ -738,12 +743,17 @@ private:
                                   const std::string& block_name,
                                   std::vector<std::string>& errors,
                                   bool api_mode = false);
-    
+
+    // Build populated_paths from user-written AST (without expansion)
+    static std::set<std::string> build_populated_paths(
+        const Block& block,
+        const std::map<std::string, FieldMetadata>& metadata);
+
     // Create a keyword node with default value
     static std::shared_ptr<KeywordNode> create_default_node(
         const std::string& name,
         const FieldMetadata& metadata);
-    
+
     // Create a union default variant node
     static std::shared_ptr<KeywordNode> create_union_default_node(
         const std::string& name,
@@ -882,14 +892,104 @@ bool DefaultExpander::expand_document(Document& doc, std::vector<std::string>& e
         }
         
         if (metadata) {
-            if (!expand_block(block, *metadata, *auto_populate, *union_defaults, 
+            if (!expand_block(block, *metadata, *auto_populate, *union_defaults,
                               *anchor_union_defaults, *required_fields,
                               *required_pointer_fields, errors, api_mode)) {
                 success = false;
             }
         }
     }
-    
+
+    return success;
+}
+
+std::set<std::string> DefaultExpander::build_populated_paths(
+    const Block& block,
+    const std::map<std::string, FieldMetadata>& metadata)
+{
+    std::set<std::string> populated_paths;
+    populated_paths.insert(block.name);
+
+    std::function<void(const std::shared_ptr<KeywordNode>&, const std::string&)>
+    mark_children = [&](const auto& n, const std::string& p) {
+        for (const auto& [child_name, child_nodes] : n->children) {
+            for (const auto& child : child_nodes) {
+                std::string child_path = p + "." + child->effective_name();
+                populated_paths.insert(child_path);
+                // Check for argument field on this child
+                auto child_meta_it = metadata.find(child_path);
+                if (child_meta_it != metadata.end() && !child_meta_it->second.argument_field.empty()) {
+                    if (!child->param_values.empty()) {
+                        populated_paths.insert(child_path + "." + child_meta_it->second.argument_field);
+                    }
+                }
+                mark_children(child, child_path);
+            }
+        }
+    };
+
+    for (const auto& [kw_name, kw_nodes] : block.keywords) {
+        for (const auto& node : kw_nodes) {
+            std::string path = block.name + "." + node->effective_name();
+            populated_paths.insert(path);
+            auto meta_it = metadata.find(path);
+            if (meta_it != metadata.end() && !meta_it->second.argument_field.empty()) {
+                if (!node->param_values.empty()) {
+                    populated_paths.insert(path + "." + meta_it->second.argument_field);
+                }
+            }
+            mark_children(node, path);
+        }
+    }
+
+    return populated_paths;
+}
+
+bool DefaultExpander::validate_required_only_document(
+    Document& doc, std::vector<std::string>& errors, bool api_mode)
+{
+    bool success = true;
+
+    for (auto& block : doc.blocks) {
+        const std::map<std::string, FieldMetadata>* metadata = nullptr;
+        const std::set<std::string>* required_fields = nullptr;
+        const std::set<std::string>* required_pointer_fields = nullptr;
+
+        if (block.name == "environment") {
+            metadata = &environment_defaults::get_field_metadata();
+            required_fields = &environment_defaults::get_required_fields();
+            required_pointer_fields = &environment_defaults::get_required_pointer_fields();
+        } else if (block.name == "method") {
+            metadata = &method_defaults::get_field_metadata();
+            required_fields = &method_defaults::get_required_fields();
+            required_pointer_fields = &method_defaults::get_required_pointer_fields();
+        } else if (block.name == "model") {
+            metadata = &model_defaults::get_field_metadata();
+            required_fields = &model_defaults::get_required_fields();
+            required_pointer_fields = &model_defaults::get_required_pointer_fields();
+        } else if (block.name == "variables") {
+            metadata = &variables_defaults::get_field_metadata();
+            required_fields = &variables_defaults::get_required_fields();
+            required_pointer_fields = &variables_defaults::get_required_pointer_fields();
+        } else if (block.name == "interface") {
+            metadata = &interface_defaults::get_field_metadata();
+            required_fields = &interface_defaults::get_required_fields();
+            required_pointer_fields = &interface_defaults::get_required_pointer_fields();
+        } else if (block.name == "responses") {
+            metadata = &responses_defaults::get_field_metadata();
+            required_fields = &responses_defaults::get_required_fields();
+            required_pointer_fields = &responses_defaults::get_required_pointer_fields();
+        }
+
+        if (metadata) {
+            std::set<std::string> populated_paths = build_populated_paths(block, *metadata);
+            if (!validate_required(populated_paths, *required_fields, *required_pointer_fields,
+                                   block.name, errors, api_mode)) {
+                success = false;
+            }
+        }
+    }
+
     return success;
 }
 
@@ -1269,7 +1369,7 @@ std::shared_ptr<KeywordNode> DefaultExpander::create_default_node(
 {
     auto node = std::make_shared<KeywordNode>();
     node->name = name;
-    
+
     if (metadata.default_value.has_value()) {
         const auto& val = metadata.default_value.value();
         
@@ -1299,7 +1399,7 @@ std::shared_ptr<KeywordNode> DefaultExpander::create_union_default_node(
 {
     auto node = std::make_shared<KeywordNode>();
     node->name = name;
-    
+
     // Create the variant child
     auto variant = std::make_shared<KeywordNode>();
     variant->name = variant_name;
