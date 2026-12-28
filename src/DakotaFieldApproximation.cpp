@@ -84,8 +84,15 @@ get_field_approx(ProblemDescDB& problem_db, const SharedApproxData& shared_data,
   // The only dervived Field approximation at present.
   std::shared_ptr<FieldApproximation> approx;
 #ifdef HAVE_DAKOTA_PYTHON_SURROGATES
-  approx = std::make_shared<SurrogatesPythonApprox>(problem_db, shared_data, approx_labels);
+  if (approx_type == "global_exp_python")
+    approx = std::make_shared<SurrogatesPythonApprox>(problem_db, shared_data,
+                                                      approx_labels);
 #endif
+  if (!approx) {
+    Cerr << "Error: field-based approximations are not supported for "
+         << "approximation type " << approx_type << "." << std::endl;
+    abort_handler(APPROX_ERROR);
+  }
 
   return approx;
 }
@@ -122,9 +129,15 @@ get_field_approx(const IRStore& model_store, const SharedApproxData& shared_data
   // The only dervived Field approximation at present.
   std::shared_ptr<FieldApproximation> approx;
 #ifdef HAVE_DAKOTA_PYTHON_SURROGATES
-  approx = std::make_shared<SurrogatesPythonApprox>(model_store, shared_data,
-                                                    approx_labels);
+  if (approx_type == "global_exp_python")
+    approx = std::make_shared<SurrogatesPythonApprox>(model_store, shared_data,
+                                                      approx_labels);
 #endif
+  if (!approx) {
+    Cerr << "Error: field-based approximations are not supported for "
+         << "approximation type " << approx_type << "." << std::endl;
+    abort_handler(APPROX_ERROR);
+  }
 
   return approx;
 }

@@ -34,6 +34,22 @@ static const char rcsId[]="@(#) $Id: DataFitSurrModel.cpp 7034 2010-10-22 20:16:
 
 namespace Dakota {
 
+namespace {
+
+/** Field-based approximations (ApproximationFieldInterface /
+    FieldApproximation) are currently only implemented by the Python
+    surrogate.  For all other approximation types, field response
+    components are approximated individually as scalar responses by the
+    standard ApproximationInterface. */
+bool use_field_approximations(const String& approx_type,
+                              const Response& response)
+{
+  return response.field_lengths().length() > 0 &&
+         approx_type == "global_exp_python";
+}
+
+} // anonymous namespace
+
 extern PRPCache data_pairs;
 
 
@@ -183,7 +199,7 @@ DataFitSurrModel::DataFitSurrModel(ProblemDescDB& problem_db, ParallelLibrary& p
   }
   // size approxInterface->based on currentResponse, which is constructed from
   // DB response spec, since actualModel could contain response aggregations
-  if( 0 == currentResponse.field_lengths().length() )
+  if (!use_field_approximations(surrogateType, currentResponse))
     approxInterface = std::make_shared<ApproximationInterface>(
       problem_db, vars, cache, am_interface_id,
       currentResponse.function_labels());
@@ -334,8 +350,8 @@ DataFitSurrModel::DataFitSurrModel(
                      !actualModel->derivative_estimation();
   const String interface_id = actualModel ? actualModel->interface_id() : String();
   // as for the ProblemDescDB ctor, field responses use field-based
-  // approximations
-  if (currentResponse.field_lengths().length() == 0)
+  // approximations when the approximation type supports them
+  if (!use_field_approximations(surrogateType, currentResponse))
     approxInterface = std::make_shared<ApproximationInterface>(
       model_store, vars, cache, interface_id,
       currentResponse.function_labels(), data_order, outputLevel);

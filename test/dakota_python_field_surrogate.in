@@ -7,6 +7,7 @@ environment
         tabular_data
           tabular_data_file = "linear_surr_tabular.dat"          #s0
 #          tabular_data_file = "exp_field_surr_py_tabular.dat"   #s1
+#          tabular_data_file = "linear_field_surr_tabular.dat"   #s2
         method_pointer = 'UQ'
 
 method,
@@ -25,7 +26,7 @@ model,
         global_surrogate,
           dace_method_pointer = 'DACE'
           reuse_samples all
-          polynomial linear                                          #s0
+          polynomial linear                                          #s0,#s2
 #          experimental_python                                       #s1
 #            class_path_and_name = "surrogate_polynomial.Surrogate"  #s1
 
@@ -54,10 +55,10 @@ interface,
 
 responses,
         response_functions = 7    #s0
-#        response_functions = 4   #s1
-#        scalar_responses = 2     #s1
-#        field_responses = 2      #s1
-#        lengths = 2 3            #s1
+#        response_functions = 4   #s1,#s2
+#        scalar_responses = 2     #s1,#s2
+#        field_responses = 2      #s1,#s2
+#        lengths = 2 3            #s1,#s2
         no_gradients
         no_hessians
 
