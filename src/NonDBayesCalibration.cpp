@@ -2207,7 +2207,7 @@ void NonDBayesCalibration::build_scalar_discrepancy()
   vars_comps_totals = mcmcModel->current_variables()->shared_data().
     		      inactive_components_totals();
   SharedVariablesData svd(view, vars_comps_totals);
-  auto configvars = Variables::temp_create(svd);
+  auto configvars = Variables::create(svd);
   VariablesArray configvar_array(num_exp);
   for (int i=0; i<num_exp; i++) {
     const RealVector& config_i = Teuchos::getCol(Teuchos::View,

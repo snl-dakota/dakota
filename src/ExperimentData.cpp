@@ -307,7 +307,7 @@ add_data(const SharedVariablesData& svd, const Variables& one_configvars,
   auto svd_copy = svd.copy();
   svd_copy.inactive_view(MIXED_STATE);
 
-  allConfigVars.push_back(Variables::temp_create(svd_copy));
+  allConfigVars.push_back(Variables::create(svd_copy));
   allConfigVars.back()->active_to_inactive_variables(one_configvars);
 
   SharedResponseData exp_srd = one_response.shared_data().copy();

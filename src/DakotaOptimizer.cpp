@@ -290,7 +290,7 @@ Optimizer(unsigned short method_name, size_t num_cv, size_t num_div,
   vc_totals[TOTAL_DDSV] = num_dsv; vc_totals[TOTAL_DDRV] = num_drv;
   BitArray all_relax_di, all_relax_dr; // empty: no relaxation of discrete
   SharedVariablesData svd(view, vc_totals, all_relax_di, all_relax_dr);
-  bestVariablesArray.push_back(Variables::temp_create(svd));
+  bestVariablesArray.push_back(Variables::create(svd));
 
   activeSet.reshape(numFunctions, numContinuousVars);
   activeSet.request_values(1); activeSet.derivative_start_value(1);

@@ -392,7 +392,7 @@ init_variables(const ShortShortPair& recast_vars_view,
     // variables are resized; use new SVD instance and default values
     SharedVariablesData recast_svd(recast_vars_view, vars_comps_totals,
 				   all_relax_di, all_relax_dr);
-    currentVariables = Variables::temp_create(recast_svd); // no copying of values
+    currentVariables = Variables::create(recast_svd); // no copying of values
   }
 
   // propagate number of active continuous vars to derivative vars

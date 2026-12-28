@@ -57,7 +57,7 @@ namespace Dakota {
     // In general, variables object reuse should be fine for objects with peer
     // relationships, but are questionable for use among nested/layered levels.
     // Need a way to detect peer vs. nested/layered relationships.
-    study_cache.emplace_back(Variables::temp_create(problem_db));
+    study_cache.emplace_back(Variables::create(problem_db));
     return study_cache.back();
   }
 
@@ -117,7 +117,7 @@ Variables::Variables()
 
 /** The default constructor: variablesRep is NULL in this case (a populated
     problem_db is needed to build a meaningful Variables object). */
-Variables::Variables(temp_private)
+Variables::Variables(private_ctor_tag)
 { /* empty ctor */ }
 
 
@@ -126,7 +126,7 @@ Variables::Variables(temp_private)
     extract enough data to properly execute get_variables(problem_db),
     since the constructor overloaded with BaseConstructor builds the
     actual base class data inherited by the derived classes. */
-Variables::Variables(temp_private, const ProblemDescDB& problem_db):
+Variables::Variables(private_ctor_tag, const ProblemDescDB& problem_db):
   // Set the rep pointer to the appropriate derived variables class
   variablesRep(get_variables(problem_db))
 {
@@ -135,7 +135,7 @@ Variables::Variables(temp_private, const ProblemDescDB& problem_db):
 }
 
 
-Variables::Variables(temp_private, const IRStore& variables_store):
+Variables::Variables(private_ctor_tag, const IRStore& variables_store):
   variablesRep(get_variables(variables_store))
 {
   if (variablesRep)
@@ -192,7 +192,7 @@ Variables::get_variables(const ProblemDescDB& problem_db)
     the fly.  This constructor executes get_variables(view), which
     invokes the default derived/base constructors, followed by a
     resize() based on vars_comps. */
-Variables::Variables(temp_private, const SharedVariablesData& svd):
+Variables::Variables(private_ctor_tag, const SharedVariablesData& svd):
   // for variablesRep, instantiate the appropriate derived variables class
   variablesRep(get_variables(svd))
 {
@@ -979,7 +979,7 @@ std::shared_ptr< Variables > Variables::copy(bool deep_svd) const
 {
   // the envelope class instantiates a new envelope and a new letter and copies
   // current attributes into the new objects.
-  auto vars = std::make_shared< Variables >(temp_private{}); // new envelope, variablesRep=NULL
+  auto vars = std::make_shared< Variables >(private_ctor_tag{}); // new envelope, variablesRep=NULL
 
   if (variablesRep) {
     // deep copy of Variables
@@ -1001,7 +1001,7 @@ std::shared_ptr< Variables > Variables::copy(const SharedVariablesData& svd) con
 {
   // the envelope class instantiates a new envelope and a new letter and copies
   // current attributes into the new objects.
-  auto vars = std::make_shared< Variables >(temp_private{}); // new envelope, variablesRep=NULL
+  auto vars = std::make_shared< Variables >(private_ctor_tag{}); // new envelope, variablesRep=NULL
 
   if (variablesRep) {
     vars->variablesRep = get_variables(svd); // deep copy of Vars, shared svd

@@ -124,7 +124,7 @@ public:
 class Variables
 {
 
-  struct temp_private{ explicit temp_private() = default; };
+  struct private_ctor_tag{ explicit private_ctor_tag() = default; };  // Ensure Variable is only constructed via make_shared
 public:
   // Functions and data for instantiating and caching Variabless
 
@@ -179,14 +179,14 @@ public:
   //- Heading: Constructors, destructor, assignment operator
   //
 
-  static std::shared_ptr<Variables> temp_create() { return std::make_shared< Variables >(temp_private{}); }
-  static std::shared_ptr<Variables> temp_create(const ProblemDescDB& problem_db) { return std::make_shared< Variables >(temp_private{}, problem_db); }
-  static std::shared_ptr<Variables> temp_create(const SharedVariablesData& svd) { return std::make_shared< Variables >(temp_private{}, svd); }
-  static std::shared_ptr<Variables> temp_create(const IRStore& variables_store) { return std::make_shared< Variables >(temp_private{}, variables_store); }
-  explicit Variables(temp_private);
-  explicit Variables(temp_private, const ProblemDescDB& problem_db);
-  explicit Variables(temp_private, const SharedVariablesData& svd);
-  explicit Variables(temp_private, const IRStore& variables_store);
+  static std::shared_ptr<Variables> create() { return std::make_shared< Variables >(private_ctor_tag{}); }
+  static std::shared_ptr<Variables> create(const ProblemDescDB& problem_db) { return std::make_shared< Variables >(private_ctor_tag{}, problem_db); }
+  static std::shared_ptr<Variables> create(const SharedVariablesData& svd) { return std::make_shared< Variables >(private_ctor_tag{}, svd); }
+  static std::shared_ptr<Variables> create(const IRStore& variables_store) { return std::make_shared< Variables >(private_ctor_tag{}, variables_store); }
+  explicit Variables(private_ctor_tag);
+  explicit Variables(private_ctor_tag, const ProblemDescDB& problem_db);
+  explicit Variables(private_ctor_tag, const SharedVariablesData& svd);
+  explicit Variables(private_ctor_tag, const IRStore& variables_store);
   #if 0
   /// default constructor
   Variables();
@@ -1927,7 +1927,7 @@ inline MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s, Variables& vars)
 /// MPIUnpackBuffer extraction operator for shared_ptr<Variables>.
 inline MPIUnpackBuffer& operator>>(MPIUnpackBuffer& s, std::shared_ptr<Variables>& vars)
 {
-  if (!vars) vars = Variables::temp_create();
+  if (!vars) vars = Variables::create();
   vars->read(s);
   return s;
 }
@@ -2116,7 +2116,7 @@ inline void size_and_fill(const SharedVariablesData& svd, size_t array_size,
   vars_array.clear();
   vars_array.reserve(array_size);
   for(size_t i=0; i<array_size; ++i)
-    vars_array.push_back(Variables::temp_create(svd)); // shaped but uninitialized
+    vars_array.push_back(Variables::create(svd)); // shaped but uninitialized
 }
 
 

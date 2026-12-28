@@ -147,7 +147,7 @@ PYBIND11_MODULE(environment, m) {
     .def(py::init
 	 ([]()
 	  {
-	    return Dakota::Variables::temp_create();
+	    return Dakota::Variables::create();
 	  }))
 
     .def("num_active_cv", &Dakota::Variables::cv

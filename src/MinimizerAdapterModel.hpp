@@ -126,7 +126,7 @@ initialize_variables(size_t num_cdv)//, num_div, num_drv, ...
   vc_totals[TOTAL_CDV] = num_cdv;
   //vc_totals[TOTAL_*DV] = num_*dv;
   SharedVariablesData svd(view, vc_totals);
-  currentVariables = Variables::temp_create(svd);
+  currentVariables = Variables::create(svd);
   numDerivVars = num_cdv;
 }
 

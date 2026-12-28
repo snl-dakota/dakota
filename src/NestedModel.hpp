@@ -803,7 +803,7 @@ unpack_parameters_buffer(MPIUnpackBuffer& recv_buffer, int job_index)
 inline void NestedModel::
 unpack_parameters_initialize(MPIUnpackBuffer& recv_buffer, int job_index)
 {
-  std::shared_ptr<Variables> vars = Variables::temp_create();
+  std::shared_ptr<Variables> vars = Variables::create();
   ActiveSet set; int eval_id;
   unpack(recv_buffer, job_index, vars, set, eval_id);
   initialize_iterator(*vars, set, eval_id);

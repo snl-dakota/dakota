@@ -474,7 +474,7 @@ sample_to_variables(const Real* sample_c_vars, std::shared_ptr<Variables>& vars)
   // pack sample_matrix into vars_array
   const Variables& model_vars = *iteratedModel->current_variables();
   if (vars->is_null()) // use minimal data ctor
-    vars = Variables::temp_create(model_vars.shared_data());
+    vars = Variables::create(model_vars.shared_data());
   for (size_t i=0; i<numContinuousVars; ++i)
     vars->continuous_variable(sample_c_vars[i], i); // ith row
   // BMA: this may be needed if vars wasn't initialized off the model

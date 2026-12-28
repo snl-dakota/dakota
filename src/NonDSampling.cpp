@@ -504,7 +504,7 @@ sample_to_variables(const Real* sample_vars, std::shared_ptr<Variables> &vars, M
   // vars updates utilize all continuous,discrete {int,string,real} indexing
 
   if (!vars)
-    vars = Variables::temp_create(model.current_variables()->shared_data());
+    vars = Variables::create(model.current_variables()->shared_data());
 
   const SharedVariablesData& svd = vars->shared_data();
   short vars_mode;

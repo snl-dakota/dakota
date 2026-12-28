@@ -1123,13 +1123,13 @@ Model(const ShortShortPair& vars_view,
 {
   bool same_view = (svd.view() == vars_view);
   if (share_svd && same_view) {
-    currentVariables       =   Variables::temp_create(svd);
+    currentVariables       =   Variables::create(svd);
     userDefinedConstraints = Constraints(svd);
   }
   else { // create new svd to be shared by currentVariables/userDefinedConstr
     SharedVariablesData new_svd(svd.copy());
     if (!same_view) new_svd.view(vars_view);
-    currentVariables       =   Variables::temp_create(new_svd);
+    currentVariables       =   Variables::create(new_svd);
     userDefinedConstraints = Constraints(new_svd);
   }
 

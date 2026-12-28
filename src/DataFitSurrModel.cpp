@@ -1356,7 +1356,7 @@ void DataFitSurrModel::build_global()
     if (actualModel)  am_interface_id = actualModel->interface_id();
     if (am_interface_id.empty()) am_interface_id = "NO_ID";
     ModelLRevIter ml_rit;
-    std::shared_ptr<Variables> db_vars = Variables::temp_create(); Response db_resp;
+    std::shared_ptr<Variables> db_vars = Variables::create(); Response db_resp;
     bool map_to_iter_space = recastings();
     for (auto &prp : data_pairs) {
       std::shared_ptr<const Variables> prp_vars = prp.variables();
