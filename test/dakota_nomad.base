@@ -1,57 +1,57 @@
 Test Number 0 succeeded
-<<<<< Function evaluation summary: 175 total (175 new, 0 duplicate)
+<<<<< Function evaluation summary: 418 total (418 new, 0 duplicate)
 <<<<< Best parameters          =
-                      9.9950790405e-01 x1
-                      1.0001220703e+00 x2
-                      1.0001983643e+00 x3
+                      1.0000000017e+00 x1
+                      9.9999999791e-01 x2
+                      9.9999999781e-01 x3
 <<<<< Best objective function  =
-                      6.0411040531e-14
-<<<<< Best evaluation ID: 149
+                      5.0025051849e-35
+<<<<< Best evaluation ID: 412
 Test Number 1 succeeded
-<<<<< Function evaluation summary: 657 total (657 new, 0 duplicate)
+<<<<< Function evaluation summary: 856 total (856 new, 0 duplicate)
 <<<<< Best parameters          =
-                      5.0000000000e-01 x1
-                      5.0000000000e-01 x2
-                      1.0292892456e+00 x3
+                      4.9999986209e-01 x1
+                      4.9999977207e-01 x2
+                      1.0019888433e+00 x3
                                      1 y1
                                      1 y2
 <<<<< Best objective function  =
-                      1.2500073592e-01
+                      1.2500018294e-01
 <<<<< Best constraint values   =
-                      0.0000000000e+00
-                      0.0000000000e+00
-<<<<< Best evaluation ID: 606
+                     -2.3947584221e-08
+                     -1.5897384575e-07
+<<<<< Best evaluation ID: 674
 Test Number 2 succeeded
-<<<<< Function evaluation summary: 221 total (221 new, 0 duplicate)
+<<<<< Function evaluation summary: 297 total (297 new, 0 duplicate)
 <<<<< Best parameters          =
-                      9.8437500000e-01 x1
-                      1.1406250000e+00 x2
-                      9.6875000000e-01 x3
+                      9.8961463559e-01 x1
+                      1.0075164003e+00 x2
+                      1.0061343856e+00 x3
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      3.5920793533e-03
-<<<<< Best evaluation ID: 199
+                      3.2000162408e-03
+<<<<< Best evaluation ID: 282
 Test Number 3 succeeded
-<<<<< Function evaluation summary: 379 total (379 new, 0 duplicate)
+<<<<< Function evaluation summary: 626 total (626 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.9974060059e-01 x1
-                      4.9977493286e-01 x2
-                      9.7900390625e-01 x3
+                      4.9983675398e-01 x1
+                      4.9990965810e-01 x2
+                      1.0891010490e+00 x3
                                      4 z1
                                      8 z2
 <<<<< Best objective function  =
-                      2.4821252426e+03
+                      2.4821251899e+03
 <<<<< Best constraint values   =
-                     -1.4679855667e-04
-                     -9.5316776424e-05
-<<<<< Best evaluation ID: 354
+                     -1.1804842555e-04
+                     -8.7107226477e-06
+<<<<< Best evaluation ID: 612
 Test Number 4 succeeded
-<<<<< Function evaluation summary: 865 total (865 new, 0 duplicate)
+<<<<< Function evaluation summary: 848 total (848 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.9999992549e-01 x1
-                      4.9999995530e-01 x2
-                      1.0109519958e+00 x3
+                      4.9995342890e-01 x1
+                      4.9994945526e-01 x2
+                      1.0292256673e+00 x3
                                      1 y1
                                      1 y2
                                      4 z1
@@ -59,17 +59,17 @@ Test Number 4 succeeded
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      2.4821282001e+03
+                      2.4821282493e+03
 <<<<< Best constraint values   =
-                     -5.2154058627e-08
-                     -7.4505785985e-09
-<<<<< Best evaluation ID: 797
+                     -2.1296557533e-05
+                     -2.7256636107e-05
+<<<<< Best evaluation ID: 826
 Test Number 5 succeeded
-<<<<< Function evaluation summary: 697 total (697 new, 0 duplicate)
+<<<<< Function evaluation summary: 1000 total (1000 new, 0 duplicate)
 <<<<< Best parameters          =
-                      1.0007829666e+00 x1
-                      1.0007143021e+00 x2
-                      9.9916458130e-01 x3
+                      1.0003051758e+00 x1
+                      1.0002619425e+00 x2
+                      1.0000330607e+00 x3
                                      1 y1
                                      1 y2
                                      4 z1
@@ -78,128 +78,128 @@ Test Number 5 succeeded
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
                       2.4820032000e+03
-<<<<< Best evaluation ID: 647
+<<<<< Best evaluation ID: 731
 Test Number 6 succeeded
-<<<<< Function evaluation summary: 805 total (805 new, 0 duplicate)
+<<<<< Function evaluation summary: 729 total (729 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.9673843384e-01 x1
-                      4.9503707886e-01 x2
-                      1.0546722412e+00 x3
+                      4.9888079075e-01 x1
+                      4.9792353646e-01 x2
+                      1.0218317964e+00 x3
                                      1 y1
                                      1 y2
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      1.3237439529e-01
+                      1.2980643079e-01
 <<<<< Best constraint values   =
-                     -7.6946777699e-04
-                     -3.3075074753e-03
-<<<<< Best evaluation ID: 783
+                     -7.9724850966e-05
+                     -1.5125472111e-03
+<<<<< Best evaluation ID: 715
 Test Number 7 succeeded
 <<<<< Function evaluation summary: 1000 total (1000 new, 0 duplicate)
 <<<<< Best parameters          =
-                      1.5625000000e-01 x1
-                      1.8750000000e-01 x2
-                      1.7343750000e+00 x3
-                                     2 y1
+                      4.1666666667e-01 x1
+                      4.2708333333e-01 x2
+                      1.3020833333e+00 x3
+                                     1 y1
                                      1 y2
                                      4 z1
                                      8 z2
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      2.4842366796e+03
+                      2.4822350536e+03
 <<<<< Best constraint values   =
-                     -6.9335937500e-02
-                     -4.2968750000e-02
-<<<<< Best evaluation ID: 427
+                     -3.9930555556e-02
+                     -2.5933159722e-02
+<<<<< Best evaluation ID: 878
 Test Number 8 succeeded
-<<<<< Function evaluation summary: 31 total (31 new, 0 duplicate)
+<<<<< Function evaluation summary: 109 total (97 new, 12 duplicate)
 <<<<< Best parameters          =
                       1.0000000000e+00 x
                       1.0000000000e+00 y
                                   iso3 ancomp
 <<<<< Best objective function  =
                       2.0611536224e-09
-<<<<< Best evaluation ID: 9
+<<<<< Best evaluation ID: 12
 Test Number 9 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 131 total (131 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 241 total (241 new, 0 duplicate)
 <<<<< Function evaluation summary (TRUE_FN): 55 total (55 new, 0 duplicate)
 <<<<< Best parameters          =
-                      1.5707406998e+00 x1
-                      1.2201404572e+00 x2
-                      1.3584842682e+00 x3
+                      1.5707408541e+00 x1
+                      1.2201400361e+00 x2
+                      1.3584836277e+00 x3
 <<<<< Best objective function  =
                      -2.6076522674e+03
 <<<<< Best evaluation ID not available
 Test Number 10 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 184 total (184 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 487 total (487 new, 0 duplicate)
 <<<<< Function evaluation summary (TRUE_FN): 55 total (55 new, 0 duplicate)
 <<<<< Best parameters          =
-                      2.6562500000e-01 x1
-                      1.5625000000e-01 x2
-                      1.0937500000e+00 x3
+                      4.9253170178e-01 x1
+                      4.8629037417e-01 x2
+                      7.9112574966e-01 x3
                                      1 y1
                                      2 y2
 <<<<< Best objective function  =
-                     -3.7863040960e+03
+                     -3.9203686361e+03
 <<<<< Best constraint values   =
-                     -7.5683593750e-03
-                     -1.0839843750e-01
+                     -5.5770982585e-04
+                     -9.7875228835e-03
 <<<<< Best evaluation ID not available
 Test Number 11 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 309 total (309 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 651 total (651 new, 0 duplicate)
 <<<<< Function evaluation summary (TRUE_FN): 55 total (55 new, 0 duplicate)
 <<<<< Best parameters          =
-                      2.1730327606e+00 x1
-                      1.1906242371e+00 x2
-                      6.6455078125e-01 x3
+                      2.1723346529e+00 x1
+                      1.1898080901e+00 x2
+                      6.6560031906e-01 x3
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                     -4.3194296134e+03
+                     -4.3194298271e+03
 <<<<< Best evaluation ID not available
 Test Number 12 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 246 total (246 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 646 total (646 new, 0 duplicate)
 <<<<< Function evaluation summary (TRUE_FN): 55 total (55 new, 0 duplicate)
 <<<<< Best parameters          =
-                      2.5000000000e-01 x1
-                      2.5000000000e-01 x2
-                      5.0000000000e-01 x3
+                      1.8791111305e-01 x1
+                      2.7016261238e-01 x2
+                      7.5618718752e-01 x3
                                      4 z1
                                      8 z2
 <<<<< Best objective function  =
                      -2.1760000000e+03
 <<<<< Best constraint values   =
-                     -6.2500000000e-02
-                     -6.2500000000e-02
+                     -9.9770719781e-02
+                     -2.0967719398e-02
 <<<<< Best evaluation ID not available
 Test Number 13 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 587 total (587 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 940 total (940 new, 0 duplicate)
 <<<<< Function evaluation summary (TRUE_FN): 55 total (55 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.6093750000e-01 x1
-                      4.4531250000e-01 x2
-                      8.5156250000e-01 x3
-                                     4 y1
-                                     9 y2
-                                     7 z1
-                                     9 z2
-                      7.7000000000e+00 y3
-                      7.7000000000e+00 y4
+                      5.5511151231e-17 x1
+                      8.3266726847e-17 x2
+                      2.5000000000e+00 x3
+                                     1 y1
+                                     1 y2
+                                     4 z1
+                                     8 z2
+                      4.5000000000e+00 y3
+                      1.2000000000e+00 y4
 <<<<< Best objective function  =
-                     -7.7198139912e+03
+                     -2.2223061102e+04
 <<<<< Best constraint values   =
-                     -1.0192871094e-02
-                     -3.2165527344e-02
+                     -1.2689089480e-12
+                     -1.1751248644e-12
 <<<<< Best evaluation ID not available
 Test Number 14 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 8984 total (8984 new, 0 duplicate)
-<<<<< Function evaluation summary (TRUE_FN): 716 total (716 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 16181 total (16181 new, 0 duplicate)
+<<<<< Function evaluation summary (TRUE_FN): 1005 total (1005 new, 0 duplicate)
 <<<<< Best parameters          =
-                      1.0004005432e+00 x1
-                      1.0002021790e+00 x2
-                      9.9995708466e-01 x3
+                      1.0006586711e+00 x1
+                      9.9963378906e-01 x2
+                      9.9971008301e-01 x3
                                      1 y1
                                      1 y2
                                      4 z1
@@ -210,29 +210,29 @@ Test Number 14 succeeded
                       2.4820032000e+03
 <<<<< Best evaluation ID not available
 Test Number 15 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 1343 total (1343 new, 0 duplicate)
-<<<<< Function evaluation summary (TRUE_FN): 650 total (650 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 3046 total (3046 new, 0 duplicate)
+<<<<< Function evaluation summary (TRUE_FN): 764 total (764 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.9723815918e-01 x1
-                      4.9841690063e-01 x2
-                      1.0587921143e+00 x3
+                      4.9879968837e-01 x1
+                      4.9918134422e-01 x2
+                      1.0668656036e+00 x3
                                      1 y1
                                      1 y2
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      1.3039966866e-01
+                      1.2923264460e-01
 <<<<< Best constraint values   =
-                     -1.9626633730e-03
-                     -1.9967275148e-04
+                     -7.8954298909e-04
+                     -2.1782976707e-04
 <<<<< Best evaluation ID not available
 Test Number 16 succeeded
-<<<<< Function evaluation summary (APPROX_INTERFACE_1): 16635 total (16635 new, 0 duplicate)
-<<<<< Function evaluation summary (TRUE_FN): 758 total (758 new, 0 duplicate)
+<<<<< Function evaluation summary (APPROX_INTERFACE_1): 76194 total (76194 new, 0 duplicate)
+<<<<< Function evaluation summary (TRUE_FN): 1055 total (1055 new, 0 duplicate)
 <<<<< Best parameters          =
-                      4.9695968628e-01 x1
-                      4.9441146851e-01 x2
-                      8.1124496460e-01 x3
+                      4.9674479167e-01 x1
+                      4.9389648438e-01 x2
+                      7.8157552083e-01 x3
                                      1 y1
                                      1 y2
                                      4 z1
@@ -240,26 +240,26 @@ Test Number 16 succeeded
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      2.4821338449e+03
+                      2.4821352278e+03
 <<<<< Best constraint values   =
-                     -2.3680446611e-04
-                     -4.0371429495e-03
+                     -1.9285413954e-04
+                     -4.4386585553e-03
 <<<<< Best evaluation ID not available
 Test Number 17 succeeded
-<<<<< Function evaluation summary: 31 total (31 new, 0 duplicate)
+<<<<< Function evaluation summary: 109 total (97 new, 12 duplicate)
 <<<<< Best parameters          =
                       1.0000000000e+00 x
                       1.0000000000e+00 y
                                   iso3 ancomp
 <<<<< Best objective function  =
                       2.0611536224e-09
-<<<<< Best evaluation ID: 9
+<<<<< Best evaluation ID: 12
 Test Number 18 succeeded
 <<<<< Function evaluation summary: 1000 total (1000 new, 0 duplicate)
 <<<<< Best parameters          =
-                      3.9062500000e-01 x1
-                      4.3750000000e-01 x2
-                      1.8750000000e+00 x3
+                      5.0000000000e-01 x1
+                      5.0000000000e-01 x2
+                      1.6666666667e+00 x3
                                      1 y1
                                      1 y2
                                      4 z1
@@ -267,8 +267,8 @@ Test Number 18 succeeded
                       1.2000000000e+00 y3
                       1.2000000000e+00 y4
 <<<<< Best objective function  =
-                      2.4828273864e+03
+                      2.4823257309e+03
 <<<<< Best constraint values   =
-                     -6.6162109375e-02
-                     -3.9062500000e-03
-<<<<< Best evaluation ID: 717
+                     -5.5511151231e-17
+                      1.1102230246e-16
+<<<<< Best evaluation ID: 354
