@@ -2641,7 +2641,7 @@ TEST(di_construction_tests, vars_vec_length_mismatch_aborts) {
                             static_cast<Dakota::RealVector>(wrong));
 
   Dakota::abort_mode = Dakota::ABORT_THROWS;
-  EXPECT_THROW(Variables::temp_create(variables_store), std::runtime_error);
+  EXPECT_THROW(Variables::create(variables_store), std::runtime_error);
   Dakota::abort_mode = Dakota::ABORT_EXITS;
 }
 
